@@ -2079,9 +2079,40 @@ input:checked+.slider:before {
         grid-template-columns: 1fr;
     }
 
+    /* Mobile chat: sidebar is the default view; picking a conversation
+       slides to the thread, back button returns. (Old code just hid the
+       sidebar, making conversations unselectable on phones.) */
     .chat-sidebar {
+        display: flex;
+        width: 100%;
+    }
+
+    .chat-main {
         display: none;
-        /* simple mobile fix: hide sidebar, would need JS normally to toggle */
+    }
+
+    /* When a conversation is open on mobile, swap views */
+    .chat-container.mobile-thread-open .chat-sidebar {
+        display: none;
+    }
+
+    .chat-container.mobile-thread-open .chat-main {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .btn-chat-back {
+        background: transparent;
+        border: none;
+        color: var(--cab-text, inherit);
+        font-size: 18px;
+        padding: 6px 10px;
+        cursor: pointer;
+        line-height: 1;
+    }
+
+    .btn-chat-back:active {
+        opacity: 0.6;
     }
 
     .billing-panel-head,

@@ -2041,6 +2041,14 @@ document.addEventListener('DOMContentLoaded', () => {
         const otherName = otherUser ? (otherUser.name || otherUser.email || 'İstifadəçi') : 'İstifadəçi';
         const adTitle = ad.brand ? `${ad.brand} ${ad.modelName || ''}` : (conv.adTitle || 'Elan');
 
+        // Mobile: slide from conversation list to the thread view
+        const chatContainer = document.getElementById('cabinetChatContainer');
+        const backBtn = document.getElementById('chatBackBtn');
+        if (chatContainer && window.matchMedia('(max-width: 768px)').matches) {
+            chatContainer.classList.add('mobile-thread-open');
+            if (backBtn) backBtn.style.display = 'inline-flex';
+        }
+
         // Update header info
         const headerName = document.querySelector('.chat-header-info h3');
         const headerAd = document.querySelector('.chat-header-info p');
@@ -2167,6 +2175,16 @@ document.addEventListener('DOMContentLoaded', () => {
         const sendBtn = document.querySelector('.chat-input .btn-send');
         const chatInput = document.querySelector('.chat-input input');
         const searchInput = document.querySelector('.chat-search input');
+
+        // Mobile: back button returns from thread to conversation list
+        const backBtn = document.getElementById('chatBackBtn');
+        if (backBtn) {
+            backBtn.addEventListener('click', () => {
+                const chatContainer = document.getElementById('cabinetChatContainer');
+                if (chatContainer) chatContainer.classList.remove('mobile-thread-open');
+                backBtn.style.display = 'none';
+            });
+        }
 
         if (sendBtn) {
             sendBtn.addEventListener('click', (e) => {
