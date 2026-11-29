@@ -881,6 +881,41 @@
     min-width: 0;
 }
 
+.chat-back-btn {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid var(--cab-glass-border, rgba(255, 255, 255, 0.12));
+    color: var(--text-main, #ffffff);
+    cursor: pointer;
+    font-size: 15px;
+    margin-right: 4px;
+    transition: all 0.2s ease;
+    flex-shrink: 0;
+}
+
+.chat-back-btn:hover {
+    background: rgba(139, 92, 246, 0.2);
+    color: var(--cab-primary-light, #a78bfa);
+    border-color: var(--cab-primary, #8b5cf6);
+}
+
+[data-theme="light"] body .chat-back-btn {
+    background: rgba(0, 0, 0, 0.05);
+    border-color: rgba(0, 0, 0, 0.1);
+    color: #1f2937;
+}
+
+[data-theme="light"] body .chat-back-btn:hover {
+    background: rgba(139, 92, 246, 0.15);
+    color: var(--cab-primary, #6d28d9);
+}
+
 .chat-header-avatar {
     flex-shrink: 0;
 }
@@ -2131,13 +2166,73 @@ input:checked+.slider:before {
         margin-top: 10px;
     }
 
+    #tab-messages .cabinet-header {
+        padding: 16px 20px !important;
+        margin-bottom: 14px !important;
+    }
+
     .chat-container {
-        grid-template-columns: 1fr;
+        display: flex !important;
+        flex-direction: column !important;
+        height: 580px !important;
+        max-height: calc(100vh - 140px) !important;
+        min-height: 480px !important;
+        position: relative !important;
     }
 
     .chat-sidebar {
-        display: none;
-        /* simple mobile fix: hide sidebar, would need JS normally to toggle */
+        display: flex !important;
+        flex-direction: column !important;
+        width: 100% !important;
+        height: 100% !important;
+        border-right: none !important;
+    }
+
+    .chat-main {
+        display: none !important;
+        flex-direction: column !important;
+        width: 100% !important;
+        height: 100% !important;
+    }
+
+    .chat-container.chat-open .chat-sidebar {
+        display: none !important;
+    }
+
+    .chat-container.chat-open .chat-main {
+        display: flex !important;
+    }
+
+    .chat-back-btn {
+        display: inline-flex !important;
+    }
+
+    .chat-header {
+        padding: 12px 14px !important;
+    }
+
+    .chat-header-user {
+        gap: 10px !important;
+    }
+
+    .chat-header-info h3 {
+        font-size: 15px !important;
+    }
+
+    .chat-input {
+        padding: 12px 14px !important;
+        gap: 8px !important;
+    }
+
+    .chat-input input {
+        padding: 10px 14px !important;
+        font-size: 14px !important;
+    }
+
+    .btn-send {
+        width: 40px !important;
+        height: 40px !important;
+        min-width: 40px !important;
     }
 
     .billing-panel-head,

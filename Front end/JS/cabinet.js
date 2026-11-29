@@ -2035,6 +2035,11 @@ document.addEventListener('DOMContentLoaded', () => {
     async function openConversationInCabinet(conv) {
         currentConversation = conv;
 
+        const chatContainer = document.querySelector('.chat-container');
+        if (chatContainer) {
+            chatContainer.classList.add('chat-open');
+        }
+
         const ad = conv.lastMessage?.ad || {};
         const other = conv._id?.other;
         const otherUser = (conv.lastMessage?.sender?._id === other) ? conv.lastMessage?.sender : conv.lastMessage?.recipient;
@@ -2172,6 +2177,44 @@ document.addEventListener('DOMContentLoaded', () => {
         const sendBtn = document.querySelector('.chat-input .btn-send');
         const chatInput = document.querySelector('.chat-input input');
         const searchInput = document.querySelector('.chat-search input');
+        const chatBackBtn = document.getElementById('chatBackBtn');
+        const messagesTabLink = document.querySelector('.tab-link[data-target="tab-messages"]');
+
+        if (chatBackBtn) {
+            chatBackBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                const chatContainer = document.querySelector('.chat-container');
+                if (chatContainer) {
+                    chatContainer.classList.remove('chat-open');
+                }
+                currentConversation = null;
+                document.querySelectorAll('.chat-list-item').forEach(el => {
+                    el.classList.remove('active');
+                    el.style.borderLeft = 'none';
+                });
+                const headerName = document.querySelector('.chat-header-info h3');
+                const headerAd = document.querySelector('.chat-header-info p');
+                const headerAvatar = document.getElementById('chatHeaderAvatar');
+                if (headerAvatar) headerAvatar.style.display = 'none';
+                if (headerName) headerName.textContent = 'İstifadəçi seçilməyib';
+                if (headerAd) headerAd.innerHTML = '<i class="fas fa-info-circle"></i> <span data-translate="cab-select-msg">Söhbətə başlamaq üçün soldan mesaj seçin</span>';
+                const messagesArea = document.querySelector('.chat-messages');
+                if (messagesArea) {
+                    messagesArea.innerHTML = '<div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; opacity: 0.2;"><i class="fas fa-comments" style="font-size: 64px; margin-bottom: 20px;"></i></div>';
+                }
+            });
+        }
+
+        if (messagesTabLink) {
+            messagesTabLink.addEventListener('click', () => {
+                if (!currentConversation) {
+                    const chatContainer = document.querySelector('.chat-container');
+                    if (chatContainer) {
+                        chatContainer.classList.remove('chat-open');
+                    }
+                }
+            });
+        }
 
         if (sendBtn) {
             sendBtn.addEventListener('click', (e) => {
