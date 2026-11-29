@@ -147,7 +147,40 @@ function initStoreSearch() {
   }
 }
 
+function initEarlyStoreModal() {
+  const openBtn = document.getElementById('btnOpenEarlyAccess');
+  const modal = document.getElementById('earlyStoreModal');
+  const closeBtn = document.getElementById('closeEarlyStoreModal');
+  if (!modal) return;
+
+  if (openBtn) {
+    openBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      modal.style.display = 'flex';
+    });
+  }
+
+  if (closeBtn) {
+    closeBtn.addEventListener('click', () => {
+      modal.style.display = 'none';
+    });
+  }
+
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) {
+      modal.style.display = 'none';
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modal.style.display === 'flex') {
+      modal.style.display = 'none';
+    }
+  });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   loadStores();
   initStoreSearch();
+  initEarlyStoreModal();
 });

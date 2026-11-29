@@ -4,484 +4,138 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mağazalar - Mobilim.az</title>
+    <title>Mağazalar (Tezliklə) - Mobilim.az</title>
     <link rel="stylesheet" href="CSS/general.css">
     <link rel="stylesheet" href="CSS/style.css">
     <link rel="stylesheet" href="CSS/stores.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
-    <style>
-        body { background-color: var(--bg-primary); }
-        
-        /* Desktop Store Container */
-        .stores-container {
-            max-width: 1200px;
-            margin: 40px auto;
-            min-height: calc(100vh - 350px);
-            padding: 0 20px;
-        }
-
-        .stores-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 40px;
-            padding: 20px 30px;
-            background: var(--bg-secondary);
-            border-radius: 16px;
-            box-shadow: var(--card-shadow);
-            border: 1px solid var(--border-color);
-        }
-
-        .stores-header-text {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
-
-        .stores-header h1 {
-            font-size: 32px;
-            font-weight: 700;
-            color: var(--text-primary);
-            margin: 0;
-        }
-        
-        .stores-header p {
-            font-size: 16px;
-            color: var(--text-secondary);
-            margin: 0;
-        }
-
-        /* Search Box */
-        .stores-filters {
-            margin-bottom: 30px;
-            display: flex;
-            align-items: center;
-            gap: 15px;
-        }
-
-        .search-stores {
-            display: flex;
-            align-items: center;
-            background: var(--bg-secondary);
-            padding: 8px;
-            border-radius: 12px;
-            flex: 1;
-            border: 1px solid var(--border-color);
-            box-shadow: var(--card-shadow);
-        }
-
-        .search-stores input {
-            border: none;
-            background: transparent;
-            padding: 10px 15px;
-            flex: 1;
-            font-size: 15px;
-            outline: none;
-            color: var(--text-primary);
-        }
-
-        .search-stores button {
-            background: #6a1fa0;
-            color: #fff;
-            border: none;
-            padding: 12px 24px;
-            border-radius: 6px;
-            cursor: pointer;
-            font-weight: 600;
-            transition: background 0.2s;
-        }
-
-        .search-stores button:hover {
-            background: #551582;
-        }
-
-        .add-store-btn {
-            background: #6a1fa0;
-            border: none;
-            padding: 14px 28px;
-            border-radius: 8px;
-            cursor: pointer;
-            transition: all 0.2s;
-            box-shadow: 0 4px 10px rgba(106, 31, 160, 0.2);
-        }
-        
-        .add-store-btn a {
-            color: #fff;
-            font-weight: 600;
-            text-decoration: none;
-            font-size: 15px;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-        
-        .add-store-btn:hover {
-            background: #551582;
-            transform: translateY(-2px);
-            box-shadow: 0 6px 15px rgba(106, 31, 160, 0.3);
-        }
-
-        /* Full-width PC Store Lists */
-        .stores-grid,
-        .stores-list-view {
-            display: flex;
-            flex-direction: column;
-            gap: 20px;
-        }
-
-        .list-store-card {
-            background: var(--bg-secondary);
-            border-radius: 12px;
-            overflow: hidden;
-            box-shadow: var(--card-shadow);
-            border: 1px solid var(--border-color);
-            transition: box-shadow 0.2s, border-color 0.2s;
-            display: flex;
-            flex-direction: row;
-            height: auto;
-            min-height: 220px;
-        }
-
-        .list-store-card:hover {
-            box-shadow: var(--card-shadow-hover);
-            border-color: var(--airy-primary);
-        }
-
-        .list-store-image {
-            width: 280px;
-            background-size: cover;
-            background-position: center;
-            position: relative;
-            border-right: 1px solid var(--border-color);
-        }
-
-        .store-logo-overlay {
-            position: absolute;
-            bottom: 20px;
-            left: 20px;
-            width: 70px;
-            height: 70px;
-            border-radius: 12px;
-            border: 3px solid var(--bg-secondary);
-            background: var(--bg-secondary);
-            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
-            object-fit: cover;
-        }
-
-        .list-store-content {
-            padding: 24px 30px;
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-        }
-
-        .store-header-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-            margin-bottom: 12px;
-        }
-
-        .store-title {
-            font-size: 24px;
-            font-weight: 700;
-            color: var(--text-primary);
-            margin: 0;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-        
-        .store-title .verified-badge {
-            color: #1DA1F2;
-            font-size: 18px;
-        }
-
-        .store-rating-large {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            background: var(--input-bg);
-            padding: 6px 12px;
-            border-radius: 8px;
-            font-weight: 600;
-            color: var(--text-primary);
-            font-size: 15px;
-        }
-
-        .store-rating-large i.fa-star {
-            color: #ffc107;
-        }
-
-        .store-description {
-            font-size: 15px;
-            color: var(--text-secondary);
-            line-height: 1.5;
-            margin-bottom: 20px;
-            max-width: 700px;
-        }
-
-        .store-details-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 15px;
-            margin-bottom: 25px;
-            padding-top: 15px;
-            border-top: 1px solid var(--border-color);
-        }
-
-        .detail-item {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            color: var(--text-primary);
-            font-size: 14px;
-            font-weight: 500;
-        }
-
-        .detail-item i {
-            color: var(--airy-primary);
-            font-size: 16px;
-            width: 20px;
-            text-align: center;
-        }
-
-        .store-actions {
-            display: flex;
-            gap: 15px;
-            margin-top: auto;
-        }
-
-        .store-actions button {
-            padding: 12px 24px;
-            border-radius: 8px;
-            font-weight: 600;
-            font-size: 15px;
-            cursor: pointer;
-            transition: all 0.2s;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            border: none;
-        }
-
-        .btn-view-store {
-            background: var(--airy-primary);
-            color: #fff;
-        }
-
-        .btn-view-store:hover {
-            background: var(--airy-hover);
-        }
-
-        .btn-contact-store {
-            background: #25D366; /* WhatsApp color */
-            color: #fff;
-        }
-
-        .btn-contact-store:hover {
-            background: #128C7E;
-        }
-
-        /* Responsive adjustments */
-        @media (max-width: 850px) {
-            .stores-header {
-                flex-direction: column;
-                text-align: center;
-                gap: 20px;
-            }
-            .stores-filters {
-                flex-direction: column;
-            }
-            .add-store-btn {
-                width: 100%;
-            }
-            .add-store-btn a {
-                justify-content: center;
-            }
-            .list-store-card {
-                flex-direction: column;
-            }
-            .list-store-image {
-                width: 100%;
-                height: 200px;
-                border-right: none;
-                border-bottom: 1px solid var(--border-color);
-            }
-            .store-logo-overlay {
-                bottom: -35px;
-                left: 20px;
-            }
-            .list-store-content {
-                padding-top: 45px;
-            }
-            .store-header-row {
-                flex-direction: column;
-                gap: 10px;
-}
-}
-        .loading {
-            padding: 40px;
-            text-align: center;
-            font-size: 18px;
-            color: var(--text-secondary);
-            width: 100%;
-        }
-        .stores-grid {
-            display: flex;
-            flex-direction: column;
-            gap: 20px;
-        }
-        #storesEmpty {
-            padding: 40px;
-            text-align: center;
-            font-size: 18px;
-            color: var(--text-secondary);
-            background: var(--bg-secondary);
-            border-radius: 12px;
-            border: 1px dashed var(--border-color);
-            margin: 20px 0;
-            width: 100%;
-        }
-        .ad-count { font-size:14px; color:#666; font-weight:600; }
-        .store-meta { display:flex; gap:10px; margin:8px 0; }
-    </style>
+    <script>
+        (function() {
+            try {
+                const theme = localStorage.getItem('mobilaz_theme');
+                if (theme === 'dark' || (!theme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                    document.documentElement.setAttribute('data-theme', 'dark');
+                }
+            } catch (e) {}
+        })();
+    </script>
 </head>
 
 <body>
-    <div style="padding:60px;text-align:center"><h1>Mağazalar tezliklə</h1><p>Hazırda 100+ elan var, mağazalar 500 elandan sonra açılacaq</p><a href="index.html">Elanlara bax</a></div>
-    <!-- Header -->
-    <header>
-        <div class="container">
-            <a href="index.html" class="logo">
-                <span class="mobil-logo">Mobilim<span>.az</span></span>
-            </a>
+    <!-- Global Header rendered by components.js -->
+    <div id="header-placeholder"></div>
 
-            <div class="header-right">
-                <nav class="menu">
-                    <ul>
-                        <div class="contact-dropdown">
-                            <li data-translate="Contact">
-                                <a href=""><i class="fa-solid fa-phone"></i> Əlaqə</a>
-                            </li>
+    <main class="stores-container">
+        <!-- Coming Soon Hero Header -->
+        <div class="stores-hero-card">
+            <div class="stores-pill-badge">
+                <span class="pulse-beacon-dot"></span>
+                <span class="pill-badge-label"><i class="fas fa-clock"></i> ÇOX YAXINDA • TEZLİKLƏ</span>
+            </div>
+            <h1 class="stores-hero-title">Rəsmi Mağazalar Vitrini Tezliklə Xidmətinizdə!</h1>
+            <p class="stores-hero-desc">Mobil cihazlar, aksesuarlar və texnologiya brendləri üçün vahid rəsmi satış vitrini və korporativ mağaza profilləri hazırlanır.</p>
+        </div>
 
-                            <div class="contact-menu">
-                                <a href="https://instagram.com" target="_blank"><i class="fab fa-instagram"></i>
-                                    Instagram</a>
-                                <a href="https://facebook.com" target="_blank"><i class="fab fa-facebook"></i>
-                                    Facebook</a>
-                                <a href="https://wa.me/994703638808" target="_blank"><i class="fab fa-whatsapp"></i>
-                                    WhatsApp</a>
-                                <a href="mailto:info@mobilim.az"><i class="fas fa-envelope"></i> Email</a>
-                            </div>
-                        </div>
-                        </li>
-                        <li class="About" data-translate="About">
-                            <a href="about.html"><i class="fas fa-info-circle"></i> Haqqımızda</a>
-                        </li>
-                        <li class="Stores" data-translate="Stores">
-                            <!-- MVP: <a href="stores.html">Mağazalar</a> -->
-                            <!-- MVP: <a href="stores.html"><i class="fas fa-store"></i> Mağazalar</a> -->
-                            <span><i class="fas fa-store"></i> Mağazalar (tezliklə)</span>
-                        </li>
-                        <li class="Favorite" data-translate="Favorite">
-                            <a href="favorite.html"><i class="fas fa-heart"></i> Seçilmişlər</a>
-                        </li>
-                    </ul>
-                </nav>
-                <div class="button-container">
-                    <a href="login.html" class="login-btn" data-translate="login-btn">
-                        <i class="fas fa-sign-in-alt"></i> Giriş
-                    </a>
-                    <a href="signup.html" class="register-btn" data-translate="register-btn">
-                        <i class="fas fa-user-plus"></i> Qeydiyyat
-                    </a>
+        <!-- Clarified Status & Actions Bar -->
+        <div class="stores-status-bar">
+            <div class="stores-search-preview" title="Mağazalar rəsmi açıldıqda axtarış aktiv olacaq">
+                <i class="fas fa-search"></i>
+                <input type="text" placeholder="Axtarış sistemi mağazaların rəsmi açılışı ilə aktiv olacaq..." disabled readonly>
+                <span class="search-lock-pill"><i class="fas fa-lock"></i> Axtarış Tezliklə</span>
+            </div>
+            <div class="stores-action-preview">
+                <button type="button" class="btn-early-store" id="btnOpenEarlyAccess">
+                    <i class="fas fa-store-alt"></i>
+                    <span>Mağaza Açılışı üçün İlkin Müraciət</span>
+                    <span class="early-badge">Tezliklə</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Upcoming Features Grid -->
+        <div class="stores-features-section">
+            <div class="section-badge-title">NƏLƏR GÖZLƏNİLİR?</div>
+            <h2 class="section-heading">Mobilim.az Mağazalar Platformasının Üstünlükləri</h2>
+            <div class="stores-features-grid">
+                <div class="feature-card">
+                    <div class="feature-icon"><i class="fas fa-store"></i></div>
+                    <h3>Fərdi Mağaza Vitrini</h3>
+                    <p>Brendinizin loqotipi, rəsmi örtük şəkli, filial ünvanları və bütün məhsullarınızın toplandığı xüsusi mağaza səhifəsi.</p>
                 </div>
-                <!-- ... existing language / theme toggles ... -->
-                <div class="theme-lang-container">
-                    <button class="theme-toggle" id="themeToggle" aria-label="Toggle Dark Mode">
-                        <i class="fas fa-moon"></i>
-                    </button>
-                    <button class="language-selector">
-                        <i class="fas fa-globe"></i>
-                        <span id="current-lang" data-translate="language-selector">AZ</span>
-                    </button>
+                <div class="feature-card">
+                    <div class="feature-icon verified"><i class="fas fa-shield-alt"></i></div>
+                    <h3>Təsdiqlənmiş Mağaza Nişanı</h3>
+                    <p>Alıcıların güvənini qazandıran rəsmi təsdiq nişanı (Verified), şəffaf reytinq və real müştəri rəyləri sistemi.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon pro"><i class="fas fa-boxes"></i></div>
+                    <h3>Toplu Elan İdarəetməsi</h3>
+                    <p>Onlarla və ya yüzlərlə elanı rahatlıqla bir yerdən idarə etmək, statistik baxış və zəng analitikasına nəzarət imkanı.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon vip"><i class="fas fa-chart-line"></i></div>
+                    <h3>VIP & PRO Təşviqat</h3>
+                    <p>Elanlarınızın hər zaman axtarışın ən önündə olması və ölkə üzrə minlərlə aktiv alıcıya birbaşa çatdırılması.</p>
                 </div>
             </div>
         </div>
-    </header>
 
-
-    <div class="stores-container">
-        <div class="stores-header">
-            <div class="stores-header-text">
-                <h1 data-translate="stores-h1">Sevdiyiniz mağazaları kəşf edin</h1>
-                <p data-translate="stores-p">Bütün mobil telefon və texnologiya mağazaları bir yerdə</p>
+        <!-- Early Bird Pre-Registration CTA Banner -->
+        <div class="stores-cta-banner">
+            <div class="cta-banner-content">
+                <div class="cta-icon-wrap"><i class="fas fa-rocket"></i></div>
+                <div class="cta-text">
+                    <h3>İlk Rəsmi Mağazalardan Biri Olun!</h3>
+                    <p>Açılış öncəsi ilkin qeydiyyatdan keçin, xüsusi güzəştli başlanğıc paketləri və üstünlüklər əldə edin.</p>
+                </div>
+            </div>
+            <div class="cta-banner-buttons">
+                <a href="https://wa.me/994703638808?text=Salam,%20Mobilim.az-da%20r%C9%99smi%20ma%C4%9Faza%20a%C3%A7%C4%B1l%C4%B1%C5%9F%C4%B1%20%C3%BC%C3%A7%C3%BCn%20ilkin%20m%C3%BCraci%C9%99t%20etm%C9%99k%20ist%C9%99yir%C9%99m" target="_blank" rel="noopener noreferrer" class="btn-cta whatsapp">
+                    <i class="fab fa-whatsapp"></i> İlkin Müraciət Et
+                </a>
+                <a href="create-shop.html" class="btn-cta secondary">
+                    <i class="fas fa-layer-group"></i> Paketlərlə Tanış Ol
+                </a>
             </div>
         </div>
+    </main>
 
-        <div class="stores-filters">
-            <div class="search-stores">
-                <input type="text" data-translate-placeholder="stores-search-placeholder"
-                    placeholder="Mağaza adı, məhsul və ya ünvan axtar...">
-                <button type="submit" data-translate="stores-search-btn"><i class="fas fa-search"></i> Axtar</button>
-                <button class="add-store-btn"><a href="create-shop.html" data-translate="stores-add-btn"><i class="fas fa-store-alt"></i> Mağaza Aç</a></button>
+    <!-- Early Access Modal -->
+    <div id="earlyStoreModal" class="early-store-modal-overlay" style="display:none;">
+        <div class="early-store-modal">
+            <button type="button" class="modal-close-btn" id="closeEarlyStoreModal" aria-label="Bağla"><i class="fas fa-times"></i></button>
+            <div class="modal-header-icon"><i class="fas fa-store-alt"></i></div>
+            <h2>Mağaza Açılışı üçün İlkin Müraciət</h2>
+            <p>Mobilim.az Mağazalar bölməsi açıldıqda ilk təsdiqlənmiş rəsmi mağazalardan olmaq və xüsusi başlanğıc güzəştləri əldə etmək üçün bizimlə əlaqə saxlayın:</p>
+            <div class="modal-contacts-list">
+                <a href="https://wa.me/994703638808?text=Salam,%20Mobilim.az-da%20r%C9%99smi%20ma%C4%9Faza%20a%C3%A7%C4%B1l%C4%B1%C5%9F%C4%B1%20%C3%BC%C3%A7%C3%BCn%20ilkin%20m%C3%BCraci%C9%99t%20etm%C9%99k%20ist%C9%99yir%C9%99m" target="_blank" rel="noopener noreferrer" class="modal-contact-item whatsapp">
+                    <i class="fab fa-whatsapp"></i>
+                    <div>
+                        <strong>WhatsApp ilə Müraciət</strong>
+                        <span>+994 70 363 88 08 (Dərhal əlaqə)</span>
+                    </div>
+                </a>
+                <a href="mailto:info@mobilim.az?subject=Mağaza Açılışı üçün İlkin Müraciət" class="modal-contact-item email">
+                    <i class="fas fa-envelope"></i>
+                    <div>
+                        <strong>Email ilə Müraciət</strong>
+                        <span>info@mobilim.az</span>
+                    </div>
+                </a>
+                <a href="create-shop.html" class="modal-contact-item packages">
+                    <i class="fas fa-layer-group"></i>
+                    <div>
+                        <strong>Mağaza Paketləri və Şərtlər</strong>
+                        <span>Standart, PRO və VIP paketləri araşdırın</span>
+                    </div>
+                </a>
             </div>
         </div>
-
-        <div id="storesGrid" class="stores-grid">
-            <div id="storesLoading" class="loading">Mağazalar yüklənir...</div>
-        </div>
-        <div id="storesEmpty" style="display:none">Hələ mağaza yoxdur</div>
-        <template id="storeCardTemplate">
-            <!-- Dynamic store card template: store-detail.html?id=${store._id} -->
-            <div class="list-store-card">
-                <a href="store-detail.html?id=${store._id}" class="btn">Mağazaya bax</a>
-            </div>
-        </template>
     </div>
 
-    <!-- Footer -->
-    <footer class="site-footer">
-        <div class="footer-container">
-            <div class="footer-column">
-                <h3><span class="useful-links" data-translate="useful-links">Faydalı Linklər</span></h3>
-                <ul>
-                    <li><a href="#"><span class="faq" data-translate="faq">Tez-tez verilən suallar</span></a></li>
-                    <li><a href="#"><span class="rules-safety" data-translate="rules-safety">Qaydalar və
-                                Təhlükəsizlik</span></a></li>
-                    <li><a href="#"><span class="posting-rules" data-translate="posting-rules">Elan yerləşdirmə
-                                qaydaları</span></a></li>
-                    <li><a href="#"><span class="privacy-policy" data-translate="privacy-policy">Məxfilik
-                                siyasəti</span></a></li>
-                </ul>
-            </div>
-            <div class="footer-column">
-                <h3 class="contact" data-translate="contact">Əlaqə</h3>
-                <ul>
-                    <li><a href="tel:+994703638808"><i class="fas fa-phone"></i> +994 70 363 88 08</a></li>
-                    <li><a href="mailto:info@mobilim.az"><i class="fas fa-envelope"></i> info@mobilim.az</a></li>
-                </ul>
-                        <div class="social-icons">
-          <a href="https://wa.me/994703638808" target="_blank" rel="noopener noreferrer" class="social whatsapp" title="WhatsApp" aria-label="WhatsApp">
-            <i class="fab fa-whatsapp"></i>
-          </a>
-          <a href="https://instagram.com/mobilim.az" target="_blank" rel="noopener noreferrer" class="social instagram" title="Instagram" aria-label="Instagram">
-            <i class="fab fa-instagram"></i>
-          </a>
-          <a href="https://tiktok.com/@mobilim.az" target="_blank" rel="noopener noreferrer" class="social tiktok" title="TikTok" aria-label="TikTok">
-            <i class="fab fa-tiktok"></i>
-          </a>
-          <a href="https://youtube.com/@mobilim.az" target="_blank" rel="noopener noreferrer" class="social youtube" title="YouTube" aria-label="YouTube">
-            <i class="fab fa-youtube"></i>
-          </a>
-        </div>
-            </div>
-        </div>
-        <div class="footer-bottom">
-            <p>&copy; 2025 Mobilim.az. Bütün hüquqlar qorunur.</p>
-        </div>
-    </footer>
+    <!-- Global Footer rendered by components.js -->
+    <div id="footer-placeholder"></div>
+
     <script src="JS/config.js"></script>
     <script src="JS/auth.js"></script>
     <script src="JS/components.js"></script>
@@ -495,4 +149,3 @@
 </body>
 
 </html>
-

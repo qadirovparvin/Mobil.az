@@ -26,10 +26,20 @@ const headerTemplate = `
             <li class="About" data-translate="About">
               <a href="about.html"><i class="fas fa-info-circle"></i> Haqqımızda</a>
             </li>
-            <li class="Stores" data-translate="Stores">
-              <!-- MVP: <a href="stores.html">Mağazalar</a> -->
-              <!-- MVP: <a href="stores.html"><i class="fas fa-store"></i> Mağazalar</a> -->
-              <span><i class="fas fa-store"></i> Mağazalar (tezliklə)</span>
+            <li class="Stores nav-stores-item" data-translate="Stores">
+              <a href="stores.html" class="nav-stores-link" aria-label="Mağazalar (tezliklə)">
+                <i class="fas fa-store-alt nav-stores-icon"></i>
+                <span class="nav-stores-title">Mağazalar</span>
+                <span class="nav-soon-badge">
+                  <span class="nav-soon-dot"></span>
+                  <span class="nav-soon-text">tezliklə</span>
+                </span>
+              </a>
+              <div class="nav-stores-tooltip">
+                <div class="tooltip-header"><i class="fas fa-clock"></i> Tezliklə Xidmətinizdə</div>
+                <div class="tooltip-desc">Rəsmi mağaza profilləri və korporativ vitrinlər tezliklə istifadəyə veriləcək.</div>
+                <div class="tooltip-cta">Ətraflı məlumat üçün klikləyin <i class="fas fa-arrow-right"></i></div>
+              </div>
             </li>
             <li class="Favorite" data-translate="Favorite">
               <a href="favorite.html"><i class="fas fa-heart"></i> Seçimlər</a>

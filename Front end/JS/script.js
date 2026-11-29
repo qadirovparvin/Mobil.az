@@ -5,6 +5,7 @@ document.addEventListener("DOMContentLoaded", function () {
             Contact: "Əlaqə",
             About: "Haqqımızda",
             Stores: "Mağazalar",
+            StoresSoon: "tezliklə",
             Favorite: "Seçilmişlər",
             "login-btn": "Giriş",
             "register-btn": "Qeydiyyat",
@@ -329,6 +330,7 @@ document.addEventListener("DOMContentLoaded", function () {
             Contact: "Contact",
             About: "About",
             Stores: "Stores",
+            StoresSoon: "coming soon",
             Favorite: "Favorites",
             "login-btn": "Login",
             "register-btn": "Register",
@@ -653,6 +655,7 @@ document.addEventListener("DOMContentLoaded", function () {
             Contact: "Контакт",
             About: "О нас",
             Stores: "Магазины",
+            StoresSoon: "скоро",
             Favorite: "Избранное",
             "login-btn": "Вход",
             "register-btn": "Регистрация",
@@ -1231,6 +1234,15 @@ document.addEventListener("DOMContentLoaded", function () {
                 if (!key || !translations[newLang] || !translations[newLang][key])
                     return;
                 if (element.tagName === "LI") {
+                    const storesTitle = element.querySelector(".nav-stores-title");
+                    if (storesTitle && key === "Stores") {
+                        storesTitle.textContent = translations[newLang][key];
+                        const soonBadge = element.querySelector(".nav-soon-text");
+                        if (soonBadge && translations[newLang]["StoresSoon"]) {
+                            soonBadge.textContent = translations[newLang]["StoresSoon"];
+                        }
+                        return;
+                    }
                     const link = element.querySelector("a");
                     if (link) {
                         const icon = link.querySelector("i");
