@@ -14,7 +14,7 @@ document.addEventListener("DOMContentLoaded", async function () {
 
     const API_BASE = window.API_URL || window.API_BASE || (['localhost', '127.0.0.1', ''].includes(window.location.hostname) ? 'http://localhost:5000/api' : (window.location.origin ? window.location.origin + '/api' : 'https://mobilim-az.onrender.com/api'));
     const API_ORIGIN = API_BASE.replace(/\/api\/?$/, "");
-    const DEFAULT_AD_IMAGE = "assets/images/default-ad.svg";
+    const DEFAULT_AD_IMAGE = "/assets/images/default-ad.svg";
 
     // Update title uniformly
     const titleEl = document.querySelector(".all-ads-title");
@@ -74,38 +74,86 @@ document.addEventListener("DOMContentLoaded", async function () {
         return condition || "used";
     }
 
+    function getCurrentLang() {
+        let l = (localStorage.getItem('lang') || 'AZ').toUpperCase();
+        if (l === 'EN') l = 'ENG';
+        if (l === 'RU') l = 'RUS';
+        if (l !== 'ENG' && l !== 'RUS') l = 'AZ';
+        return l;
+    }
+
+    const CITY_MAP = {
+        'baki': { AZ: 'Bakı', ENG: 'Baku', RUS: 'Баку' },
+        'baku': { AZ: 'Bakı', ENG: 'Baku', RUS: 'Баку' },
+        'sumqayit': { AZ: 'Sumqayıt', ENG: 'Sumqayit', RUS: 'Сумгаит' },
+        'sumqayıt': { AZ: 'Sumqayıt', ENG: 'Sumqayit', RUS: 'Сумгаит' },
+        'ganja': { AZ: 'Gəncə', ENG: 'Ganja', RUS: 'Гянджа' },
+        'gəncə': { AZ: 'Gəncə', ENG: 'Ganja', RUS: 'Гянджа' },
+        'absheron': { AZ: 'Abşeron', ENG: 'Absheron', RUS: 'Апшерон' },
+        'abşeron': { AZ: 'Abşeron', ENG: 'Absheron', RUS: 'Апшерон' }
+    };
+
+    function formatCity(cityName) {
+        if (!cityName) return '';
+        const raw = String(cityName).trim();
+        const lower = raw.toLowerCase();
+        const lang = getCurrentLang();
+        if (CITY_MAP[lower]) {
+            return CITY_MAP[lower][lang] || CITY_MAP[lower].AZ;
+        }
+        return raw;
+    }
+
     function getBadgeHtml(ad) {
-        const sellerType = ad.sellerType === "store" ? "Mağaza" : "Şəxsi";
-        const badgeStyle = ad.sellerType === "store" ? "" : ' style="background:var(--accent-hover);"';
-        let badges = `<span class="ad-badge"${badgeStyle}>${sellerType}</span>`;
+        const lang = getCurrentLang();
         const now = new Date();
         const isPromoActive = ad.promotionExpiresAt && new Date(ad.promotionExpiresAt) > now;
         if (isPromoActive) {
             if (ad.promotionType === "VIP") {
-                badges += ` <span class="ad-badge vip"><i class="fas fa-crown"></i> VIP</span>`;
-            } else if (ad.promotionType === "Premium" || ad.promotionType === "PRO") {
-                badges += ` <span class="ad-badge premium"><i class="fas fa-bolt"></i> Premium</span>`;
+                return `<span class="elan-badge product-badge vip"><i class="fas fa-crown"></i> VIP</span>`;
+            } else if (ad.promotionType === "PRO") {
+                return `<span class="elan-badge product-badge pro"><i class="fas fa-bolt"></i> PRO</span>`;
+            } else if (ad.promotionType === "Premium") {
+                return `<span class="elan-badge product-badge premium"><i class="fas fa-bolt"></i> Premium</span>`;
             } else if (ad.promotionType === "Urgent" || ad.promotionType === "BumpUp") {
-                badges += ` <span class="ad-badge urgent"><i class="fas fa-fire"></i> Təcili</span>`;
+                const urgentWord = lang === 'ENG' ? 'Urgent' : (lang === 'RUS' ? 'Срочно' : 'Təcili');
+                return `<span class="elan-badge product-badge urgent"><i class="fas fa-fire"></i> ${urgentWord}</span>`;
             }
         }
-        return badges;
+        const sellerType = ad.sellerType === "store"
+            ? (lang === 'ENG' ? 'Store' : (lang === 'RUS' ? 'Магазин' : 'Mağaza'))
+            : (lang === 'ENG' ? 'Personal' : (lang === 'RUS' ? 'Частное' : 'Şəxsi'));
+        const badgeStyle = ad.sellerType === "store" ? "" : ' style="background:var(--accent-hover);"';
+        return `<span class="elan-badge product-badge"${badgeStyle}>${sellerType}</span>`;
     }
 
     function createCardMarkup(ad) {
         const hasRealImage = Boolean(ad.images && ad.images.length && ad.images[0]);
         const imageUrl = getImageUrl(ad.images?.[0]);
-        const city = escapeHtml(ad.city || "");
-        const title = escapeHtml([ad.brand, ad.modelName].filter(Boolean).join(" "));
+        const city = escapeHtml(formatCity(ad.city || ""));
+        const rawBrand = String(ad.brand || "").trim();
+        const rawModel = String(ad.modelName || "").trim();
+        const fullTitle = (ad.title && String(ad.title).trim())
+            ? String(ad.title).trim()
+            : (rawBrand && rawModel && rawModel.toLowerCase().startsWith(rawBrand.toLowerCase())
+                ? rawModel
+                : [rawBrand, rawModel].filter(Boolean).join(" ") || "Elan");
+        const title = escapeHtml(fullTitle);
         const altText = hasRealImage ? title : "Elan şəkli yoxdur";
         const detailUrl = `elan-detail.html?id=${encodeURIComponent(ad._id)}`;
+        const nowTime = new Date();
+        const isPromoActive = ad.promotionExpiresAt && new Date(ad.promotionExpiresAt) > nowTime;
+        const isVip = ad.promotionType === "VIP" && isPromoActive;
+        const isPro = (ad.promotionType === "PRO" || ad.promotionType === "Premium") && isPromoActive;
+        const promoClass = isVip ? " is-vip" : (isPro ? " is-pro" : "");
 
         return `
             <a href="${detailUrl}" style="text-decoration:none;color:inherit">
-                <div class="ad-card"
+                <div class="elan-card product-card item-card${promoClass}"
                     data-id="${escapeHtml(ad._id)}"
                     data-date="${escapeHtml(ad.createdAt || "")}"
                     data-brand="${escapeHtml(ad.brand || "")}"
+                    data-model="${escapeHtml(ad.modelName || "")}"
                     data-category="${escapeHtml(ad.category || urlCat)}"
                     data-price="${escapeHtml(ad.price || 0)}"
                     data-city="${city}"
@@ -121,18 +169,20 @@ document.addEventListener("DOMContentLoaded", async function () {
                     data-waterproof="${ad.specs?.features?.waterproof ? "yes" : "no"}"
                     data-expandable="${ad.specs?.features?.expandable ? "yes" : "no"}"
                     data-delivery="${ad.specs?.features?.delivery ? "yes" : "no"}">
-                    <div class="ad-image">
+                    <div class="elan-image product-image">
                         <img src="${escapeHtml(imageUrl)}" alt="${escapeHtml(altText)}" onerror="this.onerror=null;this.src='${DEFAULT_AD_IMAGE}';">
                         ${getBadgeHtml(ad)}
                         <button class="favorite-btn" aria-label="Sevimlilərə əlavə et"><i class="far fa-heart"></i></button>
                     </div>
-                    <div class="ad-info">
-                        <div class="ad-price">${formatPrice(ad.price)}</div>
-                        <div class="ad-title">${title}</div>
-                        <div class="ad-location">
-                            <i class="fas fa-map-marker-alt"></i>
-                            <span>${city}</span>
-                            <span class="ad-date">${escapeHtml(formatDateLabel(ad.createdAt))}</span>
+                    <div class="elan-info product-info">
+                        <div class="elan-price product-price">${formatPrice(ad.price)}</div>
+                        <div class="elan-title product-title">${title}</div>
+                        <div class="elan-location product-location">
+                            <span class="elan-city-box">
+                                <i class="fas fa-map-marker-alt"></i>
+                                <span class="elan-city-label">${city}</span>
+                            </span>
+                            <span class="elan-date product-date">${escapeHtml(formatDateLabel(ad.createdAt))}</span>
                         </div>
                     </div>
                 </div>
@@ -190,11 +240,12 @@ document.addEventListener("DOMContentLoaded", async function () {
             let nextAds = [];
             let totalPages = 1;
             if (window.api && typeof window.api.get === 'function') {
-                const res = await window.api.get(`/ads?category=${cat}&page=${page}&limit=20${sortQuery}`);
+                const res = await window.api.get(`/listings?category=${cat}&page=${page}&limit=20${sortQuery}`).catch(() => window.api.get(`/ads?category=${cat}&page=${page}&limit=20${sortQuery}`));
                 nextAds = res.data && Array.isArray(res.data.ads) ? res.data.ads : (Array.isArray(res.data) ? res.data : []);
                 totalPages = res.data?.totalPages || 1;
             } else {
-                const res = await fetch(`${API_BASE}/ads?category=${cat}&page=${page}&limit=20${sortQuery}`);
+                let res = await fetch(`${API_BASE}/listings?category=${cat}&page=${page}&limit=20${sortQuery}`).catch(() => null);
+                if (!res || !res.ok) res = await fetch(`${API_BASE}/ads?category=${cat}&page=${page}&limit=20${sortQuery}`);
                 const data = await res.json();
                 nextAds = Array.isArray(data.ads) ? data.ads : (Array.isArray(data) ? data : []);
                 totalPages = data?.totalPages || 1;
@@ -204,7 +255,9 @@ document.addEventListener("DOMContentLoaded", async function () {
                 const newHtml = nextAds.map(createCardMarkup).join('');
                 container.insertAdjacentHTML('beforeend', newHtml);
 
-                if (typeof window.syncFavoritesUI === 'function') {
+                if (typeof window.initializeFavoriteButtons === 'function') {
+                    window.initializeFavoriteButtons();
+                } else if (typeof window.syncFavoritesUI === 'function') {
                     window.syncFavoritesUI();
                 } else if (typeof window.initFavorites === 'function') {
                     window.initFavorites();
@@ -244,11 +297,12 @@ document.addEventListener("DOMContentLoaded", async function () {
         let ads = [];
         let totalPages = 1;
         if (window.api && typeof window.api.get === 'function') {
-            const res = await window.api.get(`/ads?category=${cat}&page=1&limit=20${sortQuery}`);
+            const res = await window.api.get(`/listings?category=${cat}&page=1&limit=20${sortQuery}`).catch(() => window.api.get(`/ads?category=${cat}&page=1&limit=20${sortQuery}`));
             ads = res.data && Array.isArray(res.data.ads) ? res.data.ads : (Array.isArray(res.data) ? res.data : []);
             totalPages = res.data?.totalPages || 1;
         } else {
-            const res = await fetch(`${API_BASE}/ads?category=${cat}&page=1&limit=20${sortQuery}`);
+            let res = await fetch(`${API_BASE}/listings?category=${cat}&page=1&limit=20${sortQuery}`).catch(() => null);
+            if (!res || !res.ok) res = await fetch(`${API_BASE}/ads?category=${cat}&page=1&limit=20${sortQuery}`);
             const data = await res.json();
             ads = Array.isArray(data.ads) ? data.ads : (Array.isArray(data) ? data : []);
             totalPages = data?.totalPages || 1;
@@ -302,7 +356,9 @@ document.addEventListener("DOMContentLoaded", async function () {
         }
 
         // Sync favorite buttons
-        if (typeof window.syncFavoritesUI === 'function') {
+        if (typeof window.initializeFavoriteButtons === 'function') {
+            window.initializeFavoriteButtons();
+        } else if (typeof window.syncFavoritesUI === 'function') {
             window.syncFavoritesUI();
         } else if (typeof window.initFavorites === 'function') {
             window.initFavorites();
@@ -312,4 +368,15 @@ document.addEventListener("DOMContentLoaded", async function () {
         container.innerHTML = '<div class="cab-glass" style="grid-column: 1/-1; padding: 32px; text-align: center; color: var(--text-danger, #e74c3c); border-radius: 16px;">Elanlar yüklənərkən xəta baş verdi.</div>';
         if (loadMoreContainer) loadMoreContainer.style.display = "none";
     }
+
+    document.addEventListener('mobilaz:languagechange', () => {
+        if (Array.isArray(ads) && ads.length > 0 && container) {
+            container.innerHTML = ads.map(createCardMarkup).join('');
+            if (typeof window.initializeFavoriteButtons === 'function') {
+                window.initializeFavoriteButtons();
+            } else if (typeof window.syncFavoritesUI === 'function') {
+                window.syncFavoritesUI();
+            }
+        }
+    });
 });

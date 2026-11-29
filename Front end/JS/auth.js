@@ -1,24 +1,55 @@
+
+// Live user synchronization: fetches fresh profile from /api/auth/me to guarantee accurate name & email
+async function syncCurrentUser() {
+    const token = getToken();
+    if (!token) return;
+    try {
+        const apiBase = getAuthApi();
+        const res = await fetch(`${apiBase}/auth/me`, {
+            headers: { Authorization: 'Bearer ' + token },
+            credentials: 'include'
+        });
+        if (res.ok) {
+            const freshUser = await res.json();
+            if (freshUser && (freshUser._id || freshUser.id)) {
+                const userPayload = {
+                    id: freshUser._id || freshUser.id,
+                    name: freshUser.name || '',
+                    lastName: freshUser.lastName || '',
+                    email: freshUser.email || '',
+                    phone: freshUser.phone || '',
+                    role: freshUser.role || 'user',
+                    avatar: freshUser.avatar || ''
+                };
+                const userStr = JSON.stringify(userPayload);
+                ['user', 'mobilaz_current_user', 'mobilaz_user'].forEach(k => {
+                    try { localStorage.setItem(k, userStr); } catch(e) {}
+                    try { sessionStorage.setItem(k, userStr); } catch(e) {}
+                });
+                if (userPayload.email) {
+                    try { localStorage.setItem('savedEmail', userPayload.email); } catch(e) {}
+                    try { localStorage.setItem('userEmail', userPayload.email); } catch(e) {}
+                } else {
+                    try { localStorage.removeItem('savedEmail'); } catch(e) {}
+                    try { localStorage.removeItem('userEmail'); } catch(e) {}
+                }
+                updateHeader();
+            }
+        } else if (res.status === 401) {
+            ['token', 'accessToken', 'authToken', 'adminToken', 'jwt', 'user', 'mobilaz_current_user', 'mobilaz_user', 'adminUser', 'userRole', 'userEmail', 'savedEmail'].forEach(k => {
+                try { localStorage.removeItem(k); } catch(e) {}
+                try { sessionStorage.removeItem(k); } catch(e) {}
+            });
+            updateHeader();
+        }
+    } catch (e) {
+        // Network offline, keep cached
+    }
+}
+window.syncCurrentUser = syncCurrentUser;
 "use strict";
 
-document.addEventListener('DOMContentLoaded', () => {
-  document.addEventListener('click', (e) => {
-    const btn = e.target.closest('[id^="toggle"]');
-    if (!btn) return;
-    e.preventDefault();
-    const targetId = btn.dataset.target || btn.id.replace('toggle','').toLowerCase();
-    const input = document.getElementById(targetId) || document.getElementById('loginPassword') || document.querySelector('input[type="password"], input[type="text"]');
-    if (input) {
-      input.type = input.type === 'password' ? 'text' : 'password';
-      if (btn.classList.contains('fa-eye')) {
-        btn.classList.remove('fa-eye');
-        btn.classList.add('fa-eye-slash');
-      } else if (btn.classList.contains('fa-eye-slash')) {
-        btn.classList.remove('fa-eye-slash');
-        btn.classList.add('fa-eye');
-      }
-    }
-  });
-});
+const getAuthApi = () => window.API_URL || (typeof window !== 'undefined' && !['localhost', '127.0.0.1'].includes(window.location.hostname) && window.location.origin ? `${window.location.origin}/api` : 'http://localhost:5000/api');
 
 
 
@@ -121,9 +152,10 @@ function fetchUnreadCount(token) {
     if (_fetchingUnreadCount || (now - _lastUnreadCountFetch < 5000)) return;
     _fetchingUnreadCount = true;
     _lastUnreadCountFetch = now;
-    fetch((window.API_URL || 'http://localhost:5000/api') + '/notifications/unread-count', {
+    fetch(getAuthApi() + '/notifications/unread-count', {
         headers: { 'Authorization': 'Bearer ' + curToken },
-        credentials: 'include'
+        credentials: 'include',
+        silent: true
     })
         .then(res => {
             if (res.status === 401) {
@@ -162,10 +194,26 @@ function updateHeader() {
 
     buttonContainers.forEach((buttonContainer) => {
         if (loggedIn) {
-            const rawDisplayName = [currentUser.name || currentUser.firstName || '', currentUser.lastName || ''].filter(Boolean).join(' ') || currentUser.email || 'Kabinet';
+            const rawDisplayName = [currentUser.name || currentUser.firstName || '', currentUser.lastName || ''].filter(Boolean).join(' ') || currentUser.email || currentUser.phone || 'Kabinet';
             const safeDisplayName = escapeHtml(rawDisplayName);
             const safeEmail = escapeHtml(currentUser.email || '');
+            const safePhone = escapeHtml(currentUser.phone || '');
             const isAdmin = currentUser.role === 'admin';
+            const isVip = currentUser.activePackage === 'VIP' || currentUser.role === 'vip';
+            const isPro = currentUser.activePackage === 'PRO' || currentUser.role === 'pro';
+
+            let roleBadgeKey = 'cab-standard-acc';
+            let roleBadgeDefault = 'Standart Hesab';
+            if (isAdmin) {
+                roleBadgeKey = 'cab-admin-acc';
+                roleBadgeDefault = 'Admin Hesab';
+            } else if (isVip) {
+                roleBadgeKey = 'cab-vip-acc';
+                roleBadgeDefault = 'VIP Hesab';
+            } else if (isPro) {
+                roleBadgeKey = 'cab-pro-acc';
+                roleBadgeDefault = 'PRO Hesab';
+            }
 
             buttonContainer.innerHTML = `
                 <!-- BİLDİRİŞ - AYRI DROPDOWN -->
@@ -176,18 +224,18 @@ function updateHeader() {
                     </button>
                     <div id="notifDropdown" class="dropdown-panel notif-panel hidden">
                         <div class="dropdown-header">
-                            <span class="dropdown-title">Bildirişlər</span>
-                            <button type="button" id="markAllRead" class="btn-mark-all-read">Hamısını oxu</button>
+                            <span class="dropdown-title" data-translate="notif-title">Bildirişlər</span>
+                            <button type="button" id="markAllRead" class="btn-mark-all-read" data-translate="notif-mark-all">Hamısını oxu</button>
                         </div>
                         <div id="notifList" class="notif-list-container">
-                            <div class="notif-empty-state">Yüklənir...</div>
+                            <div class="notif-empty-state" data-translate="notif-loading">Yüklənir...</div>
                         </div>
                     </div>
                 </div>
 
                 ${isAdmin ? `
                 <a href="admin.html" class="admin-panel-btn-header" style="background: linear-gradient(135deg, #e53935, #d32f2f); color: white; border: none; padding: 8px 14px; border-radius: 8px; text-decoration: none; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; margin-right: 4px; box-shadow: 0 2px 6px rgba(229,57,53,0.3);">
-                    <i class="fas fa-shield-alt"></i> Admin Panel
+                    <i class="fas fa-shield-alt"></i> <span data-translate="header-admin-panel">Admin Panel</span>
                 </a>
                 ` : ''}
 
@@ -202,17 +250,18 @@ function updateHeader() {
                             <div class="avatar"><i class="fas fa-user"></i></div>
                             <div class="profile-user-details">
                                 <div class="profile-name">${safeDisplayName}</div>
-                                <div class="profile-email">${safeEmail}</div>
-                                <span class="role-badge">${isAdmin ? 'ADMİN HESAB' : 'STANDART HESAB'}</span>
+                                ${safeEmail ? `<div class="profile-email"><i class="fas fa-envelope" style="opacity:0.6;font-size:10px;margin-right:4px;"></i>${safeEmail}</div>` : ''}
+                                ${safePhone ? `<div class="profile-phone" style="font-size:12px;color:var(--text-secondary,#aaa);margin-top:2px;"><i class="fas fa-phone" style="opacity:0.6;font-size:10px;margin-right:4px;"></i>${safePhone}</div>` : ''}
+                                <span class="role-badge" data-translate="${roleBadgeKey}">${roleBadgeDefault}</span>
                             </div>
                         </div>
                         <div class="profile-menu-links">
-                            <a href="cabinet.html#tab-profile"><i class="fas fa-chart-pie"></i> İdarə Paneli</a>
-                            <a href="cabinet.html#tab-ads"><i class="fas fa-list-alt"></i> Mənim elanlarım</a>
-                            <a href="cabinet.html#tab-messages"><i class="fas fa-envelope"></i> Mesajlar</a>
-                            <a href="cabinet.html#tab-settings"><i class="fas fa-cog"></i> Tənzimləmələr</a>
-                            ${isAdmin ? '<a href="admin.html" class="admin-link"><i class="fas fa-shield-alt"></i> Adminliyə keç</a>' : ''}
-                            <a href="#" class="header-logout-btn text-danger"><i class="fas fa-sign-out-alt"></i> Çıxış</a>
+                            <a href="cabinet.html#tab-profile"><i class="fas fa-chart-pie"></i> <span data-translate="cab-dashboard">İdarə Paneli</span></a>
+                            <a href="cabinet.html#tab-ads"><i class="fas fa-list-alt"></i> <span data-translate="cab-my-ads">Mənim elanlarım</span></a>
+                            <a href="cabinet.html#tab-messages"><i class="fas fa-envelope"></i> <span data-translate="cab-messages">Mesajlar</span></a>
+                            <a href="cabinet.html#tab-settings"><i class="fas fa-cog"></i> <span data-translate="cab-settings">Tənzimləmələr</span></a>
+                            ${isAdmin ? '<a href="admin.html" class="admin-link"><i class="fas fa-shield-alt"></i> <span data-translate="cab-admin-switch">Adminliyə keç</span></a>' : ''}
+                            <a href="#" class="header-logout-btn text-danger"><i class="fas fa-sign-out-alt"></i> <span data-translate="cab-logout">Çıxış</span></a>
                         </div>
                     </div>
                 </div>
@@ -224,7 +273,9 @@ function updateHeader() {
             const profileNameEl = buttonContainer.querySelector('.profile-name');
             if (profileNameEl) profileNameEl.textContent = rawDisplayName;
             const profileEmailEl = buttonContainer.querySelector('.profile-email');
-            if (profileEmailEl) profileEmailEl.textContent = currentUser.email || '';
+            if (profileEmailEl && currentUser.email) profileEmailEl.innerHTML = `<i class="fas fa-envelope" style="opacity:0.6;font-size:10px;margin-right:4px;"></i>${escapeHtml(currentUser.email)}`;
+            const profilePhoneEl = buttonContainer.querySelector('.profile-phone');
+            if (profilePhoneEl && currentUser.phone) profilePhoneEl.innerHTML = `<i class="fas fa-phone" style="opacity:0.6;font-size:10px;margin-right:4px;"></i>${escapeHtml(currentUser.phone)}`;
 
             // Separate event listeners
             const notifBell = buttonContainer.querySelector('#notifBell');
@@ -256,7 +307,7 @@ function updateHeader() {
                 const curToken = getToken();
                 if (!curToken) return;
                 try {
-                    await fetch((window.API_URL || 'http://localhost:5000/api') + '/notifications/read-all', {
+                    await fetch(getAuthApi() + '/notifications/read-all', {
                         method: 'PUT',
                         headers: { 'Authorization': 'Bearer ' + curToken }
                     });
@@ -276,7 +327,7 @@ function updateHeader() {
                         clearSession();
                     } else {
                         ['token', 'accessToken', 'authToken', 'adminToken'].forEach(k => { sessionStorage.removeItem(k); localStorage.removeItem(k); });
-                        ['user', 'mobilaz_current_user', 'adminUser', 'mobilaz_user', 'userRole', 'userEmail'].forEach(k => { sessionStorage.removeItem(k); localStorage.removeItem(k); });
+                        ['user', 'mobilaz_current_user', 'adminUser', 'mobilaz_user', 'userRole', 'userEmail', 'savedEmail'].forEach(k => { sessionStorage.removeItem(k); localStorage.removeItem(k); });
                     }
                     window.location.href = "index.html";
                 });
@@ -291,12 +342,50 @@ function updateHeader() {
                 </a>
             `;
         }
+
+        applyHeaderTranslations(buttonContainer);
     });
 
     if (loggedIn && token) {
         fetchUnreadCount(token);
     }
 }
+
+// Translate header dropdown elements according to current language
+function applyHeaderTranslations(container) {
+    let lang = localStorage.getItem("lang") || "AZ";
+    lang = lang.trim().toUpperCase();
+    if (lang === 'RU') lang = 'RUS';
+    if (lang === 'EN') lang = 'ENG';
+    const dict = (typeof window !== 'undefined' && window.translations && window.translations[lang]) ? window.translations[lang] : null;
+    if (!dict) return;
+
+    const root = container || document;
+    const targets = container ? container.querySelectorAll("[data-translate]") : document.querySelectorAll(".button-container [data-translate]");
+    targets.forEach((element) => {
+        const key = element.getAttribute("data-translate");
+        if (key && dict[key]) {
+            const icon = element.querySelector("i");
+            if (icon) {
+                element.innerHTML = icon.outerHTML + " " + dict[key];
+            } else {
+                element.textContent = dict[key];
+            }
+        }
+    });
+
+    const notifBells = root.querySelectorAll("#notifBell");
+    if (dict["notif-title"]) {
+        notifBells.forEach(bell => {
+            bell.setAttribute('aria-label', dict["notif-title"]);
+            bell.setAttribute('title', dict["notif-title"]);
+        });
+    }
+}
+window.applyHeaderTranslations = applyHeaderTranslations;
+window.addEventListener("mobilaz:languagechange", () => { applyHeaderTranslations(); });
+document.addEventListener("mobilaz:languagechange", () => { applyHeaderTranslations(); });
+window.addEventListener("langchange", () => { applyHeaderTranslations(); });
 
 // Global outside click handler to close dropdowns
 document.addEventListener('click', () => {
@@ -307,21 +396,28 @@ document.addEventListener('click', () => {
 async function loadNotifications() {
     const listEl = document.getElementById('notifList');
     if (!listEl) return;
+    let lang = localStorage.getItem("lang") || "AZ";
+    lang = lang.trim().toUpperCase();
+    if (lang === 'RU') lang = 'RUS';
+    if (lang === 'EN') lang = 'ENG';
+    const dict = (typeof window !== 'undefined' && window.translations && window.translations[lang]) ? window.translations[lang] : null;
+    const tNotif = (key, fallback) => (dict && dict[key]) || fallback;
+
     const token = getToken();
     if (!token) {
-        listEl.innerHTML = '<div class="notif-empty-state">Daxil olmamısınız</div>';
+        listEl.innerHTML = `<div class="notif-empty-state" data-translate="notif-not-logged-in">${tNotif('notif-not-logged-in', 'Daxil olmamısınız')}</div>`;
         return;
     }
 
     try {
-        const res = await fetch((window.API_URL || 'http://localhost:5000/api') + '/notifications', {
+        const res = await fetch(getAuthApi() + '/notifications', {
             headers: { 'Authorization': 'Bearer ' + token }
         });
         if (!res.ok) throw new Error('Network error');
         const data = await res.json();
         const items = Array.isArray(data) ? data : (data.notifications || []);
         if (items.length === 0) {
-            listEl.innerHTML = '<div class="notif-empty-state">Bildiriş yoxdur</div>';
+            listEl.innerHTML = `<div class="notif-empty-state" data-translate="notif-none">${tNotif('notif-none', 'Bildiriş yoxdur')}</div>`;
             return;
         }
         listEl.replaceChildren();
@@ -355,7 +451,7 @@ async function loadNotifications() {
             listEl.appendChild(itemDiv);
         });
     } catch (err) {
-        listEl.innerHTML = '<div class="notif-empty-state">Bildirişlər yüklənə bilmədi</div>';
+        listEl.innerHTML = `<div class="notif-empty-state" data-translate="notif-failed">${tNotif('notif-failed', 'Bildirişlər yüklənə bilmədi')}</div>`;
     }
 }
 window.loadNotifications = loadNotifications;
@@ -457,3 +553,11 @@ document.addEventListener("DOMContentLoaded", function () {
 // Re-run header update whenever components finish loading or auth changes
 document.addEventListener("componentsLoaded", updateHeader);
 window.addEventListener("authChanged", updateHeader);
+
+if (typeof document !== 'undefined') {
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', () => { syncCurrentUser(); });
+    } else {
+        syncCurrentUser();
+    }
+}

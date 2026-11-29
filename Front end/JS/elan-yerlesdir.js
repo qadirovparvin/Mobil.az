@@ -5,7 +5,7 @@
 function isValidAzPhone(phone) {
   if (!phone) return false;
   const cleaned = String(phone).replace(/[\s\-\(\)\.]/g, '');
-  return /^(\+994|0)?(50|51|55|70|71|77|99|10|60)\d{7}$/.test(cleaned);
+  return /^(\+994|0)?(10|12|50|51|55|60|70|77|99)\d{7}$/.test(cleaned);
 }
 
 const CATALOG = {
@@ -199,7 +199,7 @@ const CATALOG = {
   },
 };
 
-const base = window.API_URL || window.API_BASE || window.API_BASE_URL || 'http://localhost:5000/api';
+const base = window.API_URL || window.API_BASE || window.API_BASE_URL || (typeof window !== 'undefined' && !['localhost', '127.0.0.1'].includes(window.location.hostname) && window.location.origin ? `${window.location.origin}/api` : 'http://localhost:5000/api');
 console.log('Using API base:', base);
 const API_BASE = base;
 
@@ -389,8 +389,9 @@ resetSelectOptions(brandSelect, _t.brandPlaceholder);
 resetSelectOptions(modelSelect, _t.modelPlaceholderCat);
 
 // Sync with the central language switcher
-document.addEventListener('langchange', (e) => {
-  const t = e.detail.t;
+function handleElanLanguageChange(e) {
+  const lang = e?.detail?.lang || localStorage.getItem('lang') || 'AZ';
+  const t = e?.detail?.t || (window.translations && (window.translations[lang] || window.translations['AZ'])) || {};
   if (!t) return;
   _t.brandPlaceholder = t['opt-brand-placeholder'] || _t.brandPlaceholder;
   _t.modelPlaceholderCat = t['opt-model-placeholder-cat'] || _t.modelPlaceholderCat;
@@ -431,14 +432,155 @@ document.addEventListener('langchange', (e) => {
       setEditFormEnabled(false);
     }
   }
-});
+
+  if (typeof renderAllImagePreviews === 'function') {
+    renderAllImagePreviews();
+  }
+}
+document.addEventListener('langchange', handleElanLanguageChange);
+document.addEventListener('mobilaz:languagechange', handleElanLanguageChange);
+
+/* =========================================================
+   DYNAMIC SPECS ENGINE BY CATEGORY & BRAND
+   ========================================================= */
+function getSpecProfile(category, brand) {
+  const cat = String(category || '').trim().toLowerCase();
+  const br = String(brand || '').trim().toLowerCase();
+
+  if (cat === 'telefon') return 'phone';
+  if (cat === 'planşet' || cat === 'planset') return 'tablet';
+  if (cat === 'qulaqlıq' || cat === 'qulaqliq' || (cat === 'aksesuar' && br.includes('qulaqlıq'))) return 'headphone';
+
+  if (cat === 'aksesuar') {
+    if (br.includes('örtük') || br.includes('ortuk') || br.includes('keys') || br.includes('case')) return 'case';
+    if (br.includes('ekran qoruyucu') || br.includes('şüşə') || br.includes('suse') || br.includes('glass')) return 'glass';
+    if (br.includes('şarj') || br.includes('sarj') || br.includes('adapter') || br.includes('charger')) return 'charger';
+    if (br.includes('kabel')) return 'cable';
+    if (br.includes('power bank') || br.includes('powerbank')) return 'powerbank';
+    return 'accessory_other';
+  }
+
+  return 'phone';
+}
+window.getSpecProfile = getSpecProfile;
+
+function updateDynamicSpecsUI() {
+  const catVal = categorySelect ? categorySelect.value : '';
+  const brandVal = brandSelect ? brandSelect.value : '';
+  const profile = getSpecProfile(catVal, brandVal);
+
+  const phoneTabletEl = document.getElementById('groupPhoneTabletSpecs');
+  const caseEl = document.getElementById('groupCaseSpecs');
+  const glassEl = document.getElementById('groupGlassSpecs');
+  const headphoneEl = document.getElementById('groupHeadphoneSpecs');
+  const chargerEl = document.getElementById('groupChargerSpecs');
+  const cableEl = document.getElementById('groupCableSpecs');
+  const powerbankEl = document.getElementById('groupPowerbankSpecs');
+  const colorRowEl = document.getElementById('groupColorRow');
+
+  if (phoneTabletEl) {
+    const isVisible = (profile === 'phone' || profile === 'tablet');
+    phoneTabletEl.style.display = isVisible ? 'block' : 'none';
+    if (!isVisible) {
+      const memoryEl = document.getElementById('memory');
+      const ramEl = document.getElementById('ram');
+      const screenEl = document.getElementById('screen_size');
+      const batteryEl = document.getElementById('battery');
+      if (memoryEl) { memoryEl.value = ''; updateClearButtonState(memoryEl); }
+      if (ramEl) { ramEl.value = ''; updateClearButtonState(ramEl); }
+      if (screenEl) { screenEl.value = ''; updateClearButtonState(screenEl); }
+      if (batteryEl) { batteryEl.value = ''; updateClearButtonState(batteryEl); }
+    }
+  }
+
+  if (caseEl) {
+    const isVisible = (profile === 'case');
+    caseEl.style.display = isVisible ? 'block' : 'none';
+    if (!isVisible) {
+      const matEl = document.getElementById('caseMaterial');
+      if (matEl) { matEl.value = ''; updateClearButtonState(matEl); }
+    }
+  }
+
+  if (glassEl) {
+    const isVisible = (profile === 'glass');
+    glassEl.style.display = isVisible ? 'block' : 'none';
+    if (!isVisible) {
+      const glassTypeEl = document.getElementById('glassType');
+      if (glassTypeEl) { glassTypeEl.value = ''; updateClearButtonState(glassTypeEl); }
+    }
+  }
+
+  if (headphoneEl) {
+    const isVisible = (profile === 'headphone');
+    headphoneEl.style.display = isVisible ? 'block' : 'none';
+    if (!isVisible) {
+      const connEl = document.getElementById('headphoneConnection');
+      const typeEl = document.getElementById('headphoneType');
+      if (connEl) { connEl.value = ''; updateClearButtonState(connEl); }
+      if (typeEl) { typeEl.value = ''; updateClearButtonState(typeEl); }
+    }
+  }
+
+  if (chargerEl) {
+    const isVisible = (profile === 'charger');
+    chargerEl.style.display = isVisible ? 'block' : 'none';
+    if (!isVisible) {
+      const pwrEl = document.getElementById('chargerPower');
+      const portEl = document.getElementById('chargerPort');
+      if (pwrEl) { pwrEl.value = ''; updateClearButtonState(pwrEl); }
+      if (portEl) { portEl.value = ''; updateClearButtonState(portEl); }
+    }
+  }
+
+  if (cableEl) {
+    const isVisible = (profile === 'cable');
+    cableEl.style.display = isVisible ? 'block' : 'none';
+    if (!isVisible) {
+      const ctypeEl = document.getElementById('cableType');
+      const clenEl = document.getElementById('cableLength');
+      if (ctypeEl) { ctypeEl.value = ''; updateClearButtonState(ctypeEl); }
+      if (clenEl) { clenEl.value = ''; updateClearButtonState(clenEl); }
+    }
+  }
+
+  if (powerbankEl) {
+    const isVisible = (profile === 'powerbank');
+    powerbankEl.style.display = isVisible ? 'block' : 'none';
+    if (!isVisible) {
+      const pbCapEl = document.getElementById('powerbankCapacity');
+      if (pbCapEl) { pbCapEl.value = ''; updateClearButtonState(pbCapEl); }
+    }
+  }
+
+  if (colorRowEl) {
+    colorRowEl.style.display = (profile === 'glass') ? 'none' : 'block';
+  }
+
+  // Toggle feature chips
+  const chips = document.querySelectorAll('#dynamicFeatureChips .chip-toggle');
+  chips.forEach(chip => {
+    const rawProfiles = chip.getAttribute('data-profile') || 'all';
+    const allowed = rawProfiles.split(',').map(s => s.trim().toLowerCase());
+    if (allowed.includes('all') || allowed.includes(profile)) {
+      chip.style.display = 'inline-flex';
+    } else {
+      chip.style.display = 'none';
+      const chk = chip.querySelector('input[type="checkbox"]');
+      if (chk) chk.checked = false;
+    }
+  });
+}
+window.updateDynamicSpecsUI = updateDynamicSpecsUI;
 
 categorySelect.addEventListener('change', () => {
   populateBrands(categorySelect.value);
+  updateDynamicSpecsUI();
 });
 
 brandSelect.addEventListener('change', () => {
   populateModels(categorySelect.value, brandSelect.value);
+  updateDynamicSpecsUI();
 });
 
 /* =========================================================
@@ -466,20 +608,58 @@ const fileInput = document.getElementById('images');
 const previewGrid = document.getElementById('imagePreviewGrid');
 
 let existingImages = [];
+let selectedNewFiles = [];
+
+function getElanLang() {
+  const l = (localStorage.getItem('lang') || localStorage.getItem('selectedLanguage') || 'AZ').toUpperCase();
+  if (l.startsWith('RU')) return 'RU';
+  if (l.startsWith('EN')) return 'ENG';
+  return 'AZ';
+}
+
+function syncFileInput() {
+  if (!fileInput) return;
+  try {
+    const dt = new DataTransfer();
+    selectedNewFiles.forEach(f => dt.items.add(f));
+    fileInput.files = dt.files;
+  } catch (e) {
+    console.warn('DataTransfer sync error:', e);
+  }
+}
 
 function getDisplayImageUrl(img) {
   if (!img) return '';
   if (img.startsWith('http://') || img.startsWith('https://') || img.startsWith('data:')) return img;
-  const origin = (base || window.API_URL || 'http://localhost:5000/api').replace(/\/api\/?$/, '');
+  const origin = (base || window.API_URL || (typeof window !== 'undefined' && !['localhost', '127.0.0.1'].includes(window.location.hostname) && window.location.origin ? `${window.location.origin}/api` : 'http://localhost:5000/api')).replace(/\/api\/?$/, '');
   return origin + (img.startsWith('/') ? img : '/' + img);
 }
 
 function updateImageRequirement() {
   if (!fileInput) return;
-  if (existingImages.length > 0) {
+  const totalCount = existingImages.length + selectedNewFiles.length;
+  if (totalCount > 0) {
     fileInput.removeAttribute('required');
   } else if (!isEditMode) {
     fileInput.setAttribute('required', 'required');
+  }
+}
+
+function removeExistingImage(index) {
+  if (isEditMode && (!isEditLoaded || isEditLoading)) return;
+  if (index >= 0 && index < existingImages.length) {
+    existingImages.splice(index, 1);
+    renderAllImagePreviews();
+    updateImageRequirement();
+  }
+}
+
+function removeNewFile(index) {
+  if (index >= 0 && index < selectedNewFiles.length) {
+    selectedNewFiles.splice(index, 1);
+    syncFileInput();
+    renderAllImagePreviews();
+    updateImageRequirement();
   }
 }
 
@@ -487,11 +667,12 @@ function renderAllImagePreviews() {
   if (!previewGrid) return;
   previewGrid.innerHTML = '';
 
+  const lang = getElanLang();
+
   // 1. Existing images from edit mode
   existingImages.forEach((imgSrc, index) => {
     const container = document.createElement('div');
     container.className = 'preview-thumb-container';
-    container.style.cssText = 'position:relative;display:inline-block;margin:4px;';
 
     const img = document.createElement('img');
     img.src = getDisplayImageUrl(imgSrc);
@@ -502,17 +683,12 @@ function renderAllImagePreviews() {
     removeBtn.type = 'button';
     removeBtn.className = 'preview-remove-btn';
     removeBtn.innerHTML = '&times;';
-    removeBtn.title = 'Şəkli sil';
-    removeBtn.style.cssText = 'position:absolute;top:-6px;right:-6px;background:#dc3545;color:#fff;border:none;border-radius:50%;width:20px;height:20px;font-size:14px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,0.3);';
+    removeBtn.title = lang === 'RU' ? 'Удалить фото' : (lang === 'ENG' ? 'Delete photo' : 'Şəkli sil');
 
     removeBtn.addEventListener('click', (e) => {
+      e.preventDefault();
       e.stopPropagation();
-      if (isEditMode && (!isEditLoaded || isEditLoading)) {
-        return;
-      }
-      existingImages.splice(index, 1);
-      renderAllImagePreviews();
-      updateImageRequirement();
+      removeExistingImage(index);
     });
 
     container.appendChild(img);
@@ -520,118 +696,204 @@ function renderAllImagePreviews() {
     previewGrid.appendChild(container);
   });
 
-  // 2. Newly selected files (already validated and limited)
-  const files = (fileInput && fileInput.files)
-    ? Array.from(fileInput.files)
-    : [];
+  // 2. Newly selected files
+  selectedNewFiles.forEach((file, index) => {
+    const container = document.createElement('div');
+    container.className = 'preview-thumb-container';
 
-  files.forEach(file => {
-    if (!file.type || !file.type.startsWith('image/')) return;
-    const reader = new FileReader();
-    reader.onload = e => {
-      const container = document.createElement('div');
-      container.className = 'preview-thumb-container';
-      container.style.cssText = 'position:relative;display:inline-block;margin:4px;';
+    const img = document.createElement('img');
+    img.className = 'preview-thumb';
+    img.alt = file.name || `Şəkil ${index + 1}`;
+    try {
+      img.src = URL.createObjectURL(file);
+    } catch (e) {
+      const reader = new FileReader();
+      reader.onload = ev => { img.src = ev.target.result; };
+      reader.readAsDataURL(file);
+    }
 
-      const img = document.createElement('img');
-      img.src = e.target.result;
-      img.className = 'preview-thumb';
-      img.alt = file.name;
+    const removeBtn = document.createElement('button');
+    removeBtn.type = 'button';
+    removeBtn.className = 'preview-remove-btn';
+    removeBtn.innerHTML = '&times;';
+    removeBtn.title = lang === 'RU' ? 'Удалить фото' : (lang === 'ENG' ? 'Delete photo' : 'Şəkli sil');
 
-      container.appendChild(img);
-      previewGrid.appendChild(container);
-    };
-    reader.readAsDataURL(file);
+    removeBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      removeNewFile(index);
+    });
+
+    container.appendChild(img);
+    container.appendChild(removeBtn);
+    previewGrid.appendChild(container);
   });
 
-  const totalCount = existingImages.length + files.length;
+  const totalCount = existingImages.length + selectedNewFiles.length;
+
+  // 3. "+ Add more" card when 1 <= totalCount < 10
+  if (totalCount > 0 && totalCount < 10) {
+    const addCard = document.createElement('div');
+    addCard.className = 'preview-add-card';
+    const addLabel = lang === 'RU' ? '+ Еще' : (lang === 'ENG' ? '+ More' : '+ Əlavə et');
+    addCard.innerHTML = `<i class="fas fa-plus" style="font-size:16px;"></i><span>${addLabel}</span>`;
+    addCard.title = lang === 'RU' ? 'Добавить еще фото' : (lang === 'ENG' ? 'Add more photos' : 'Daha çox şəkil əlavə et');
+    addCard.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (fileInput) fileInput.click();
+    });
+    previewGrid.appendChild(addCard);
+  }
+
+  // 4. Update status text
   const p = fileUploadArea ? fileUploadArea.querySelector('.file-upload-content p') : null;
   if (p) {
     if (totalCount > 0) {
-      if (existingImages.length > 0) {
-        p.innerHTML = `<strong>${totalCount} şəkil (${existingImages.length} mövcud, ${files.length} yeni)</strong> — dəyişmək üçün yenidən seçin`;
+      if (totalCount >= 10) {
+        if (lang === 'RU') {
+          p.innerHTML = `<strong>10 / 10 фото выбрано</strong> (Максимальный лимит)`;
+        } else if (lang === 'ENG') {
+          p.innerHTML = `<strong>10 / 10 photos selected</strong> (Maximum limit reached)`;
+        } else {
+          p.innerHTML = `<strong>10 / 10 şəkil seçildi</strong> (Maksimum limit doldu)`;
+        }
       } else {
-        p.innerHTML = `<strong>${files.length} şəkil seçildi</strong> — dəyişmək üçün yenidən seçin`;
+        if (lang === 'RU') {
+          p.innerHTML = `<strong>${totalCount} / 10 фото выбрано</strong> — нажмите, чтобы добавить еще`;
+        } else if (lang === 'ENG') {
+          p.innerHTML = `<strong>${totalCount} / 10 photos selected</strong> — click to add more`;
+        } else {
+          p.innerHTML = `<strong>${totalCount} / 10 şəkil seçildi</strong> — daha çox şəkil əlavə etmək üçün klikləyin`;
+        }
       }
     } else {
-      p.innerHTML = `<span data-translate="elan-upload-text">Şəkilləri buraya sürükleyin və ya</span> <span data-translate="elan-upload-span" style="color:#6a35b5;font-weight:600;text-decoration:underline">seçin</span>`;
+      if (lang === 'RU') {
+        p.innerHTML = `<span data-translate="elan-upload-text">Перетащите фотографии сюда или</span> <span data-translate="elan-upload-span" style="color:#6a35b5;font-weight:600;text-decoration:underline">выберите</span>`;
+      } else if (lang === 'ENG') {
+        p.innerHTML = `<span data-translate="elan-upload-text">Drag and drop photos here or</span> <span data-translate="elan-upload-span" style="color:#6a35b5;font-weight:600;text-decoration:underline">browse</span>`;
+      } else {
+        p.innerHTML = `<span data-translate="elan-upload-text">Şəkilləri buraya sürükleyin və ya</span> <span data-translate="elan-upload-span" style="color:#6a35b5;font-weight:600;text-decoration:underline">seçin</span>`;
+      }
     }
   }
 }
 
-let isUpdatingFileInput = false;
-
-function validateAndSetFiles(sourceFiles) {
-  if (!fileInput || isUpdatingFileInput) return;
+function appendFiles(sourceFiles) {
   if (isEditMode && (!isEditLoaded || isEditLoading)) return;
-  isUpdatingFileInput = true;
-  try {
-    const rawFiles = Array.from(sourceFiles || []);
-    if (!rawFiles.length) {
-      try {
-        fileInput.files = new DataTransfer().files;
-      } catch (e) {}
-      renderAllImagePreviews();
-      updateImageRequirement();
-      return;
+
+  const rawFiles = Array.from(sourceFiles || []);
+  if (!rawFiles.length) return;
+
+  const lang = getElanLang();
+
+  // 1. Filter image files
+  const imageFiles = rawFiles.filter(f => f.type && f.type.startsWith('image/'));
+  const hasNonImages = imageFiles.length < rawFiles.length;
+  if (hasNonImages) {
+    const msg = lang === 'RU'
+      ? 'Принимаются только файлы изображений (JPG, PNG, WEBP и др.).'
+      : (lang === 'ENG' ? 'Only image files are accepted (JPG, PNG, WEBP, etc.).' : 'Yalnız şəkil faylları qəbul olunur (JPG, PNG, WEBP və s.).');
+    alert(msg);
+  }
+
+  if (!imageFiles.length) return;
+
+  // 2. Filter file size (5MB limit)
+  const validSizeFiles = [];
+  const oversizedFiles = [];
+  imageFiles.forEach(f => {
+    if (f.size > 5 * 1024 * 1024) {
+      oversizedFiles.push(f.name);
+    } else {
+      validSizeFiles.push(f);
     }
+  });
 
-    const imageFiles = rawFiles.filter(f => f.type && f.type.startsWith('image/'));
-    const hasNonImages = imageFiles.length < rawFiles.length;
-    const currentExistingCount = Array.isArray(existingImages) ? existingImages.length : 0;
-    const remainingSlots = Math.max(0, 10 - currentExistingCount);
-    const exceedsLimit = imageFiles.length > remainingSlots;
-    const limitedFiles = imageFiles.slice(0, remainingSlots);
+  if (oversizedFiles.length > 0) {
+    const msg = lang === 'RU'
+      ? `Следующие файлы превышают 5МБ и не были добавлены: ${oversizedFiles.join(', ')}`
+      : (lang === 'ENG'
+          ? `The following files exceed 5MB and were skipped: ${oversizedFiles.join(', ')}`
+          : `Bu faylların ölçüsü 5MB-dən böyükdür və əlavə edilmədi: ${oversizedFiles.join(', ')}`);
+    alert(msg);
+  }
 
-    try {
-      const dt = new DataTransfer();
-      limitedFiles.forEach(f => dt.items.add(f));
-      fileInput.files = dt.files;
-    } catch (e) {
-      console.warn('DataTransfer failed to set fileInput.files:', e);
-    }
+  if (!validSizeFiles.length) return;
 
-    renderAllImagePreviews();
-    updateImageRequirement();
+  // 3. Avoid duplicate files by name, size, lastModified
+  const uniqueFilesToAdd = validSizeFiles.filter(newF => {
+    return !selectedNewFiles.some(existingF =>
+      existingF.name === newF.name && existingF.size === newF.size && existingF.lastModified === newF.lastModified
+    );
+  });
 
-    if (currentExistingCount >= 10) {
-      if (hasNonImages) {
-        alert('Yalnız şəkil faylları qəbul olunur. Bu elanda artıq maksimum 10 şəkil var, yeni şəkil əlavə edilə bilməz.');
-      } else {
-        alert('Bu elanda artıq maksimum 10 şəkil var. Yeni şəkil əlavə edə bilməzsiniz.');
-      }
-    } else if (hasNonImages && exceedsLimit) {
-      if (currentExistingCount > 0) {
-        alert(`Yalnız şəkil faylları qəbul olunur və bu elana maksimum 10 şəkil yüklənə bilər (hazırda ${currentExistingCount} mövcuddur). Yalnız daha ${remainingSlots} şəkil əlavə edə bilərsiniz. Qeyri-şəkil faylları ləğv edildi və yalnız ilk ${remainingSlots} şəkil qəbul edildi.`);
-      } else {
-        alert('Yalnız şəkil faylları qəbul olunur və maksimum 10 şəkil yüklənə bilər. Qeyri-şəkil faylları ləğv edildi və yalnız ilk 10 şəkil qəbul edildi.');
-      }
-    } else if (hasNonImages) {
-      alert('Yalnız şəkil faylları qəbul olunur. Qeyri-şəkil faylları ləğv edildi.');
-    } else if (exceedsLimit) {
-      if (currentExistingCount > 0) {
-        alert(`Maksimum 10 şəkil seçə bilərsiniz (hazırda ${currentExistingCount} mövcuddur). Siz yalnız daha ${remainingSlots} şəkil əlavə edə bilərsiniz. Yalnız ilk ${remainingSlots} şəkil qəbul edildi.`);
-      } else {
-        alert('Maksimum 10 şəkil seçə bilərsiniz. Yalnız ilk 10 şəkil qəbul edildi.');
-      }
-    }
-  } finally {
-    isUpdatingFileInput = false;
+  if (!uniqueFilesToAdd.length) {
+    return;
+  }
+
+  // 4. Calculate available slots
+  const currentTotal = existingImages.length + selectedNewFiles.length;
+  const remainingSlots = Math.max(0, 10 - currentTotal);
+
+  if (remainingSlots <= 0) {
+    const msg = lang === 'RU'
+      ? 'Уже выбрано максимум 10 фото. Новые фото не могут быть добавлены.'
+      : (lang === 'ENG'
+          ? 'Maximum of 10 photos reached. No more photos can be added.'
+          : 'Artıq maksimum 10 şəkil seçilib. Yeni şəkil əlavə edilə bilməz.');
+    alert(msg);
+    return;
+  }
+
+  const filesToAdd = uniqueFilesToAdd.slice(0, remainingSlots);
+  const exceedsLimit = uniqueFilesToAdd.length > remainingSlots;
+
+  // 5. Append new files cumulatively
+  selectedNewFiles.push(...filesToAdd);
+
+  // 6. Synchronize fileInput.files via DataTransfer
+  syncFileInput();
+
+  // 7. Re-render UI
+  renderAllImagePreviews();
+  updateImageRequirement();
+
+  if (exceedsLimit) {
+    const msg = lang === 'RU'
+      ? `Максимум 10 фото. Добавлено только ${filesToAdd.length} фото.`
+      : (lang === 'ENG'
+          ? `Maximum 10 photos allowed. Only ${filesToAdd.length} photos were added.`
+          : `Maksimum 10 şəkil əlavə edilə bilər. Yalnız ilk ${filesToAdd.length} şəkil əlavə edildi.`);
+    alert(msg);
   }
 }
-
 
 if (fileInput) {
-  fileInput.addEventListener('change', () => {
-    if (isEditMode && (!isEditLoaded || isEditLoading)) {
-      try {
-        fileInput.files = new DataTransfer().files;
-      } catch (e) {
-        fileInput.value = '';
-      }
+  fileInput.addEventListener('click', (e) => {
+    const currentTotal = existingImages.length + selectedNewFiles.length;
+    if (currentTotal >= 10) {
+      e.preventDefault();
+      const lang = getElanLang();
+      const msg = lang === 'RU'
+        ? 'Можно загрузить максимум 10 фото. Чтобы добавить новое фото, сначала удалите одно из текущих.'
+        : (lang === 'ENG'
+            ? 'You can upload up to 10 photos. To add a new photo, please remove an existing one first.'
+            : 'Maksimum 10 şəkil yükləyə bilərsiniz. Yeni şəkil əlavə etmək üçün əvvəlcə mövcud şəkillərdən birini silin.');
+      alert(msg);
       return;
     }
-    validateAndSetFiles(fileInput.files);
+    fileInput.value = '';
+  });
+
+  fileInput.addEventListener('change', () => {
+    if (isEditMode && (!isEditLoaded || isEditLoading)) {
+      syncFileInput();
+      return;
+    }
+    if (fileInput.files && fileInput.files.length) {
+      appendFiles(fileInput.files);
+    }
   });
 }
 
@@ -651,8 +913,8 @@ if (fileUploadArea) {
       return;
     }
     const dt = e.dataTransfer;
-    if (dt && dt.files && fileInput) {
-      validateAndSetFiles(dt.files);
+    if (dt && dt.files && dt.files.length) {
+      appendFiles(dt.files);
     }
   });
 }
@@ -706,6 +968,33 @@ function decodeBasicEntities(str) {
     .replace(/&amp;/g, '&');
 }
 
+const COLOR_VALUE_ALIASES = {
+  'qara': 'black', 'black': 'black', 'kosmik qara': 'black', 'black titanium': 'titanium-black',
+  'ağ': 'white', 'ag': 'white', 'white': 'white', 'starlight': 'white',
+  'qızılı': 'gold', 'qizili': 'gold', 'gold': 'gold',
+  'gümüşü': 'silver', 'gumusu': 'silver', 'silver': 'silver',
+  'boz': 'grey', 'grey': 'grey', 'gray': 'grey', 'space grey': 'grey',
+  'qrafit': 'graphite', 'graphite': 'graphite',
+  'mavi': 'blue', 'blue': 'blue', 'açıq mavi': 'blue', 'aciq mavi': 'blue',
+  'göy': 'darkblue', 'goy': 'darkblue', 'darkblue': 'darkblue', 'midnight': 'darkblue', 'deep blue': 'darkblue',
+  'yaşıl': 'green', 'yasil': 'green', 'green': 'green',
+  'zümrüd yaşılı': 'emerald', 'zumrud yasili': 'emerald', 'emerald': 'emerald', 'alpine green': 'emerald',
+  'sarı': 'yellow', 'sari': 'yellow', 'yellow': 'yellow',
+  'qırmızı': 'red', 'qirmizi': 'red', 'red': 'red', 'product red': 'red',
+  'çəhrayı': 'pink', 'cehrayi': 'pink', 'pink': 'pink', 'rose gold': 'pink',
+  'bənövşəyi': 'purple', 'benovseyi': 'purple', 'purple': 'purple', 'violet': 'purple',
+  'dərin bənövşəyi': 'deeppurple', 'derin benovseyi': 'deeppurple', 'deeppurple': 'deeppurple', 'deep purple': 'deeppurple',
+  'narıncı': 'orange', 'narinci': 'orange', 'orange': 'orange',
+  'titan qara': 'titanium-black', 'titanium-black': 'titanium-black',
+  'titan təbii': 'titanium-natural', 'titan tebii': 'titanium-natural', 'titanium-natural': 'titanium-natural', 'natural titanium': 'titanium-natural',
+  'titan ağ': 'titanium-white', 'titan ag': 'titanium-white', 'titanium-white': 'titanium-white', 'white titanium': 'titanium-white',
+  'titan göy': 'titanium-blue', 'titan goy': 'titanium-blue', 'titanium-blue': 'titanium-blue', 'blue titanium': 'titanium-blue',
+  'bürünc': 'bronze', 'burunc': 'bronze', 'bronze': 'bronze',
+  'bej': 'beige', 'beige': 'beige',
+  'qəhvəyi': 'brown', 'qehveyi': 'brown', 'brown': 'brown',
+  'şəffaf': 'transparent', 'seffaf': 'transparent', 'transparent': 'transparent'
+};
+
 function setSelectValueWithFallback(selectEl, value, allowDynamicFallback = false) {
   if (!selectEl || value === undefined || value === null) return;
   const rawStr = String(value).trim();
@@ -716,49 +1005,91 @@ function setSelectValueWithFallback(selectEl, value, allowDynamicFallback = fals
   }
 
   const decoded = decodeBasicEntities(rawStr);
+  const norm = decoded.trim().toLowerCase();
 
-  // Check existing options for decoded or raw matches
+  // 1. Exact match by value
   let matchingOpt = Array.from(selectEl.options || []).find((opt) =>
     opt.value === decoded || opt.value === rawStr || decodeBasicEntities(opt.value) === decoded
   );
 
-  // Backward-compatible alias matching for "Diger" vs "Digər" vs "other"
-  if (!matchingOpt && (decoded === 'Diger' || decoded === 'Digər' || decoded === 'other')) {
+  // 2. Case-insensitive value match
+  if (!matchingOpt) {
+    matchingOpt = Array.from(selectEl.options || []).find((opt) => opt.value.toLowerCase() === norm);
+  }
+
+  // 3. Color matching
+  if (!matchingOpt && (selectEl.id === 'color' || selectEl.name === 'color')) {
+    const targetKey = COLOR_VALUE_ALIASES[norm];
+    if (targetKey) {
+      matchingOpt = Array.from(selectEl.options || []).find((opt) => opt.value.toLowerCase() === targetKey);
+    }
+    if (!matchingOpt) {
+      matchingOpt = Array.from(selectEl.options || []).find((opt) => {
+        const text = (opt.textContent || opt.text || '').toLowerCase();
+        return text.includes(norm);
+      });
+    }
+  }
+
+  // 4. Memory matching (128GB, 128 GB, 64-dan-az, 512-den-cox)
+  if (!matchingOpt && (selectEl.id === 'memory' || selectEl.name === 'memory')) {
+    if (norm === 'below-64' || norm === '64-dan-az' || norm.includes('< 64') || norm.includes('<64')) {
+      matchingOpt = Array.from(selectEl.options || []).find((opt) => opt.value === '64-dan-az' || opt.value === 'below-64');
+    } else if (norm === '512+' || norm === '512-den-cox' || norm.includes('512+')) {
+      matchingOpt = Array.from(selectEl.options || []).find((opt) => opt.value === '512-den-cox' || opt.value === '512+');
+    } else {
+      const numOnly = norm.replace(/\s*gb$/i, '').trim();
+      matchingOpt = Array.from(selectEl.options || []).find((opt) => opt.value === numOnly || opt.value.toLowerCase() === numOnly);
+    }
+  }
+
+  // 5. RAM matching (8GB, 8 GB, 16+, 16-dan-cox)
+  if (!matchingOpt && (selectEl.id === 'ram' || selectEl.name === 'ram')) {
+    if (norm === '16+' || norm === '16-dan-cox' || norm.includes('16+')) {
+      matchingOpt = Array.from(selectEl.options || []).find((opt) => opt.value === '16-dan-cox' || opt.value === '16+');
+    } else {
+      const numOnly = norm.replace(/\s*gb$/i, '').trim();
+      matchingOpt = Array.from(selectEl.options || []).find((opt) => opt.value === numOnly || opt.value.toLowerCase() === numOnly);
+    }
+  }
+
+  // 6. Battery matching (5000 mAh, 5000)
+  if (!matchingOpt && (selectEl.id === 'battery' || selectEl.id === 'powerbankCapacity')) {
+    const numOnly = norm.replace(/\s*mah$/i, '').replace(/,/g, '').trim();
+    matchingOpt = Array.from(selectEl.options || []).find((opt) => {
+      const optValNorm = opt.value.toLowerCase().replace(/\s*mah$/i, '').replace(/,/g, '').trim();
+      return optValNorm === numOnly;
+    });
+  }
+
+  // 7. Condition & General Aliases
+  if (!matchingOpt && (decoded === 'Diger' || decoded === 'Digər' || norm === 'other')) {
     matchingOpt = Array.from(selectEl.options || []).find((opt) =>
       opt.value === 'Digər' || opt.value === 'Diger' || opt.value === 'other'
     );
   }
-
-  // Memory aliases: below-64 vs 64-dan-az, 512+ vs 512-den-cox
-  if (!matchingOpt && (decoded === 'below-64' || decoded === '64-dan-az')) {
-    matchingOpt = Array.from(selectEl.options || []).find((opt) =>
-      opt.value === '64-dan-az' || opt.value === 'below-64'
-    );
-  }
-  if (!matchingOpt && (decoded === '512+' || decoded === '512-den-cox')) {
-    matchingOpt = Array.from(selectEl.options || []).find((opt) =>
-      opt.value === '512-den-cox' || opt.value === '512+'
-    );
-  }
-  if (!matchingOpt && (decoded === '16+' || decoded === '16-dan-cox')) {
-    matchingOpt = Array.from(selectEl.options || []).find((opt) =>
-      opt.value === '16-dan-cox' || opt.value === '16+'
-    );
-  }
-  if (!matchingOpt && (decoded.toLowerCase() === 'yeni')) {
+  if (!matchingOpt && (norm === 'yeni' || norm.includes('yeni'))) {
     matchingOpt = Array.from(selectEl.options || []).find((opt) =>
       opt.value === 'Yeni' || opt.value === 'yeni'
     );
   }
-  if (!matchingOpt && (decoded.toLowerCase() === 'islenmis' || decoded === 'İşlənmiş')) {
+  if (!matchingOpt && (norm === 'islenmis' || norm === 'işlənmiş' || norm.includes('işlənmiş') || norm.includes('islenmis'))) {
     matchingOpt = Array.from(selectEl.options || []).find((opt) =>
       opt.value === 'İşlənmiş' || opt.value === 'islenmis'
     );
   }
-  if (!matchingOpt && (decoded.toLowerCase() === 'temir-olunub' || decoded === 'Təmir olunub')) {
+  if (!matchingOpt && (norm === 'temir-olunub' || norm === 'təmir olunub' || norm.includes('təmir'))) {
     matchingOpt = Array.from(selectEl.options || []).find((opt) =>
       opt.value === 'Təmir olunub' || opt.value === 'temir-olunub'
     );
+  }
+
+  // 8. Flexible match by option text
+  if (!matchingOpt) {
+    matchingOpt = Array.from(selectEl.options || []).find((opt) => {
+      const optText = (opt.textContent || opt.text || '').toLowerCase().trim();
+      return optText === norm || optText.startsWith(norm + ' ') || optText.startsWith(norm + '(');
+    });
   }
 
   if (matchingOpt) {
@@ -834,8 +1165,12 @@ function populateFormWithAd(ad) {
 
   // 7. Contact Phone
   if (ad.contactPhone) {
-    const phoneEl = document.getElementById('phone');
-    if (phoneEl) phoneEl.value = ad.contactPhone;
+    if (typeof setPhoneValue === 'function') {
+      setPhoneValue('phone', 'adPhonePrefix', ad.contactPhone);
+    } else {
+      const phoneEl = document.getElementById('phone');
+      if (phoneEl) phoneEl.value = ad.contactPhone;
+    }
   }
 
   // 8. Description
@@ -850,6 +1185,8 @@ function populateFormWithAd(ad) {
 
   // 9. Specs
   if (ad.specs) {
+    if (typeof updateDynamicSpecsUI === 'function') updateDynamicSpecsUI();
+
     const memoryEl = document.getElementById('memory');
     if (memoryEl && ad.specs.memory) setSelectValueWithFallback(memoryEl, ad.specs.memory);
 
@@ -865,23 +1202,53 @@ function populateFormWithAd(ad) {
     const batteryEl = document.getElementById('battery');
     if (batteryEl && ad.specs.battery) setSelectValueWithFallback(batteryEl, ad.specs.battery);
 
+    // Accessory specific fields
+    const caseMaterialEl = document.getElementById('caseMaterial');
+    if (caseMaterialEl && ad.specs.material) setSelectValueWithFallback(caseMaterialEl, ad.specs.material);
+
+    const glassTypeEl = document.getElementById('glassType');
+    if (glassTypeEl && ad.specs.glassType) setSelectValueWithFallback(glassTypeEl, ad.specs.glassType);
+
+    const headphoneConnEl = document.getElementById('headphoneConnection');
+    if (headphoneConnEl && ad.specs.connectionType) setSelectValueWithFallback(headphoneConnEl, ad.specs.connectionType);
+
+    const headphoneTypeEl = document.getElementById('headphoneType');
+    if (headphoneTypeEl && ad.specs.headphoneType) setSelectValueWithFallback(headphoneTypeEl, ad.specs.headphoneType);
+
+    const chargerPowerEl = document.getElementById('chargerPower');
+    if (chargerPowerEl && ad.specs.power) setSelectValueWithFallback(chargerPowerEl, ad.specs.power);
+
+    const chargerPortEl = document.getElementById('chargerPort');
+    if (chargerPortEl && ad.specs.portType) setSelectValueWithFallback(chargerPortEl, ad.specs.portType);
+
+    const cableTypeEl = document.getElementById('cableType');
+    if (cableTypeEl && ad.specs.cableType) setSelectValueWithFallback(cableTypeEl, ad.specs.cableType);
+
+    const cableLengthEl = document.getElementById('cableLength');
+    if (cableLengthEl && ad.specs.cableLength) setSelectValueWithFallback(cableLengthEl, ad.specs.cableLength);
+
+    const pbCapEl = document.getElementById('powerbankCapacity');
+    if (pbCapEl && ad.specs.battery) setSelectValueWithFallback(pbCapEl, ad.specs.battery);
+
     if (ad.specs.features) {
       const f = ad.specs.features;
-      const nfcEl = document.getElementById('nfc');
-      if (nfcEl) nfcEl.checked = !!f.nfc;
-      const fingerprintEl = document.getElementById('fingerprint');
-      if (fingerprintEl) fingerprintEl.checked = !!f.fingerprint;
-      const waterproofEl = document.getElementById('waterproof');
-      if (waterproofEl) waterproofEl.checked = !!f.waterproof;
-      const expandableEl = document.getElementById('expandable');
-      if (expandableEl) expandableEl.checked = !!f.expandable;
-      const deliveryEl = document.getElementById('delivery');
-      if (deliveryEl) deliveryEl.checked = !!f.delivery;
+      ['nfc', 'fingerprint', 'waterproof', 'expandable', 'delivery', 'magsafe', 'microphone', 'anc', 'fastCharge', 'wirelessCharge', 'oleophobic', 'stylus', 'simCard'].forEach(featKey => {
+        const el = document.getElementById(featKey);
+        if (el) el.checked = !!f[featKey];
+      });
+      if (document.getElementById('caseShockproof')) {
+        document.getElementById('caseShockproof').checked = !!(f.waterproof || f.shockproof);
+      }
+      if (document.getElementById('pbWireless')) {
+        document.getElementById('pbWireless').checked = !!f.wirelessCharge;
+      }
     }
   }
 
   // 10. Existing Images
   existingImages = Array.isArray(ad.images) ? [...ad.images] : [];
+  selectedNewFiles = [];
+  syncFileInput();
   renderAllImagePreviews();
   updateImageRequirement();
 }
@@ -1041,11 +1408,18 @@ async function initEditMode() {
 
     let res;
     try {
-      res = await fetch(`${base}/ads/${encodeURIComponent(editAdId)}`, {
+      res = await fetch(`${base}/listings/${encodeURIComponent(editAdId)}`, {
         method: 'GET',
         credentials: 'include',
         headers
-      });
+      }).catch(() => null);
+      if (!res || !res.ok) {
+        res = await fetch(`${base}/ads/${encodeURIComponent(editAdId)}`, {
+          method: 'GET',
+          credentials: 'include',
+          headers
+        });
+      }
     } catch (networkErr) {
       throw new Error('Serverlə əlaqə qurulmadı. Zəhmət olmasa internet bağlantınızı və ya serverin aktivliyini yoxlayın.');
     }
@@ -1112,6 +1486,8 @@ async function initEditMode() {
     isEditLoading = false;
     isEditLoaded = false;
     existingImages = [];
+    selectedNewFiles = [];
+    syncFileInput();
     renderAllImagePreviews();
     updateImageRequirement();
     setEditFormEnabled(false);
@@ -1169,11 +1545,30 @@ async function initStoreOption(){
 if (typeof document !== 'undefined') {
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', async () => {
+      if (typeof setupPhoneInputMask === 'function') {
+        setupPhoneInputMask('phone', 'adPhonePrefix');
+      }
+      const curUser = (typeof getUser === 'function') ? getUser() : null;
+      if (curUser && curUser.phone && !isEditMode) {
+        if (typeof setPhoneValue === 'function') {
+          setPhoneValue('phone', 'adPhonePrefix', curUser.phone);
+        }
+      }
+      if (typeof updateDynamicSpecsUI === 'function') updateDynamicSpecsUI();
       await initStoreOption();
       initEditMode();
     });
   } else {
     (async () => {
+      if (typeof setupPhoneInputMask === 'function') {
+        setupPhoneInputMask('phone', 'adPhonePrefix');
+      }
+      const curUser = (typeof getUser === 'function') ? getUser() : null;
+      if (curUser && curUser.phone && !isEditMode) {
+        if (typeof setPhoneValue === 'function') {
+          setPhoneValue('phone', 'adPhonePrefix', curUser.phone);
+        }
+      }
       await initStoreOption();
       initEditMode();
     })();
@@ -1208,9 +1603,12 @@ if (adFormEl) {
     }
 
     // ── 2. Basic validation ─────────────────────────────────
-    const imgInput = document.getElementById('imageInput') || document.getElementById('images') || fileInput;
-    const files = imgInput?.files;
-    if (files && files.length > 10) {
+    syncFileInput();
+    const currentExistingCount = (isEditMode && Array.isArray(existingImages)) ? existingImages.length : 0;
+    const newFileCount = selectedNewFiles.length;
+    const totalImageCount = newFileCount + currentExistingCount;
+
+    if (totalImageCount > 10) {
       alert('Maksimum 10 şəkil yükləyə bilərsiniz.');
       return;
     }
@@ -1225,7 +1623,8 @@ if (adFormEl) {
       return;
     }
     const price       = priceNum;
-    const phone       = document.getElementById('phone') ? document.getElementById('phone').value : '';
+    const phoneInput  = document.getElementById('phone');
+    const phone       = phoneInput ? phoneInput.value.trim() : '';
     const cityEl      = document.getElementById('city');
     const city        = cityEl ? cityEl.value : '';
 
@@ -1234,26 +1633,43 @@ if (adFormEl) {
     if (!model)              { alert('Zəhmət olmasa model seçin.');       return; }
     if (!city)               { alert('Zəhmət olmasa region seçin.');      return; }
     if (!phone)              { alert('Əlaqə nömrəsini daxil edin.');      return; }
-    if (!isValidAzPhone(phone)) {
-      alert('Düzgün əlaqə nömrəsi daxil edin (məs: +994 50 123 45 67).');
-      return;
-    }
 
-    const currentExistingCount = (isEditMode && Array.isArray(existingImages)) ? existingImages.length : 0;
-    const newFileCount = files ? files.length : 0;
-    const totalImageCount = newFileCount + currentExistingCount;
+    let finalPhone = '';
+    if (typeof validatePhoneNumber === 'function') {
+      const phoneCheck = validatePhoneNumber('phone', 'adPhonePrefix');
+      if (!phoneCheck.valid) {
+        alert(phoneCheck.message || 'Düzgün əlaqə nömrəsi daxil edin.');
+        const phoneEl = document.getElementById('phone');
+        if (phoneEl) {
+          phoneEl.focus();
+          phoneEl.style.borderColor = '#ef4444';
+        }
+        return;
+      }
+      finalPhone = phoneCheck.fullPhone;
+    } else {
+      if (!isValidAzPhone(phone)) {
+        alert('Düzgün əlaqə nömrəsi daxil edin (məs: (50) 123-45-67).');
+        const phoneEl = document.getElementById('phone');
+        if (phoneEl) {
+          phoneEl.focus();
+          phoneEl.style.borderColor = '#ef4444';
+        }
+        return;
+      }
+      finalPhone = phone;
+    }
 
     if (totalImageCount < 1) {
       alert('Ən az 1 şəkil seçin.');
       return;
     }
-    if (newFileCount > 10 || totalImageCount > 10) {
+    if (totalImageCount > 10) {
       alert('Maksimum 10 şəkil yükləyə bilərsiniz.');
       return;
     }
 
-    const rawImageFiles = (files && files.length) ? Array.from(files) : [];
-    const validImageFiles = rawImageFiles.filter(f => f.type && f.type.startsWith('image/'));
+    const validImageFiles = selectedNewFiles.filter(f => f.type && f.type.startsWith('image/'));
     const oversizedFile = validImageFiles.find(f => f.size > 5 * 1024 * 1024);
     if (oversizedFile) {
       alert(`"${oversizedFile.name}" faylının ölçüsü 5MB-dən böyükdür. Zəhmət olmasa hər biri 5MB-dən kiçik şəkillər seçin.`);
@@ -1299,18 +1715,38 @@ if (adFormEl) {
       }
 
       const conditionVal = getConditionValue();
+      const catVal = categorySelect ? categorySelect.value : '';
+      const brandVal = brandSelect ? brandSelect.value : '';
+      const profile = getSpecProfile(catVal, brandVal);
+
       const specs = {
-        memory:     getSpecValue('memory', 'memory_custom'),
-        ram:        getSpecValue('ram', 'ram_custom'),
-        color:      getSpecValue('color', 'color_custom'),
-        screenSize: getSpecValue('screen_size', 'screen_size_custom'),
-        battery:    getSpecValue('battery', 'battery_custom'),
+        color:          (profile !== 'glass') ? getSpecValue('color', 'color_custom') : null,
+        memory:         (profile === 'phone' || profile === 'tablet') ? getSpecValue('memory', 'memory_custom') : null,
+        ram:            (profile === 'phone' || profile === 'tablet') ? getSpecValue('ram', 'ram_custom') : null,
+        screenSize:     (profile === 'phone' || profile === 'tablet') ? getSpecValue('screen_size', 'screen_size_custom') : null,
+        battery:        (profile === 'powerbank') ? (document.getElementById('powerbankCapacity')?.value || null) : ((profile === 'phone' || profile === 'tablet') ? getSpecValue('battery', 'battery_custom') : null),
+        material:       (profile === 'case') ? (document.getElementById('caseMaterial')?.value || null) : null,
+        glassType:      (profile === 'glass') ? (document.getElementById('glassType')?.value || null) : null,
+        connectionType: (profile === 'headphone') ? (document.getElementById('headphoneConnection')?.value || null) : null,
+        headphoneType:  (profile === 'headphone') ? (document.getElementById('headphoneType')?.value || null) : null,
+        power:          (profile === 'charger') ? (document.getElementById('chargerPower')?.value || null) : null,
+        portType:       (profile === 'charger') ? (document.getElementById('chargerPort')?.value || null) : null,
+        cableType:      (profile === 'cable') ? (document.getElementById('cableType')?.value || null) : null,
+        cableLength:    (profile === 'cable') ? (document.getElementById('cableLength')?.value || null) : null,
         features: {
-          nfc:         document.getElementById('nfc')?.checked         || false,
-          fingerprint: document.getElementById('fingerprint')?.checked || false,
-          waterproof:  document.getElementById('waterproof')?.checked  || false,
-          expandable:  document.getElementById('expandable')?.checked  || false,
-          delivery:    document.getElementById('delivery')?.checked    || false,
+          nfc:            Boolean(document.getElementById('nfc')?.checked),
+          fingerprint:    Boolean(document.getElementById('fingerprint')?.checked),
+          waterproof:     Boolean(document.getElementById('waterproof')?.checked || document.getElementById('caseShockproof')?.checked),
+          expandable:     Boolean(document.getElementById('expandable')?.checked),
+          delivery:       Boolean(document.getElementById('delivery')?.checked),
+          magsafe:        Boolean(document.getElementById('magsafe')?.checked),
+          microphone:     Boolean(document.getElementById('microphone')?.checked),
+          anc:            Boolean(document.getElementById('anc')?.checked),
+          fastCharge:     Boolean(document.getElementById('fastCharge')?.checked),
+          wirelessCharge: Boolean(document.getElementById('wirelessCharge')?.checked || document.getElementById('pbWireless')?.checked),
+          oleophobic:     Boolean(document.getElementById('oleophobic')?.checked),
+          stylus:         Boolean(document.getElementById('stylus')?.checked),
+          simCard:        Boolean(document.getElementById('simCard')?.checked)
         }
       };
 
@@ -1337,7 +1773,7 @@ if (adFormEl) {
       if (conditionVal) formData.append('condition', conditionVal);
       formData.append('description', document.getElementById('description')?.value || '');
       formData.append('city', city);
-      formData.append('contactPhone', phone);
+      formData.append('contactPhone', finalPhone);
       if (specs.memory) formData.append('yaddas', specs.memory);
       if (specs.ram) formData.append('ram', specs.ram);
       formData.append('specs', JSON.stringify(specs));
@@ -1357,12 +1793,20 @@ if (adFormEl) {
       if (isEditMode) {
         if (btnSpan) btnSpan.textContent = 'Məlumatlar yenilənir…';
 
-        const updateRes = await fetch(`${base}/ads/${encodeURIComponent(editAdId)}`, {
+        let updateRes = await fetch(`${base}/listings/${encodeURIComponent(editAdId)}`, {
           method: 'PUT',
           credentials: 'include',
           headers: reqHeaders,
           body: formData
-        });
+        }).catch(() => null);
+        if (!updateRes || !updateRes.ok) {
+          updateRes = await fetch(`${base}/ads/${encodeURIComponent(editAdId)}`, {
+            method: 'PUT',
+            credentials: 'include',
+            headers: reqHeaders,
+            body: formData
+          });
+        }
 
         if (updateRes.status === 401) {
           try {
@@ -1397,12 +1841,20 @@ if (adFormEl) {
         formData.append('sellerType', isStore ? 'store' : 'personal');
         if (isStore && storeId) formData.append('store', storeId);
 
-        const response = await fetch(`${base}/ads`, {
+        let response = await fetch(`${base}/listings`, {
           method: 'POST',
           credentials: 'include',
           headers: reqHeaders,
           body: formData
-        });
+        }).catch(() => null);
+        if (!response || !response.ok) {
+          response = await fetch(`${base}/ads`, {
+            method: 'POST',
+            credentials: 'include',
+            headers: reqHeaders,
+            body: formData
+          });
+        }
 
         if (response.status === 401) {
           try {
@@ -1437,7 +1889,7 @@ if (adFormEl) {
       if (err && err.message && err.message.includes('login səhifəsinə')) {
         return;
       }
-      alert('Xəta: Failed to fetch - ' + err.message + ' | base=' + base + ' | token=' + !!token);
+      alert('Xəta: ' + (err.message || 'Elan göndərilərkən xəta baş verdi.'));
       if (submitBtn) submitBtn.disabled = false;
       if (btnSpan) btnSpan.textContent = originalTxt;
     }

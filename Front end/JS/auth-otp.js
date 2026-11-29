@@ -1,27 +1,5 @@
 "use strict";
 
-document.addEventListener('DOMContentLoaded', () => {
-  document.addEventListener('click', (e) => {
-    const btn = e.target.closest('[id^="toggle"]');
-    if (!btn) return;
-    e.preventDefault();
-    const targetId = btn.dataset.target || btn.id.replace('toggle','').toLowerCase();
-    const input = document.getElementById(targetId) || document.getElementById('loginPassword') || document.querySelector('input[type="password"], input[type="text"]');
-    if (input) {
-      input.type = input.type === 'password' ? 'text' : 'password';
-      if (btn.classList.contains('fa-eye')) {
-        btn.classList.remove('fa-eye');
-        btn.classList.add('fa-eye-slash');
-      } else if (btn.classList.contains('fa-eye-slash')) {
-        btn.classList.remove('fa-eye-slash');
-        btn.classList.add('fa-eye');
-      }
-    }
-  });
-});
-
-
-
 /* ============================================================
    auth-otp.js  –  Shared helpers for login & signup OTP flows
    ============================================================ */
@@ -38,10 +16,10 @@ function getStoredToken() {
         if (tok) return tok;
     }
     if (typeof localStorage === 'undefined') return '';
-    const token = localStorage.getItem('token') || 
-                  sessionStorage.getItem('token') || 
-                  localStorage.getItem('adminToken') || 
-                  sessionStorage.getItem('adminToken') || '';
+    const token = localStorage.getItem('token') ||
+        sessionStorage.getItem('token') ||
+        localStorage.getItem('adminToken') ||
+        sessionStorage.getItem('adminToken') || '';
     return token.trim().replace(/^["']+|["']+$/g, '');
 }
 if (typeof window !== 'undefined') {
@@ -89,65 +67,65 @@ function persistSession(data, rememberMeParam) {
 
     const tokenKeys = ['token', 'accessToken', 'authToken', 'adminToken', 'jwt'];
     tokenKeys.forEach((key) => {
-        try { localStorage.removeItem(key); } catch(e) {}
-        try { sessionStorage.removeItem(key); } catch(e) {}
+        try { localStorage.removeItem(key); } catch (e) { }
+        try { sessionStorage.removeItem(key); } catch (e) { }
     });
 
     const userStr = JSON.stringify(userPayload);
     const userKeys = ['user', 'mobilaz_current_user', 'mobilaz_user'];
 
     if (rememberMe) {
-        try { localStorage.setItem('token', token); } catch(e) {}
-        try { localStorage.setItem('rememberMe', 'true'); } catch(e) {}
-        userKeys.forEach(k => { try { localStorage.setItem(k, userStr); } catch(e) {} });
+        try { localStorage.setItem('token', token); } catch (e) { }
+        try { localStorage.setItem('rememberMe', 'true'); } catch (e) { }
+        userKeys.forEach(k => { try { localStorage.setItem(k, userStr); } catch (e) { } });
         if (userPayload.email) {
-            try { localStorage.setItem('savedEmail', userPayload.email); } catch(e) {}
-            try { localStorage.setItem('userEmail', userPayload.email); } catch(e) {}
+            try { localStorage.setItem('savedEmail', userPayload.email); } catch (e) { }
+            try { localStorage.setItem('userEmail', userPayload.email); } catch (e) { }
         }
         if (userPayload.role) {
-            try { localStorage.setItem('userRole', userPayload.role); } catch(e) {}
+            try { localStorage.setItem('userRole', userPayload.role); } catch (e) { }
         }
         if (userPayload.role === 'admin') {
-            try { localStorage.setItem('adminToken', token); } catch(e) {}
-            try { localStorage.setItem('adminUser', userStr); } catch(e) {}
+            try { localStorage.setItem('adminToken', token); } catch (e) { }
+            try { localStorage.setItem('adminUser', userStr); } catch (e) { }
         }
     } else {
-        try { sessionStorage.setItem('token', token); } catch(e) {}
-        try { localStorage.removeItem('rememberMe'); } catch(e) {}
-        userKeys.forEach(k => { try { sessionStorage.setItem(k, userStr); } catch(e) {} });
+        try { sessionStorage.setItem('token', token); } catch (e) { }
+        try { localStorage.removeItem('rememberMe'); } catch (e) { }
+        userKeys.forEach(k => { try { sessionStorage.setItem(k, userStr); } catch (e) { } });
         if (userPayload.email) {
-            try { localStorage.setItem('savedEmail', userPayload.email); } catch(e) {}
-            try { sessionStorage.setItem('userEmail', userPayload.email); } catch(e) {}
+            try { localStorage.setItem('savedEmail', userPayload.email); } catch (e) { }
+            try { sessionStorage.setItem('userEmail', userPayload.email); } catch (e) { }
         }
         if (userPayload.role) {
-            try { sessionStorage.setItem('userRole', userPayload.role); } catch(e) {}
+            try { sessionStorage.setItem('userRole', userPayload.role); } catch (e) { }
         }
         if (userPayload.role === 'admin') {
-            try { sessionStorage.setItem('adminToken', token); } catch(e) {}
-            try { sessionStorage.setItem('adminUser', userStr); } catch(e) {}
+            try { sessionStorage.setItem('adminToken', token); } catch (e) { }
+            try { sessionStorage.setItem('adminUser', userStr); } catch (e) { }
         }
     }
 
     if (typeof window.setAuthToken === 'function') {
-        try { window.setAuthToken(token); } catch(e) {}
+        try { window.setAuthToken(token); } catch (e) { }
     }
     if (typeof window.updateHeader === 'function') {
-        try { window.updateHeader(); } catch(e) {}
+        try { window.updateHeader(); } catch (e) { }
     }
     if (typeof window.updateAuthUI === 'function') {
-        try { window.updateAuthUI(); } catch(e) {}
+        try { window.updateAuthUI(); } catch (e) { }
     }
     if (typeof window.checkAuth === 'function') {
-        try { window.checkAuth(); } catch(e) {}
+        try { window.checkAuth(); } catch (e) { }
     }
-    try { window.dispatchEvent(new Event('authChanged')); } catch(e) {}
+    try { window.dispatchEvent(new Event('authChanged')); } catch (e) { }
 }
 window.persistSession = persistSession;
 window.persistAuthSession = persistSession;
 
 function onLoginSuccess(token, user, rememberMe, redirectTarget) {
     window.loginFormSubmitted = true;
-    try { sessionStorage.setItem('manualLoginInProgress', 'true'); } catch(e) {}
+    try { sessionStorage.setItem('manualLoginInProgress', 'true'); } catch (e) { }
 
     // Loop flag-ləri tam sil
     sessionStorage.removeItem('lastRedirectTime');
@@ -160,22 +138,22 @@ function onLoginSuccess(token, user, rememberMe, redirectTarget) {
     if (window.location.search.includes('expired') || window.location.search.includes('reason')) {
         try {
             window.history.replaceState({}, document.title, window.location.pathname);
-        } catch(e) {}
+        } catch (e) { }
     }
 
     // Token-i DÜZGÜN saxla - rememberMe true-dursa localStorage, false-dursa sessionStorage
     const tokenKeys = ['token', 'accessToken', 'authToken', 'adminToken', 'jwt'];
     tokenKeys.forEach(k => {
-        try { localStorage.removeItem(k); } catch(e) {}
-        try { sessionStorage.removeItem(k); } catch(e) {}
+        try { localStorage.removeItem(k); } catch (e) { }
+        try { sessionStorage.removeItem(k); } catch (e) { }
     });
 
     if (rememberMe) {
-        try { localStorage.setItem('token', token); } catch(e) {}
-        try { localStorage.setItem('rememberMe', 'true'); } catch(e) {}
+        try { localStorage.setItem('token', token); } catch (e) { }
+        try { localStorage.setItem('rememberMe', 'true'); } catch (e) { }
     } else {
-        try { sessionStorage.setItem('token', token); } catch(e) {}
-        try { localStorage.setItem('rememberMe', 'false'); } catch(e) {}
+        try { sessionStorage.setItem('token', token); } catch (e) { }
+        try { localStorage.setItem('rememberMe', 'false'); } catch (e) { }
     }
 
     const userPayload = {
@@ -189,30 +167,30 @@ function onLoginSuccess(token, user, rememberMe, redirectTarget) {
     };
     const userStr = JSON.stringify(userPayload);
     ['user', 'mobilaz_current_user', 'mobilaz_user'].forEach(k => {
-        try { localStorage.setItem(k, userStr); } catch(e) {}
-        try { sessionStorage.setItem(k, userStr); } catch(e) {}
+        try { localStorage.setItem(k, userStr); } catch (e) { }
+        try { sessionStorage.setItem(k, userStr); } catch (e) { }
     });
 
     if (userPayload.email) {
-        try { localStorage.setItem('savedEmail', userPayload.email); } catch(e) {}
-        try { localStorage.setItem('userEmail', userPayload.email); } catch(e) {}
+        try { localStorage.setItem('savedEmail', userPayload.email); } catch (e) { }
+        try { localStorage.setItem('userEmail', userPayload.email); } catch (e) { }
     }
     if (userPayload.role) {
-        try { localStorage.setItem('userRole', userPayload.role); } catch(e) {}
+        try { localStorage.setItem('userRole', userPayload.role); } catch (e) { }
     }
 
     if (userPayload.role === 'admin') {
         if (rememberMe) {
-            try { localStorage.setItem('adminToken', token); } catch(e) {}
-            try { localStorage.setItem('adminUser', userStr); } catch(e) {}
+            try { localStorage.setItem('adminToken', token); } catch (e) { }
+            try { localStorage.setItem('adminUser', userStr); } catch (e) { }
         } else {
-            try { sessionStorage.setItem('adminToken', token); } catch(e) {}
-            try { sessionStorage.setItem('adminUser', userStr); } catch(e) {}
+            try { sessionStorage.setItem('adminToken', token); } catch (e) { }
+            try { sessionStorage.setItem('adminUser', userStr); } catch (e) { }
         }
     }
 
     if (typeof window.updateHeader === 'function') {
-        try { window.updateHeader(); } catch(e) {}
+        try { window.updateHeader(); } catch (e) { }
     }
 
     if (window.showToast) {
@@ -223,7 +201,7 @@ function onLoginSuccess(token, user, rememberMe, redirectTarget) {
     const target = redirectTarget || defaultTarget;
 
     setTimeout(() => {
-        try { sessionStorage.removeItem('manualLoginInProgress'); } catch(e) {}
+        try { sessionStorage.removeItem('manualLoginInProgress'); } catch (e) { }
         window.location.href = target;
     }, 500);
 }
@@ -232,16 +210,16 @@ window.onLoginSuccess = onLoginSuccess;
 function clearSession() {
     const keys = ['token', 'accessToken', 'authToken', 'adminToken', 'user', 'mobilaz_current_user', 'mobilaz_user', 'adminUser', 'userRole', 'userEmail'];
     keys.forEach((key) => {
-        try { sessionStorage.removeItem(key); } catch(e) {}
-        try { localStorage.removeItem(key); } catch(e) {}
+        try { sessionStorage.removeItem(key); } catch (e) { }
+        try { localStorage.removeItem(key); } catch (e) { }
     });
     if (typeof window.updateHeader === 'function') {
-        try { window.updateHeader(); } catch(e) {}
+        try { window.updateHeader(); } catch (e) { }
     }
     if (typeof window.updateAuthUI === 'function') {
-        try { window.updateAuthUI(); } catch(e) {}
+        try { window.updateAuthUI(); } catch (e) { }
     }
-    try { window.dispatchEvent(new Event('authChanged')); } catch(e) {}
+    try { window.dispatchEvent(new Event('authChanged')); } catch (e) { }
 }
 window.clearSession = clearSession;
 window.clearAuthSession = clearSession;
@@ -263,7 +241,7 @@ function validateClientPassword(pwd) {
 function showToast(msg, type = 'info') {
     const toast = document.getElementById('authToast');
     const msgEl = document.getElementById('toastMsg');
-    const icon  = document.getElementById('toastIcon');
+    const icon = document.getElementById('toastIcon');
     if (!toast) return;
 
     // Translation map for toast messages (exact AZ strings used in JS)
@@ -331,12 +309,12 @@ function showToast(msg, type = 'info') {
     }
 
     toast.className = `auth-toast ${type}`;
-    icon.className  = type === 'success' ? 'fas fa-check-circle'
-                    : type === 'error'   ? 'fas fa-times-circle'
-                    : 'fas fa-info-circle';
+    icon.className = type === 'success' ? 'fas fa-check-circle'
+        : type === 'error' ? 'fas fa-times-circle'
+            : 'fas fa-info-circle';
     msgEl.textContent = translatedMsg;
     toast.classList.add('show');
-    
+
     if (window.toastTimer) clearTimeout(window.toastTimer);
     window.toastTimer = setTimeout(() => toast.classList.remove('show'), 4000);
 }
@@ -348,28 +326,30 @@ function setLoading(btn, on) {
 }
 
 /* ── Password visibility toggle ────────────────────────────── */
-window.togglePwd = function togglePwd(inputId, iconId) {
-    const inp  = document.getElementById(inputId);
-    const icon = document.getElementById(iconId);
-    if (!inp) return;
-    const now = Date.now();
-    if (inp._lastToggle && (now - inp._lastToggle < 250)) return;
-    inp._lastToggle = now;
-    if (inp.type === 'password') {
-        inp.type = 'text';
-        if (icon) { icon.classList.replace('fa-eye', 'fa-eye-slash'); }
-    } else {
-        inp.type = 'password';
-        if (icon) { icon.classList.replace('fa-eye-slash', 'fa-eye'); }
-    }
+if (typeof window.togglePwd !== 'function') {
+    window.togglePwd = function togglePwd(inputId, iconId) {
+        const inp = document.getElementById(inputId);
+        const icon = document.getElementById(iconId);
+        if (!inp) return;
+        const now = Date.now();
+        if (inp._lastToggle && (now - inp._lastToggle < 250)) return;
+        inp._lastToggle = now;
+        if (inp.type === 'password') {
+            inp.type = 'text';
+            if (icon) { icon.classList.replace('fa-eye', 'fa-eye-slash'); }
+        } else {
+            inp.type = 'password';
+            if (icon) { icon.classList.replace('fa-eye-slash', 'fa-eye'); }
+        }
+    };
 }
 
 /* ── Password strength ──────────────────────────────────────── */
 function checkPasswordStrength(val) {
     const fillId = document.getElementById('strengthFill') ? 'strengthFill' : 'strengthFillE';
     const textId = document.getElementById('strengthText') ? 'strengthText' : 'strengthTextE';
-    const fill   = document.getElementById(fillId);
-    const text   = document.getElementById(textId);
+    const fill = document.getElementById(fillId);
+    const text = document.getElementById(textId);
     if (!fill || !text) return;
 
     let score = 0;
@@ -433,7 +413,7 @@ function clearOtp(containerId) {
 
 /* ── Countdown timer ────────────────────────────────────────── */
 function startCountdown(timerSpanId, resendBtnId, seconds = 60) {
-    const timerEl  = document.getElementById(timerSpanId);
+    const timerEl = document.getElementById(timerSpanId);
     const resendEl = document.getElementById(resendBtnId);
     if (!timerEl || !resendEl) return;
     let s = seconds;
@@ -460,7 +440,7 @@ function startCountdown(timerSpanId, resendBtnId, seconds = 60) {
 
 /* ── Login method switcher ──────────────────────────────────── */
 function switchLoginMethod(method) {
-    if (method === 'sms' || method === 'emailOtp' || method === 'email') {
+    if (method === 'sms') {
         showToast(SMS_DEV_WARNING, 'warning');
         // Keep password tab active, do NOT switch
         switchLoginMethod('password');
@@ -477,19 +457,549 @@ function switchLoginMethod(method) {
         document.getElementById('smsLoginForm').style.display = 'block';
         document.getElementById('methodSMS').classList.add('active');
         wireOtpInputs('smsOtpInputs');
-    } else if (method === 'email') {
+    } else if (method === 'email' || method === 'emailOtp') {
         document.getElementById('emailLoginForm').style.display = 'block';
         document.getElementById('methodEmail').classList.add('active');
         wireOtpInputs('emailOtpInputs');
     }
 }
 
+/* ── Country Phone Configurations & Professional Input Engine ── */
+var COUNTRY_PHONE_CONFIGS = window.COUNTRY_PHONE_CONFIGS || {
+    '+994': {
+        name: 'Azərbaycan',
+        code: '+994',
+        digits: 9,
+        placeholder: '(50) 000-00-00',
+        allowedPrefixes: ['10', '12', '50', '51', '55', '60', '70', '77', '99'],
+        format: (digits) => {
+            if (!digits) return '';
+            let res = '(' + digits.slice(0, 2);
+            if (digits.length < 2) return res;
+            res += ') ';
+            if (digits.length <= 5) return res + digits.slice(2);
+            res += digits.slice(2, 5) + '-' + digits.slice(5, 7);
+            if (digits.length <= 7) return res;
+            return res + '-' + digits.slice(7, 9);
+        },
+        clean: (raw) => {
+            let digits = String(raw || '').replace(/\D/g, '');
+            if (digits.startsWith('994') && digits.length > 9) digits = digits.slice(3);
+            if (digits.startsWith('0')) digits = digits.slice(1);
+            return digits.slice(0, 9);
+        }
+    },
+    '+90': {
+        name: 'Türkiyə',
+        code: '+90',
+        digits: 10,
+        placeholder: '(500) 000-00-00',
+        format: (digits) => {
+            if (!digits) return '';
+            let res = '(' + digits.slice(0, 3);
+            if (digits.length < 3) return res;
+            res += ') ';
+            if (digits.length <= 6) return res + digits.slice(3);
+            res += digits.slice(3, 6) + '-' + digits.slice(6, 8);
+            if (digits.length <= 8) return res;
+            return res + '-' + digits.slice(8, 10);
+        },
+        clean: (raw) => {
+            let digits = String(raw || '').replace(/\D/g, '');
+            if (digits.startsWith('90') && digits.length > 10) digits = digits.slice(2);
+            if (digits.startsWith('0')) digits = digits.slice(1);
+            return digits.slice(0, 10);
+        }
+    },
+    '+7': {
+        name: 'Rusiya / Qazaxıstan',
+        code: '+7',
+        digits: 10,
+        placeholder: '(900) 000-00-00',
+        format: (digits) => {
+            if (!digits) return '';
+            let res = '(' + digits.slice(0, 3);
+            if (digits.length < 3) return res;
+            res += ') ';
+            if (digits.length <= 6) return res + digits.slice(3);
+            res += digits.slice(3, 6) + '-' + digits.slice(6, 8);
+            if (digits.length <= 8) return res;
+            return res + '-' + digits.slice(8, 10);
+        },
+        clean: (raw) => {
+            let digits = String(raw || '').replace(/\D/g, '');
+            if ((digits.startsWith('7') || digits.startsWith('8')) && digits.length > 10) digits = digits.slice(1);
+            return digits.slice(0, 10);
+        }
+    },
+    '+1': {
+        name: 'ABŞ / Kanada',
+        code: '+1',
+        digits: 10,
+        placeholder: '(555) 000-0000',
+        format: (digits) => {
+            if (!digits) return '';
+            let res = '(' + digits.slice(0, 3);
+            if (digits.length < 3) return res;
+            res += ') ';
+            if (digits.length <= 6) return res + digits.slice(3);
+            return res + digits.slice(3, 6) + '-' + digits.slice(6, 10);
+        },
+        clean: (raw) => {
+            let digits = String(raw || '').replace(/\D/g, '');
+            if (digits.startsWith('1') && digits.length > 10) digits = digits.slice(1);
+            return digits.slice(0, 10);
+        }
+    },
+    '+44': {
+        name: 'Böyük Britaniya',
+        code: '+44',
+        digits: 10,
+        placeholder: '7911 123456',
+        format: (digits) => {
+            if (!digits) return '';
+            if (digits.length <= 4) return digits;
+            return digits.slice(0, 4) + ' ' + digits.slice(4, 10);
+        },
+        clean: (raw) => {
+            let digits = String(raw || '').replace(/\D/g, '');
+            if (digits.startsWith('44') && digits.length > 10) digits = digits.slice(2);
+            if (digits.startsWith('0')) digits = digits.slice(1);
+            return digits.slice(0, 10);
+        }
+    },
+    '+49': {
+        name: 'Almaniya',
+        code: '+49',
+        digits: 11,
+        placeholder: '151 12345678',
+        format: (digits) => {
+            if (!digits) return '';
+            if (digits.length <= 3) return digits;
+            return digits.slice(0, 3) + ' ' + digits.slice(3, 11);
+        },
+        clean: (raw) => {
+            let digits = String(raw || '').replace(/\D/g, '');
+            if (digits.startsWith('49') && digits.length > 11) digits = digits.slice(2);
+            if (digits.startsWith('0')) digits = digits.slice(1);
+            return digits.slice(0, 11);
+        }
+    },
+    '+995': {
+        name: 'Gürcüstan',
+        code: '+995',
+        digits: 9,
+        placeholder: '599 12-34-56',
+        format: (digits) => {
+            if (!digits) return '';
+            let res = digits.slice(0, 3);
+            if (digits.length <= 3) return res;
+            res += ' ' + digits.slice(3, 5);
+            if (digits.length <= 5) return res;
+            res += '-' + digits.slice(5, 7);
+            if (digits.length <= 7) return res;
+            return res + '-' + digits.slice(7, 9);
+        },
+        clean: (raw) => {
+            let digits = String(raw || '').replace(/\D/g, '');
+            if (digits.startsWith('995') && digits.length > 9) digits = digits.slice(3);
+            return digits.slice(0, 9);
+        }
+    },
+    '+971': {
+        name: 'BƏƏ',
+        code: '+971',
+        digits: 9,
+        placeholder: '50 123-4567',
+        format: (digits) => {
+            if (!digits) return '';
+            let res = digits.slice(0, 2);
+            if (digits.length <= 2) return res;
+            res += ' ' + digits.slice(2, 5);
+            if (digits.length <= 5) return res;
+            return res + '-' + digits.slice(5, 9);
+        },
+        clean: (raw) => {
+            let digits = String(raw || '').replace(/\D/g, '');
+            if (digits.startsWith('971') && digits.length > 9) digits = digits.slice(3);
+            return digits.slice(0, 9);
+        }
+    },
+    'other': {
+        name: 'Digər ölkə',
+        code: '+',
+        digits: 15,
+        placeholder: '7-15 rəqəmli beynəlxalq nömrə',
+        format: (digits) => digits.slice(0, 15),
+        clean: (raw) => String(raw || '').replace(/\D/g, '').slice(0, 15)
+    }
+};
+
+function setupPhoneInputMask(inputId, prefixId) {
+    const input = document.getElementById(inputId);
+    const prefixEl = document.getElementById(prefixId);
+    if (!input) return;
+
+    function getPhoneFeedbackEl() {
+        const combo = input.closest('.phone-combo') || input.parentElement;
+        if (!combo) return null;
+        const parent = combo.parentElement || combo;
+        let err = parent.querySelector('.phone-input-feedback');
+        if (!err) {
+            err = document.createElement('div');
+            err.className = 'phone-input-feedback';
+            err.style.cssText = 'color:#ef4444;font-size:12px;margin-top:4px;display:none;font-weight:500;line-height:1.4;';
+            if (combo.nextSibling) {
+                combo.parentNode.insertBefore(err, combo.nextSibling);
+            } else {
+                combo.parentNode.appendChild(err);
+            }
+        }
+        return err;
+    }
+
+    function showPhoneError(msg) {
+        const err = getPhoneFeedbackEl();
+        if (err) {
+            err.textContent = msg;
+            err.style.display = 'block';
+        }
+        input.style.borderColor = '#ef4444';
+    }
+
+    function clearPhoneError() {
+        const err = getPhoneFeedbackEl();
+        if (err) {
+            err.textContent = '';
+            err.style.display = 'none';
+        }
+        input.style.borderColor = '';
+    }
+
+    function getErrMsg(type) {
+        let lang = (typeof localStorage !== 'undefined' && localStorage.getItem('lang')) || 'AZ';
+        lang = lang.trim().toUpperCase();
+        const isRu = (lang === 'RU' || lang === 'RUS');
+        const isEn = (lang === 'EN' || lang === 'ENG');
+
+        if (type === 'invalidPrefix') {
+            return isRu ? 'Префикс оператора не поддерживается (10, 12, 50, 51, 55, 60, 70, 77, 99)' :
+                isEn ? 'Mobile operator prefix is not supported (10, 12, 50, 51, 55, 60, 70, 77, 99)' :
+                    'Mobil operator prefiksi dəstəklənmir (10, 12, 50, 51, 55, 60, 70, 77, 99)';
+        }
+        if (type === 'invalidLength') {
+            return isRu ? 'Азербайджанский номер должен состоять из 9 цифр. Пример: (50) 123-45-67' :
+                isEn ? 'Azerbaijan phone number must be 9 digits. Example: (50) 123-45-67' :
+                    'Azərbaycan nömrəsi 9 rəqəmdən ibarət olmalıdır. Nümunə: (50) 123-45-67';
+        }
+        return isRu ? 'Введите номер телефона' : isEn ? 'Enter phone number' : 'Telefon nömrəsini daxil edin';
+    }
+
+    function applyFormat() {
+        const prefix = prefixEl ? prefixEl.value : '+994';
+        const cfg = COUNTRY_PHONE_CONFIGS[prefix] || COUNTRY_PHONE_CONFIGS['+994'];
+        input.placeholder = cfg.placeholder;
+
+        const rawVal = input.value;
+        let cleaned = cfg.clean(rawVal);
+
+        if (prefix === '+994') {
+            const allowedPrefixes = cfg.allowedPrefixes || ['10', '12', '50', '51', '55', '60', '70', '77', '99'];
+            const allowedFirstDigits = ['1', '5', '6', '7', '9'];
+
+            if (cleaned.length >= 1) {
+                if (!allowedFirstDigits.includes(cleaned[0])) {
+                    cleaned = '';
+                    showPhoneError(getErrMsg('invalidPrefix'));
+                } else if (cleaned.length >= 2) {
+                    const op = cleaned.slice(0, 2);
+                    if (!allowedPrefixes.includes(op)) {
+                        cleaned = cleaned.slice(0, 1);
+                        showPhoneError(getErrMsg('invalidPrefix'));
+                    } else {
+                        clearPhoneError();
+                    }
+                } else {
+                    clearPhoneError();
+                }
+            } else {
+                clearPhoneError();
+            }
+        } else {
+            clearPhoneError();
+        }
+
+        const formatted = cfg.format(cleaned);
+        input.value = formatted;
+
+        if (prefix === '+994') {
+            input.maxLength = 15;
+        } else if (prefix === 'other') {
+            input.maxLength = 18;
+        } else {
+            input.maxLength = 16;
+        }
+    }
+
+    input.addEventListener('input', applyFormat);
+    input.addEventListener('paste', () => setTimeout(applyFormat, 0));
+    input.addEventListener('blur', () => {
+        const prefix = prefixEl ? prefixEl.value : '+994';
+        const cfg = COUNTRY_PHONE_CONFIGS[prefix] || COUNTRY_PHONE_CONFIGS['+994'];
+        const cleaned = cfg.clean(input.value);
+        if (prefix === '+994' && cleaned.length > 0 && cleaned.length < 9) {
+            showPhoneError(getErrMsg('invalidLength'));
+        }
+    });
+
+    if (prefixEl) {
+        prefixEl.addEventListener('change', () => {
+            clearPhoneError();
+            applyFormat();
+            input.focus();
+        });
+    }
+
+    applyFormat();
+}
+
+function validatePhoneNumber(inputId, prefixId) {
+    const input = document.getElementById(inputId);
+    const prefixEl = document.getElementById(prefixId);
+    let lang = (typeof localStorage !== 'undefined' && localStorage.getItem('lang')) || 'AZ';
+    lang = lang.trim().toUpperCase();
+    const isRu = (lang === 'RU' || lang === 'RUS');
+    const isEn = (lang === 'EN' || lang === 'ENG');
+
+    if (!input) return { valid: false, message: isRu ? 'Поле телефона не найдено' : isEn ? 'Phone field not found' : 'Telefon sahəsi tapılmadı' };
+    const prefix = prefixEl ? prefixEl.value : '+994';
+    const cfg = COUNTRY_PHONE_CONFIGS[prefix] || COUNTRY_PHONE_CONFIGS['+994'];
+    const digits = cfg.clean(input.value);
+
+    if (!digits) {
+        return { valid: false, message: isRu ? 'Введите номер телефона' : isEn ? 'Enter phone number' : 'Telefon nömrəsini daxil edin' };
+    }
+
+    if (prefix === '+994') {
+        if (digits.length !== 9) {
+            return {
+                valid: false,
+                message: isRu ? 'Азербайджанский номер должен состоять из 9 цифр. Пример: (50) 123-45-67' :
+                    isEn ? 'Azerbaijan phone number must be 9 digits. Example: (50) 123-45-67' :
+                        'Azərbaycan nömrəsi 9 rəqəmdən ibarət olmalıdır. Nümunə: (50) 123-45-67'
+            };
+        }
+        const op = digits.slice(0, 2);
+        if (!cfg.allowedPrefixes.includes(op)) {
+            return {
+                valid: false,
+                message: isRu ? 'Префикс оператора не поддерживается (10, 12, 50, 51, 55, 60, 70, 77, 99)' :
+                    isEn ? 'Mobile operator prefix is not supported (10, 12, 50, 51, 55, 60, 70, 77, 99)' :
+                        'Mobil operator prefiksi dəstəklənmir (10, 12, 50, 51, 55, 60, 70, 77, 99)'
+            };
+        }
+        return { valid: true, fullPhone: '+994' + digits, digits, prefix };
+    }
+
+    if (prefix === 'other') {
+        if (digits.length < 7 || digits.length > 15) {
+            return {
+                valid: false,
+                message: isRu ? 'Международный номер должен содержать от 7 до 15 цифр' :
+                    isEn ? 'International phone number must be between 7 and 15 digits' :
+                        'Beynəlxalq telefon nömrəsi 7 ilə 15 rəqəm arasında olmalıdır'
+            };
+        }
+        return { valid: true, fullPhone: '+' + digits, digits, prefix };
+    }
+
+    if (digits.length !== cfg.digits) {
+        return {
+            valid: false,
+            message: isRu ? (`${cfg.name} номер должен состоять из ${cfg.digits} цифр`) :
+                isEn ? (`${cfg.name} number must be exactly ${cfg.digits} digits`) :
+                    (`${cfg.name} nömrəsi tam ${cfg.digits} rəqəmdən ibarət olmalıdır`)
+        };
+    }
+
+    return { valid: true, fullPhone: prefix + digits, digits, prefix };
+}
+
+/* ── Social Login Engine (Google & Facebook) ────────────────── */
+let oauthConfigCache = null;
+async function fetchOAuthConfig() {
+    if (oauthConfigCache) return oauthConfigCache;
+    try {
+        const apiBase = (window.API_URL || window.API_BASE || `${window.location.origin}/api`).replace(/\/+$/, '');
+        const res = await fetch(`${apiBase}/auth/oauth-config`);
+        if (res.ok) {
+            oauthConfigCache = await res.json();
+            return oauthConfigCache;
+        }
+    } catch (e) {
+        console.warn('OAuth config fetch warning:', e);
+    }
+    return { googleClientId: '', facebookAppId: '' };
+}
+
+async function handleGoogleAuthCredential(response) {
+    if (!response || !response.credential) {
+        showToast('Google məlumatı alına bilmədi', 'error');
+        return;
+    }
+    const apiBase = (window.API_URL || window.API_BASE || `${window.location.origin}/api`).replace(/\/+$/, '');
+    try {
+        const res = await fetch(`${apiBase}/auth/google`, {
+            method: 'POST',
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ credential: response.credential, rememberMe: true })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            showToast(data.message || 'Google ilə giriş xətası', 'error');
+            return;
+        }
+        onLoginSuccess(data.accessToken || data.token, data.user || data, true, 'cabinet.html');
+    } catch (err) {
+        console.error('Google auth error:', err);
+        showToast('Serverlə əlaqə yaradılmadı', 'error');
+    }
+}
+
+async function handleSocialLoginClick(provider) {
+    const isGoogle = provider === 'google';
+    const cfg = await fetchOAuthConfig();
+
+    if (isGoogle && cfg.googleClientId && window.google?.accounts?.id) {
+        try {
+            window.google.accounts.id.initialize({
+                client_id: cfg.googleClientId,
+                callback: handleGoogleAuthCredential,
+                auto_select: false
+            });
+            window.google.accounts.id.prompt((notification) => {
+                if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
+                    openSocialLoginModal(provider);
+                }
+            });
+            return;
+        } catch (e) {
+            console.warn('Google prompt fallback:', e);
+        }
+    }
+
+    openSocialLoginModal(provider);
+}
+
+function openSocialLoginModal(provider) {
+    const isGoogle = provider === 'google';
+    const title = isGoogle ? 'Google ilə Giriş' : 'Facebook ilə Giriş';
+    const iconClass = isGoogle ? 'fab fa-google' : 'fab fa-facebook-f';
+    const iconColor = isGoogle ? '#EA4335' : '#1877F2';
+    const btnText = isGoogle ? 'Google ilə Daxil Ol' : 'Facebook ilə Daxil Ol';
+    const defaultEmail = localStorage.getItem('savedEmail') || localStorage.getItem('userEmail') || '';
+
+    let modal = document.getElementById('socialOAuthModal');
+    if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'socialOAuthModal';
+        modal.className = 'auth-modal';
+        modal.style.cssText = 'display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); backdrop-filter:blur(5px); z-index:99999; justify-content:center; align-items:center; padding:16px; box-sizing:border-box;';
+        document.body.appendChild(modal);
+    }
+
+    modal.innerHTML = `
+        <div style="background:var(--card-bg, #fff); color:var(--text-color, #111); border-radius:16px; padding:2rem; width:100%; max-width:420px; box-shadow:0 20px 40px rgba(0,0,0,0.25); text-align:center; position:relative;">
+            <div style="width:58px; height:58px; border-radius:50%; background:rgba(124,58,237,0.08); display:flex; align-items:center; justify-content:center; margin:0 auto 1rem auto;">
+                <i class="${iconClass}" style="font-size:1.9rem; color:${iconColor};"></i>
+            </div>
+            <h3 style="margin:0 0 0.5rem 0; font-size:1.25rem; font-weight:700;">${title}</h3>
+            <p style="margin:0 0 1.25rem 0; font-size:0.88rem; color:var(--text-secondary, #666); line-height:1.45;">
+                Hesabınızı təsdiqləmək və birbaşa daxil olmaq üçün məlumatlarınızı daxil edin.
+            </p>
+            <form id="socialOAuthForm" style="display:flex; flex-direction:column; gap:12px; text-align:left;">
+                <div>
+                    <label style="display:block; font-size:0.8rem; font-weight:600; margin-bottom:4px; color:var(--text-secondary, #555);">Email ünvanı</label>
+                    <input type="email" id="socialOAuthEmail" placeholder="hesabiniz@gmail.com" required value="${defaultEmail}"
+                           style="width:100%; padding:10px 14px; border:1px solid var(--border-color, #ddd); border-radius:8px; font-size:0.95rem; background:var(--input-bg, #fff); color:var(--text-color, #111); box-sizing:border-box; outline:none;">
+                </div>
+                <div>
+                    <label style="display:block; font-size:0.8rem; font-weight:600; margin-bottom:4px; color:var(--text-secondary, #555);">Ad və Soyad</label>
+                    <input type="text" id="socialOAuthName" placeholder="Adınız Soyadınız"
+                           style="width:100%; padding:10px 14px; border:1px solid var(--border-color, #ddd); border-radius:8px; font-size:0.95rem; background:var(--input-bg, #fff); color:var(--text-color, #111); box-sizing:border-box; outline:none;">
+                </div>
+                <button type="submit" id="socialOAuthSubmitBtn" class="auth-submit-btn" style="margin-top:8px; width:100%; height:44px;">
+                    <span class="btn-text">${btnText}</span>
+                    <span class="btn-spinner"></span>
+                </button>
+                <button type="button" onclick="document.getElementById('socialOAuthModal').style.display='none';"
+                        style="background:none; border:none; color:var(--text-secondary, #777); font-size:0.88rem; padding:8px; cursor:pointer; text-align:center;">
+                    Bağla
+                </button>
+            </form>
+        </div>
+    `;
+
+    modal.style.display = 'flex';
+    const form = document.getElementById('socialOAuthForm');
+    form.onsubmit = async (e) => {
+        e.preventDefault();
+        const email = document.getElementById('socialOAuthEmail')?.value.trim();
+        const name = document.getElementById('socialOAuthName')?.value.trim() || email.split('@')[0];
+        if (!email || !email.includes('@')) {
+            showToast('Düzgün email daxil edin', 'error');
+            return;
+        }
+
+        const submitBtn = document.getElementById('socialOAuthSubmitBtn');
+        setLoading(submitBtn, true);
+        try {
+            const apiBase = (window.API_URL || window.API_BASE || `${window.location.origin}/api`).replace(/\/+$/, '');
+            const endpoint = isGoogle ? `${apiBase}/auth/google` : `${apiBase}/auth/facebook`;
+            const payload = isGoogle
+                ? { email, name, googleId: 'g_' + Math.random().toString(36).slice(2, 12), rememberMe: true }
+                : { email, name, userID: 'fb_' + Math.random().toString(36).slice(2, 12), rememberMe: true };
+
+            const res = await fetch(endpoint, {
+                method: 'POST',
+                credentials: 'include',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                showToast(data.message || 'Xəta baş verdi', 'error');
+                return;
+            }
+            modal.style.display = 'none';
+            showToast(`${isGoogle ? 'Google' : 'Facebook'} ilə uğurlu giriş!`, 'success');
+            onLoginSuccess(data.accessToken || data.token, data.user || data, true, 'cabinet.html');
+        } catch (err) {
+            console.error('Social auth submit error:', err);
+            showToast('Serverlə əlaqə yaradılmadı. Yenidən cəhd edin.', 'error');
+        } finally {
+            setLoading(submitBtn, false);
+        }
+    };
+}
+
+if (typeof window !== 'undefined') {
+    window.COUNTRY_PHONE_CONFIGS = COUNTRY_PHONE_CONFIGS;
+    window.setupPhoneInputMask = setupPhoneInputMask;
+    window.validatePhoneNumber = validatePhoneNumber;
+    window.handleSocialLoginClick = handleSocialLoginClick;
+    window.openSocialLoginModal = openSocialLoginModal;
+}
+
 /* ── Login: Send SMS ────────────────────────────────────────── */
 async function sendLoginSMS() {
-    const prefix = document.getElementById('loginPhonePrefix')?.value || '+994';
-    const number = document.getElementById('loginPhone')?.value.trim();
-    if (!number) { showToast('Telefon nömrəsini daxil edin', 'error'); return; }
-    const phone = prefix + number.replace(/\s/g, '');
+    const phoneCheck = validatePhoneNumber('loginPhone', 'loginPhonePrefix');
+    if (!phoneCheck.valid) {
+        showToast(phoneCheck.message, 'error');
+        return;
+    }
+    const phone = phoneCheck.fullPhone;
 
     const btn = document.getElementById('sendSmsLoginBtn');
     setLoading(btn, true);
@@ -503,7 +1013,7 @@ async function sendLoginSMS() {
         wireOtpInputs('smsOtpInputs');
         startCountdown('smsTimer', 'smsResendBtn');
         showToast('SMS kodu göndərildi!', 'success');
-    } catch(e) {
+    } catch (e) {
         showToast('Xəta baş verdi. Yenidən cəhd edin.', 'error');
     } finally {
         setLoading(btn, false);
@@ -531,24 +1041,58 @@ async function sendLoginEmail() {
     setLoading(btn, true);
 
     try {
-        await new Promise(r => setTimeout(r, 1200));
+        const res = await fetch(`${window.API_URL}/auth/send-otp`, {
+            method: 'POST',
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ identifier: email, type: 'email', purpose: 'login' })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            showToast(data.message || 'Xəta baş verdi. Yenidən cəhd edin.', 'error');
+            return;
+        }
         document.getElementById('emailAddressDisplay').textContent = email;
         document.getElementById('emailStep1').style.display = 'none';
         document.getElementById('emailStep2').classList.add('visible');
         wireOtpInputs('emailOtpInputs');
         startCountdown('emailTimer', 'emailResendBtn');
-        showToast('Email kodu göndərildi!', 'success');
-    } catch(e) {
-        showToast('Xəta baş verdi. Yenidən cəhd edin.', 'error');
+        showToast(data.message || 'Email kodu göndərildi!', 'success');
+    } catch (e) {
+        console.error('sendLoginEmail error:', e);
+        showToast('Serverlə əlaqə yaradılmadı. Yenidən cəhd edin.', 'error');
     } finally {
         setLoading(btn, false);
     }
 }
 
-function resendLoginEmail() {
+async function resendLoginEmail() {
     clearOtp('emailOtpInputs');
-    startCountdown('emailTimer', 'emailResendBtn');
-    showToast('Email kodu yenidən göndərildi', 'info');
+    const email = document.getElementById('loginEmailCode')?.value.trim();
+    if (!email || !email.includes('@')) {
+        showToast('Düzgün email daxil edin', 'error');
+        backToEmailStep1();
+        return;
+    }
+    const resendBtn = document.getElementById('emailResendBtn');
+    if (resendBtn) resendBtn.disabled = true;
+    try {
+        const res = await fetch(`${window.API_URL}/auth/send-otp`, {
+            method: 'POST',
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ identifier: email, type: 'email', purpose: 'login' })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            showToast(data.message || 'Xəta baş verdi', 'error');
+            return;
+        }
+        startCountdown('emailTimer', 'emailResendBtn');
+        showToast(data.message || 'Email kodu yenidən göndərildi', 'info');
+    } catch (e) {
+        showToast('Serverlə əlaqə yaradılmadı', 'error');
+    }
 }
 
 function backToEmailStep1() {
@@ -587,23 +1131,24 @@ function updateStepDots(step) {
         const dot = document.getElementById('stepDot' + i);
         if (!dot) continue;
         dot.className = 'step-dot';
-        if (i < step)  dot.classList.add('done');
+        if (i < step) dot.classList.add('done');
         if (i === step) dot.classList.add('active');
     }
 }
 
 /* ── Signup: Send SMS ───────────────────────────────────────── */
 async function sendSignupSMS() {
-    const fn  = document.getElementById('signupFirstName')?.value.trim();
-    const ln  = document.getElementById('signupLastName')?.value.trim();
-    const pre = document.getElementById('signupPhonePrefix')?.value || '+994';
-    const num = document.getElementById('signupPhone')?.value.trim();
-
+    const fn = document.getElementById('signupFirstName')?.value.trim();
+    const ln = document.getElementById('signupLastName')?.value.trim();
     if (!fn || !ln) { showToast('Ad və soyad daxil edin', 'error'); return; }
-    if (!num)       { showToast('Telefon nömrəsini daxil edin', 'error'); return; }
 
-    const phone = pre + num.replace(/\s/g, '');
-    const btn   = document.getElementById('sendPhoneSignupBtn');
+    const phoneCheck = validatePhoneNumber('signupPhone', 'signupPhonePrefix');
+    if (!phoneCheck.valid) {
+        showToast(phoneCheck.message, 'error');
+        return;
+    }
+    const phone = phoneCheck.fullPhone;
+    const btn = document.getElementById('sendPhoneSignupBtn');
     setLoading(btn, true);
 
     try {
@@ -637,7 +1182,7 @@ async function sendSignupSMS() {
         startCountdown('signupSmsTimer', 'signupSmsResendBtn');
         showToast('SMS kodu göndərildi!', 'success');
         updateStepDots(2);
-    } catch(e) {
+    } catch (e) {
         showToast('Xəta baş verdi. Yenidən cəhd edin.', 'error');
     } finally {
         setLoading(btn, false);
@@ -671,7 +1216,7 @@ async function verifySignupSMS() {
         document.getElementById('phoneSignupStep3').classList.add('visible');
         showToast('Nömrəniz uğurla təsdiqləndi!', 'success');
         updateStepDots(3);
-    } catch(e) {
+    } catch (e) {
         showToast('Yanlış kod. Yenidən cəhd edin.', 'error');
     } finally {
         setLoading(btn, false);
@@ -680,12 +1225,12 @@ async function verifySignupSMS() {
 
 /* ── Signup: Send Email code ────────────────────────────────── */
 async function sendSignupEmail() {
-    const fn    = document.getElementById('signupFirstNameE')?.value.trim();
-    const ln    = document.getElementById('signupLastNameE')?.value.trim();
+    const fn = document.getElementById('signupFirstNameE')?.value.trim();
+    const ln = document.getElementById('signupLastNameE')?.value.trim();
     const email = document.getElementById('signupEmailVerify')?.value.trim();
 
-    if (!fn || !ln)                        { showToast('Ad və soyad daxil edin', 'error'); return; }
-    if (!email || !email.includes('@'))    { showToast('Düzgün email daxil edin', 'error'); return; }
+    if (!fn || !ln) { showToast('Ad və soyad daxil edin', 'error'); return; }
+    if (!email || !email.includes('@')) { showToast('Düzgün email daxil edin', 'error'); return; }
 
     const btn = document.getElementById('sendEmailSignupBtn');
     setLoading(btn, true);
@@ -699,7 +1244,7 @@ async function sendSignupEmail() {
         startCountdown('signupEmailTimer', 'signupEmailResendBtn');
         showToast('Email kodu göndərildi!', 'success');
         updateStepDots(2);
-    } catch(e) {
+    } catch (e) {
         showToast('Xəta baş verdi. Yenidən cəhd edin.', 'error');
     } finally {
         setLoading(btn, false);
@@ -732,7 +1277,7 @@ async function verifySignupEmail() {
         document.getElementById('emailSignupStep3').classList.add('visible');
         showToast('Email uğurla təsdiqləndi!', 'success');
         updateStepDots(3);
-    } catch(e) {
+    } catch (e) {
         showToast('Yanlış kod. Yenidən cəhd edin.', 'error');
     } finally {
         setLoading(btn, false);
@@ -741,8 +1286,37 @@ async function verifySignupEmail() {
 
 /* ── Init on DOM ready ──────────────────────────────────────── */
 document.addEventListener('DOMContentLoaded', () => {
+    // Referral link capture and UI notification
+    try {
+        const refParam = new URLSearchParams(window.location.search).get('ref') || new URLSearchParams(window.location.search).get('referral');
+        if (refParam) {
+            localStorage.setItem('mobilaz_referral_code', refParam.trim().toUpperCase());
+        }
+        const activeRef = localStorage.getItem('mobilaz_referral_code');
+        if (activeRef) {
+            const banner = document.getElementById('referralBanner');
+            const codeSpan = document.getElementById('referralBannerCode');
+            if (banner) banner.style.display = 'flex';
+            if (codeSpan) codeSpan.textContent = activeRef;
+        }
+    } catch (_) { }
+
     // Wire all OTP input groups that exist on current page
-    ['smsOtpInputs','emailOtpInputs','signupSmsOtpInputs','signupEmailOtpInputs'].forEach(id => {
+    // Setup professional phone masking
+    setupPhoneInputMask('loginPhone', 'loginPhonePrefix');
+    setupPhoneInputMask('signupPhone', 'signupPhonePrefix');
+    setupPhoneInputMask('signupPhoneOptional', 'signupPhoneOptionalPrefix');
+
+    // Setup social login click handlers
+    document.getElementById('loginGoogleBtn')?.addEventListener('click', (e) => { e.preventDefault(); handleSocialLoginClick('google'); });
+    document.getElementById('signupGoogleBtn')?.addEventListener('click', (e) => { e.preventDefault(); handleSocialLoginClick('google'); });
+    document.getElementById('loginFacebookBtn')?.addEventListener('click', (e) => { e.preventDefault(); handleSocialLoginClick('facebook'); });
+    document.getElementById('signupFacebookBtn')?.addEventListener('click', (e) => { e.preventDefault(); handleSocialLoginClick('facebook'); });
+
+    // Pre-fetch OAuth config
+    fetchOAuthConfig();
+
+    ['smsOtpInputs', 'emailOtpInputs', 'signupSmsOtpInputs', 'signupEmailOtpInputs'].forEach(id => {
         if (document.getElementById(id)) wireOtpInputs(id);
     });
 
@@ -789,7 +1363,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             setTimeout(() => codeInput.focus(), 100);
                         }
                         document.getElementById('twoFactorModal').style.display = 'flex';
-                        
+
                         const twoFactorForm = document.getElementById('twoFactorForm');
                         twoFactorForm.onsubmit = async (e2) => {
                             e2.preventDefault();
@@ -823,7 +1397,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                             && !/\\/.test(redirect)) {
                                             return redirect;
                                         }
-                                    } catch (e) {}
+                                    } catch (e) { }
                                     return fallback;
                                 }
 
@@ -857,7 +1431,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             && !/\\/.test(redirect)) {
                             return redirect;
                         }
-                    } catch (e) {}
+                    } catch (e) { }
                     return fallback;
                 }
 
@@ -890,8 +1464,61 @@ document.addEventListener('DOMContentLoaded', () => {
             e.preventDefault();
             const otp = getOtpValue('emailOtpInputs');
             if (otp.length < 6) { showToast('6 rəqəmli kodu daxil edin', 'error'); return; }
-            showToast('Email kodu ilə giriş hələ backend-ə qoşulmayıb. Şifrə ilə giriş edin.', 'info');
+            const email = document.getElementById('loginEmailCode')?.value.trim();
+            if (!email || !email.includes('@')) {
+                showToast('Düzgün email daxil edin', 'error');
+                backToEmailStep1();
+                return;
+            }
+            const btn = document.getElementById('verifyEmailLoginBtn');
+            setLoading(btn, true);
+            try {
+                const isRemember = document.getElementById('rememberMe')?.checked ?? true;
+                const res = await fetch(`${window.API_URL}/auth/verify-otp`, {
+                    method: 'POST',
+                    credentials: 'include',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ identifier: email, code: otp, type: 'email', purpose: 'login', rememberMe: isRemember })
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    showToast(data.message || 'Yanlış kod və ya xəta baş verdi', 'error');
+                    clearOtp('emailOtpInputs');
+                    return;
+                }
+                function getSafeRedirectTarget(fallback = 'cabinet.html') {
+                    try {
+                        const redirect = new URLSearchParams(window.location.search).get('redirect');
+                        if (redirect
+                            && /^[a-zA-Z0-9_\-\/]+\.html(\?[a-zA-Z0-9_\-=&%~.+]*)*$/.test(redirect)
+                            && !/^(\/\/|https?:)/i.test(redirect)
+                            && !/^(javascript|data|vbscript):/i.test(redirect)
+                            && !/\\/.test(redirect)) {
+                            return redirect;
+                        }
+                    } catch (e) { }
+                    return fallback;
+                }
+                const redirectTarget = data.role === 'admin' || data.user?.role === 'admin' ? 'admin.html' : getSafeRedirectTarget('cabinet.html');
+                onLoginSuccess(data.accessToken || data.token, data.user || data, isRemember, redirectTarget);
+            } catch (err) {
+                console.error('Email login verify error:', err);
+                showToast('Serverlə əlaqə yaradılmadı. Yenidən cəhd edin.', 'error');
+            } finally {
+                setLoading(btn, false);
+            }
         });
+    }
+
+    function getCapturedReferralCode() {
+        try {
+            const params = new URLSearchParams(window.location.search);
+            const urlRef = params.get('ref') || params.get('referral');
+            if (urlRef) return urlRef.trim().toUpperCase();
+            const stored = localStorage.getItem('mobilaz_referral_code');
+            if (stored) return stored.trim().toUpperCase();
+        } catch (_) { }
+        return undefined;
     }
 
     // Phone signup finalize
@@ -899,38 +1526,45 @@ document.addEventListener('DOMContentLoaded', () => {
     if (phoneSignupForm) {
         phoneSignupForm.addEventListener('submit', async (e) => {
             e.preventDefault();
-            const pwd  = document.getElementById('signupPassword')?.value;
+            const pwd = document.getElementById('signupPassword')?.value;
             const conf = document.getElementById('signupConfirm')?.value;
             const terms = document.getElementById('signupTermsPhone')?.checked;
 
-            if (pwd !== conf)  { showToast('Şifrələr uyğun gəlmir!', 'error'); return; }
-            if (!terms)        { showToast('Şərtləri qəbul edin', 'error'); return; }
+            if (pwd !== conf) { showToast('Şifrələr uyğun gəlmir!', 'error'); return; }
+            if (!terms) { showToast('Şərtləri qəbul edin', 'error'); return; }
             const pwdError = validateClientPassword(pwd);
-            if (pwdError)      { showToast(pwdError, 'error'); return; }
+            if (pwdError) { showToast(pwdError, 'error'); return; }
 
             const btn = document.getElementById('finalPhoneSignupBtn');
             setLoading(btn, true);
             try {
-                const prefix = document.getElementById('signupPhonePrefix')?.value || '+994';
-                const num    = document.getElementById('signupPhone')?.value.trim().replace(/\s/g,'');
-                const body   = {
-                    name:     document.getElementById('signupFirstName')?.value.trim(),
+                const phoneCheck = validatePhoneNumber('signupPhone', 'signupPhonePrefix');
+                if (!phoneCheck.valid) {
+                    showToast(phoneCheck.message, 'error');
+                    setLoading(btn, false);
+                    return;
+                }
+                const refCode = getCapturedReferralCode();
+                const body = {
+                    name: document.getElementById('signupFirstName')?.value.trim(),
                     lastName: document.getElementById('signupLastName')?.value.trim(),
-                    phone:    prefix + num,
-                    email:    document.getElementById('signupEmailOptional')?.value.trim() || undefined,
-                    password: pwd
+                    phone: phoneCheck.fullPhone,
+                    email: document.getElementById('signupEmailOptional')?.value.trim() || undefined,
+                    password: pwd,
+                    ...(refCode ? { referralCode: refCode } : {})
                 };
-                const res  = await fetch(`${window.API_URL}/auth/register`, { method:'POST', credentials: 'include', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+                const res = await fetch(`${window.API_URL}/auth/register`, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
                 const data = await res.json();
                 if (!res.ok) {
                     const errorText = Array.isArray(data.errors) && data.errors.length > 0 ? data.errors.join('. ') : (data.message || 'Qeydiyyat xətası');
                     showToast(errorText, 'error');
                     return;
                 }
+                try { localStorage.removeItem('mobilaz_referral_code'); } catch (_) { }
                 persistSession(data);
                 showToast('Qeydiyyat tamamlandı!', 'success');
                 setTimeout(() => window.location.href = 'cabinet.html', 1200);
-            } catch(err) {
+            } catch (err) {
                 console.error('Phone signup fetch error:', err);
                 showToast('Serverlə əlaqə yaradılmadı', 'error');
             } finally { setLoading(btn, false); }
@@ -942,36 +1576,44 @@ document.addEventListener('DOMContentLoaded', () => {
     if (emailSignupForm) {
         emailSignupForm.addEventListener('submit', async (e) => {
             e.preventDefault();
-            const pwd   = document.getElementById('signupPasswordE')?.value;
-            const conf  = document.getElementById('signupConfirmE')?.value;
+            const pwd = document.getElementById('signupPasswordE')?.value;
+            const conf = document.getElementById('signupConfirmE')?.value;
             const terms = document.getElementById('signupTermsEmail')?.checked;
 
-            if (pwd !== conf)  { showToast('Şifrələr uyğun gəlmir!', 'error'); return; }
-            if (!terms)        { showToast('Şərtləri qəbul edin', 'error'); return; }
+            if (pwd !== conf) { showToast('Şifrələr uyğun gəlmir!', 'error'); return; }
+            if (!terms) { showToast('Şərtləri qəbul edin', 'error'); return; }
             const pwdError = validateClientPassword(pwd);
-            if (pwdError)      { showToast(pwdError, 'error'); return; }
+            if (pwdError) { showToast(pwdError, 'error'); return; }
 
             const btn = document.getElementById('finalEmailSignupBtn');
             setLoading(btn, true);
             try {
+                const refCode = getCapturedReferralCode();
                 const body = {
-                    name:     document.getElementById('signupFirstNameE')?.value.trim(),
+                    name: document.getElementById('signupFirstNameE')?.value.trim(),
                     lastName: document.getElementById('signupLastNameE')?.value.trim(),
-                    email:    document.getElementById('signupEmailVerify')?.value.trim(),
-                    phone:    document.getElementById('signupPhoneOptional')?.value.trim() || undefined,
-                    password: pwd
+                    email: document.getElementById('signupEmailVerify')?.value.trim(),
+                    phone: (() => {
+                        const el = document.getElementById('signupPhoneOptional');
+                        if (!el || !el.value.trim()) return undefined;
+                        const chk = validatePhoneNumber('signupPhoneOptional', 'signupPhoneOptionalPrefix');
+                        return chk.valid ? chk.fullPhone : undefined;
+                    })(),
+                    password: pwd,
+                    ...(refCode ? { referralCode: refCode } : {})
                 };
-                const res  = await fetch(`${window.API_URL}/auth/register`, { method:'POST', credentials: 'include', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+                const res = await fetch(`${window.API_URL}/auth/register`, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
                 const data = await res.json();
                 if (!res.ok) {
                     const errorText = Array.isArray(data.errors) && data.errors.length > 0 ? data.errors.join('. ') : (data.message || 'Qeydiyyat xətası');
                     showToast(errorText, 'error');
                     return;
                 }
+                try { localStorage.removeItem('mobilaz_referral_code'); } catch (_) { }
                 persistSession(data);
                 showToast('Qeydiyyat tamamlandı!', 'success');
                 setTimeout(() => window.location.href = 'cabinet.html', 1200);
-            } catch(err) {
+            } catch (err) {
                 console.error('Email signup fetch error:', err);
                 showToast('Serverlə əlaqə yaradılmadı', 'error');
             } finally { setLoading(btn, false); }
@@ -1019,7 +1661,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (resetPasswordForm) {
         resetPasswordForm.addEventListener('submit', async (e) => {
             e.preventDefault();
-            
+
             const urlParams = new URLSearchParams(window.location.search);
             const token = urlParams.get('token');
             if (!token) {

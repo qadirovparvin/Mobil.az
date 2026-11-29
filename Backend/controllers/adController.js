@@ -1,8 +1,8 @@
-const Ad          = require('../models/Ad');
+const Ad = require('../models/Ad');
 const logger = require('../utils/logger');
-const mongoose    = require('mongoose');
-const User        = require('../models/User');
-const Store       = require('../models/Store');
+const mongoose = require('mongoose');
+const User = require('../models/User');
+const Store = require('../models/Store');
 const Transaction = require('../models/Transaction');
 const Notification = require('../models/Notification');
 const BoostIdempotency = require('../models/BoostIdempotency');
@@ -26,10 +26,11 @@ const {
 } = require('../utils/securityValidation');
 const { getCache, setCache, invalidateCache } = require('../utils/redisClient');
 const { activeListingFilter, activeVipFilter, hasActiveVip } = require('../utils/listingVisibility');
+const { normalizePhone } = require('../utils/phoneUtils');
 
 // ─── Promotion pricing (AZN) ────────────────────────────────
 const BOOST_PRICES = { Urgent: 3, BumpUp: 3, VIP: 5, Premium: 10, PRO: 10 };
-const BOOST_DAYS   = { Urgent: 3, BumpUp: 3, VIP: 7, Premium: 15, PRO: 15 };
+const BOOST_DAYS = { Urgent: 3, BumpUp: 3, VIP: 7, Premium: 15, PRO: 15 };
 const ALLOWED_CATEGORIES = ['Telefon', 'Planşet', 'Aksesuar', 'Qulaqlıq'];
 
 const httpError = (status, payload) => {
@@ -155,8 +156,15 @@ const getAds = async (req, res, next) => {
         const storageVal = storage || memory;
         if (storageVal && storageVal !== 'any' && storageVal !== 'both') {
             const cleanStorage = readString(storageVal, { fieldName: 'storage', maxLength: 80 });
-            const escapedStorage = cleanStorage.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-            const storageRegex = { $regex: escapedStorage, $options: 'i' };
+            let storageRegex;
+            if (cleanStorage === 'below-64') {
+                storageRegex = { $regex: '(^|\\D)(4|8|16|32)\\s*(gb|g|$)', $options: 'i' };
+            } else if (cleanStorage === '512+') {
+                storageRegex = { $regex: '(^|\\D)(512|1024)\\s*(gb|g|$)|1\\s*tb', $options: 'i' };
+            } else {
+                const escapedStorage = cleanStorage.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                storageRegex = { $regex: `(^|\\D)${escapedStorage}(\\s*gb|\\s*g|\\D|$)`, $options: 'i' };
+            }
             filter.$and = filter.$and || [];
             filter.$and.push({
                 $or: [
@@ -168,7 +176,7 @@ const getAds = async (req, res, next) => {
         if (ram && ram !== 'any' && ram !== 'both') {
             const cleanRam = readString(ram, { fieldName: 'ram', maxLength: 80 });
             const escapedRam = cleanRam.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-            const ramRegex = { $regex: escapedRam, $options: 'i' };
+            const ramRegex = { $regex: `(^|\\D)${escapedRam}(\\s*gb|\\s*g|\\D|$)`, $options: 'i' };
             filter.$and = filter.$and || [];
             filter.$and.push({
                 $or: [
@@ -243,8 +251,8 @@ const getAds = async (req, res, next) => {
             .sort(sort)
             .skip(skip)
             .limit(normalizedLimit)
-            .populate('author', 'name lastName avatar phone')
-            .populate('store',  'storeName logoUrl isVerified rating')
+            .populate('author', 'name lastName email avatar phone')
+            .populate('store', 'storeName logoUrl isVerified rating')
             .lean();
         ads.forEach((ad) => {
             if (!hasActiveVip(ad, now) && ad.promotionType === 'VIP') {
@@ -252,12 +260,20 @@ const getAds = async (req, res, next) => {
             }
         });
 
+        // Fair rotation for VIP listings: no permanent first place promise
+        if (isVIPQuery && Array.isArray(ads) && ads.length > 1) {
+            for (let i = ads.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [ads[i], ads[j]] = [ads[j], ads[i]];
+            }
+        }
+
         const totalPages = Math.ceil(total / normalizedLimit);
         const responseData = {
             ads,
-            page:       normalizedPage,
-            limit:      normalizedLimit,
-            totalAds:   total,
+            page: normalizedPage,
+            limit: normalizedLimit,
+            totalAds: total,
             totalPages,
             hasNextPage: normalizedPage < totalPages,
             hasPreviousPage: normalizedPage > 1
@@ -281,54 +297,92 @@ const getAds = async (req, res, next) => {
 const getAdById = async (req, res, next) => {
     try {
         const idParam = String(req.params.id || '').trim();
+        if (!idParam) {
+            return res.status(404).json({ message: 'Elan tapılmadı' });
+        }
+
+        console.log('[adController] getAdById req.params:', req.params);
+
+        const isObjectId = mongoose.Types.ObjectId.isValid(idParam);
+        const isMobPattern = /^MOB-[A-Z0-9_-]{3,20}$/i.test(idParam);
+
+        // If not valid ObjectId and not MOB pattern, return 404 immediately
+        if (!isObjectId && !isMobPattern) {
+            return res.status(404).json({ message: 'Elan tapılmadı' });
+        }
+
         const baseQuery = { status: { $ne: DELETED_AD_STATUS } };
         let ad = null;
-        if (mongoose.Types.ObjectId.isValid(idParam)) {
-            ad = await Ad.findOne({
+
+        // 1. Try finding by MongoDB ObjectId
+        if (isObjectId) {
+            const queryObj = Ad.findOne({
                 ...baseQuery,
                 _id: idParam
             })
-                .populate('author', 'name lastName avatar phone createdAt')
-                .populate('store',  'storeName logoUrl coverUrl isVerified rating reviewCount contactNumber socialLinks');
-        }
-        if (!ad) {
-            ad = await Ad.findOne({
-                ...baseQuery,
-                adNumber: idParam.toUpperCase()
-            })
-                .populate('author', 'name lastName avatar phone createdAt')
-                .populate('store',  'storeName logoUrl coverUrl isVerified rating reviewCount contactNumber socialLinks');
+                .populate('author', 'name lastName email avatar phone createdAt rating')
+                .populate('store', 'storeName logoUrl coverUrl isVerified rating reviewCount contactNumber socialLinks');
+            ad = (queryObj && typeof queryObj.lean === 'function') ? await queryObj.lean() : await queryObj;
         }
 
+        // 2. If not found by ObjectId, try finding by adNumber (e.g. MOB-5D3802)
+        if (!ad && isMobPattern) {
+            const cleanNum = idParam.trim();
+            const candidates = [cleanNum, cleanNum.toUpperCase(), cleanNum.toLowerCase()];
+            if (!cleanNum.toUpperCase().startsWith('MOB-')) {
+                candidates.push(`MOB-${cleanNum.toUpperCase()}`);
+            }
+            const queryObj = Ad.findOne({
+                ...baseQuery,
+                adNumber: { $in: candidates }
+            })
+                .populate('author', 'name lastName email avatar phone createdAt rating')
+                .populate('store', 'storeName logoUrl coverUrl isVerified rating reviewCount contactNumber socialLinks');
+            ad = (queryObj && typeof queryObj.lean === 'function') ? await queryObj.lean() : await queryObj;
+        }
+
+        // 3. If still not found, return 404
         if (!ad) {
             return res.status(404).json({ message: 'Elan tapılmadı' });
         }
 
-        const authorId = ad.author?._id || ad.author;
-        const isOwner = Boolean(req.user && authorId && authorId.toString() === req.user._id.toString());
-        const isAdmin = Boolean(req.user && req.user.role === 'admin');
-
-        // Anonymous/non-owner: can only view active, non-expired ads
-        if (!isOwner && !isAdmin) {
-            const isExpired = ad.expiresAt && new Date(ad.expiresAt) <= new Date();
-            const isActive = String(ad.status).toLowerCase() === 'active';
-            if (!isActive || isExpired) {
-                return res.status(404).json({ message: 'Elan tapılmadı' });
-            }
+        // 4. Handle deleted user / author: ensure author and user are never null
+        if (!ad.author) {
+            ad.author = {
+                name: 'Silinmiş istifadəçi',
+                lastName: '',
+                phone: '',
+                avatar: null,
+                rating: 0
+            };
         }
+        // Alias user to author for full compatibility with React/MERN or any client expectations
+        ad.user = ad.author;
 
-        if (authorId && (!req.user || authorId.toString() !== req.user._id.toString())) {
-            await Ad.updateOne({ _id: ad._id }, { $inc: { views: 1 } });
-            ad.views += 1;
+        // Ensure images is always a valid array
+        ad.images = Array.isArray(ad.images) ? ad.images.filter(Boolean) : (ad.images ? [ad.images] : []);
+        ad.specs = ad.specs || {};
+
+        // 5. Increment view count (if viewing someone else's ad or as guest)
+        try {
+            const authorId = ad.author?._id || ad.author;
+            if (!req.user || (authorId && authorId.toString() !== req.user._id.toString())) {
+                await Ad.updateOne({ _id: ad._id }, { $inc: { views: 1 } });
+                ad.views = (ad.views || 0) + 1;
+            }
+        } catch (viewErr) {
+            console.error('[adController] Failed to increment view count:', viewErr.message);
         }
 
         if (!hasActiveVip(ad) && ad.promotionType === 'VIP') {
             ad.promotionType = 'none';
         }
 
-        res.json(ad);
+        // Always return 200 with ad object, never throw 500
+        return res.status(200).json(ad);
     } catch (error) {
-        next(error);
+        console.error('[adController] getAdById error:', error);
+        return res.status(500).json({ message: 'Server xətası baş verdi' });
     }
 };
 
@@ -401,7 +455,7 @@ const createAd = async (req, res, next) => {
 
         let parsedSpecs = specs;
         if (typeof parsedSpecs === 'string') {
-            try { parsedSpecs = JSON.parse(parsedSpecs); } catch (e) {}
+            try { parsedSpecs = JSON.parse(parsedSpecs); } catch (e) { }
         }
         const cleanSpecs = sanitizeSpecs(parsedSpecs);
         const cleanYaddas = sanitizePlainText(yaddas || cleanSpecs?.memory || '', { maxLength: 80 }) || null;
@@ -409,6 +463,31 @@ const createAd = async (req, res, next) => {
         if (cleanSpecs) {
             if (cleanYaddas && !cleanSpecs.memory) cleanSpecs.memory = cleanYaddas;
             if (cleanRam && !cleanSpecs.ram) cleanSpecs.ram = cleanRam;
+        }
+
+        // Check active ad limit based on package
+        const User = require('../models/User');
+        const userDoc = await User.findById(req.user._id).select('activePackage packageExpiresAt role');
+        let maxActiveAds = 2; // Standart default
+        if (userDoc) {
+            if (userDoc.role === 'admin') {
+                maxActiveAds = 99999;
+            } else if (userDoc.activePackage && userDoc.packageExpiresAt && new Date(userDoc.packageExpiresAt) > new Date()) {
+                const pkg = String(userDoc.activePackage).toUpperCase();
+                if (pkg === 'PRO') maxActiveAds = 25;
+                else if (pkg === 'VIP') maxActiveAds = 10;
+            }
+        }
+
+        const currentActiveCount = await Ad.countDocuments({
+            author: req.user._id,
+            status: { $in: ['active', 'pending'] }
+        });
+
+        if (currentActiveCount >= maxActiveAds) {
+            return res.status(400).json({
+                message: `Mövcud paketiniz üzrə eyni anda maksimum ${maxActiveAds} aktiv elan yerləşdirə bilərsiniz. Daha çox elan üçün paketinizi yüksəldin.`
+            });
         }
 
         let adNumber = req.body.adNumber;
@@ -422,8 +501,23 @@ const createAd = async (req, res, next) => {
             adNumber = candidate;
         }
 
+        let normalizedContactPhone = '';
+        const phoneToValidate = contactPhone || (req.user && req.user.phone) || '';
+        if (phoneToValidate) {
+            try {
+                normalizedContactPhone = normalizePhone(phoneToValidate);
+            } catch (pErr) {
+                return res.status(400).json({ message: pErr.message || 'Düzgün əlaqə nömrəsi daxil edin.' });
+            }
+        }
+
+        const generatedTitle = (cleanModelName && cleanModelName.toLowerCase().startsWith(cleanBrand.toLowerCase()))
+            ? cleanModelName
+            : [cleanBrand, cleanModelName].filter(Boolean).join(' ');
+
         const ad = await Ad.create({
             adNumber,
+            title: sanitizePlainText(req.body.title || '', { maxLength: 150 }) || generatedTitle,
             author: req.user._id,
             category: cleanCategory,
             brand: cleanBrand,
@@ -433,23 +527,23 @@ const createAd = async (req, res, next) => {
             yaddas: cleanYaddas,
             ram: cleanRam,
             description: sanitizePlainText(description || '', { maxLength: 5000 }),
-            images:      cleanImages || [],
+            images: cleanImages || [],
             city: cleanCity,
             region: sanitizePlainText(region || '', { maxLength: 80 }),
-            contactPhone: sanitizePlainText(contactPhone || req.user.phone || '', { maxLength: 40 }),
-            sellerType:  listingSellerType,
-            store:       listingStore,
-            specs:       cleanSpecs,
-            status:      'pending'
+            contactPhone: normalizedContactPhone || sanitizePlainText(contactPhone || req.user.phone || '', { maxLength: 40 }),
+            sellerType: listingSellerType,
+            store: listingStore,
+            specs: cleanSpecs,
+            status: 'pending'
         });
 
         await Notification.create({
-            user:      req.user._id,
-            type:      'ad_status',
-            title:     'Elanınız göndərildi',
-            body:      `"${ad.brand} ${ad.modelName}" elanı yoxlama üçün göndərildi.`,
-            link:      `/cabinet.html#my-ads`,
-            relatedId:   ad._id,
+            user: req.user._id,
+            type: 'ad_status',
+            title: 'Elanınız göndərildi',
+            body: `"${ad.brand} ${ad.modelName}" elanı yoxlama üçün göndərildi.`,
+            link: `/cabinet.html#my-ads`,
+            relatedId: ad._id,
             relatedType: 'Ad'
         });
 
@@ -500,14 +594,14 @@ const updateAd = async (req, res, next) => {
             req.body.images = curImgs.concat([uploadedUrl]);
         }
         if (typeof req.body.specs === 'string') {
-            try { req.body.specs = JSON.parse(req.body.specs); } catch (e) {}
+            try { req.body.specs = JSON.parse(req.body.specs); } catch (e) { }
         }
         if (typeof req.body.images === 'string') {
             try { req.body.images = JSON.parse(req.body.images); } catch (e) { req.body.images = [req.body.images]; }
         }
 
         const allowed = ['category', 'brand', 'modelName', 'price', 'condition', 'description', 'images',
-                         'city', 'region', 'contactPhone', 'specs', 'yaddas', 'ram'];
+            'city', 'region', 'contactPhone', 'specs', 'yaddas', 'ram'];
         const adminOnlyAllowed = ['status'];
         validateAllowedFields(req.body, req.user.role === 'admin' ? allowed.concat(adminOnlyAllowed) : allowed, 'body');
 
@@ -517,7 +611,15 @@ const updateAd = async (req, res, next) => {
                     const maxLength = field === 'description' ? 5000 : 120;
                     const sanitized = sanitizePlainText(req.body[field], { maxLength, allowEmpty: field !== 'brand' && field !== 'modelName' });
                     if (sanitized === null) throw httpError(400, { message: `${field} düzgün deyil` });
-                    ad[field] = sanitized;
+                    if (field === 'contactPhone' && sanitized) {
+                        try {
+                            ad.contactPhone = normalizePhone(sanitized);
+                        } catch (pErr) {
+                            throw httpError(400, { message: pErr.message || 'Düzgün əlaqə nömrəsi daxil edin.' });
+                        }
+                    } else {
+                        ad[field] = sanitized;
+                    }
                 } else if (field === 'category') {
                     ad.category = readEnum(req.body.category, ALLOWED_CATEGORIES, { fieldName: 'category', required: true, maxLength: 80 });
                 } else if (field === 'images') {
@@ -612,15 +714,15 @@ const getMyAds = async (req, res, next) => {
         }
 
         const total = await Ad.countDocuments(filter);
-        const ads   = await Ad.find(filter)
+        const ads = await Ad.find(filter)
             .sort({ createdAt: -1 })
             .skip(paging.skip)
             .limit(paging.limit);
 
         const totalPages = Math.ceil(total / paging.limit);
-        res.json({ 
-            ads, 
-            page: paging.page, 
+        res.json({
+            ads,
+            page: paging.page,
             limit: paging.limit,
             totalAds: total,
             totalPages,
@@ -677,7 +779,7 @@ const boostAd = async (req, res, next) => {
         }
 
         if (!BOOST_PRICES[promotionType]) {
-            if (idempotencyKey) await BoostIdempotency.deleteOne({ user: req.user._id, ad: id, idempotencyKey }).catch(() => {});
+            if (idempotencyKey) await BoostIdempotency.deleteOne({ user: req.user._id, ad: id, idempotencyKey }).catch(() => { });
             return res.status(400).json({ message: 'Yanlış promosyon növü' });
         }
 
@@ -685,17 +787,17 @@ const boostAd = async (req, res, next) => {
             '_id author status isBoosted promotionType promotionStartedAt promotionExpiresAt boostedAt boostCount publishedAt expiresAt brand modelName'
         );
         if (!oldAd) {
-            if (idempotencyKey) await BoostIdempotency.deleteOne({ user: req.user._id, ad: id, idempotencyKey }).catch(() => {});
+            if (idempotencyKey) await BoostIdempotency.deleteOne({ user: req.user._id, ad: id, idempotencyKey }).catch(() => { });
             return res.status(404).json({ message: 'Elan tapılmadı' });
         }
 
         if (oldAd.author.toString() !== req.user._id.toString()) {
-            if (idempotencyKey) await BoostIdempotency.deleteOne({ user: req.user._id, ad: id, idempotencyKey }).catch(() => {});
+            if (idempotencyKey) await BoostIdempotency.deleteOne({ user: req.user._id, ad: id, idempotencyKey }).catch(() => { });
             return res.status(403).json({ message: 'İcazəniz yoxdur' });
         }
 
         if (oldAd.status !== 'active') {
-            if (idempotencyKey) await BoostIdempotency.deleteOne({ user: req.user._id, ad: id, idempotencyKey }).catch(() => {});
+            if (idempotencyKey) await BoostIdempotency.deleteOne({ user: req.user._id, ad: id, idempotencyKey }).catch(() => { });
             return res.status(400).json({ message: 'Yalnız aktiv elanlar reklam edilə bilər' });
         }
 
@@ -754,22 +856,22 @@ const boostAd = async (req, res, next) => {
 
             // Log transaction with session
             await Transaction.create([{
-                user:        user._id,
-                amount:      -cost,
-                type:        'ad_boost',
+                user: user._id,
+                amount: -cost,
+                type: 'ad_boost',
                 description: `${promotionType} promosyonu — ${updatedAd.brand || ad.brand} ${updatedAd.modelName || ad.modelName}`,
-                ad:          updatedAd._id,
+                ad: updatedAd._id,
                 balanceAfter: user.walletBalance
             }], { session });
 
             // Notification with session
             await Notification.create([{
-                user:        user._id,
-                type:        'promo',
-                title:       `${promotionType} aktivləşdirildi! ⚡`,
-                body:        `Elanınız ${days} gün ərzində ${promotionType} kimi görünəcək.`,
-                link:        `/cabinet.html#my-ads`,
-                relatedId:   updatedAd._id,
+                user: user._id,
+                type: 'promo',
+                title: `${promotionType} aktivləşdirildi! ⚡`,
+                body: `Elanınız ${days} gün ərzində ${promotionType} kimi görünəcək.`,
+                link: `/cabinet.html#my-ads`,
+                relatedId: updatedAd._id,
                 relatedType: 'Ad'
             }], { session });
 
@@ -797,7 +899,7 @@ const boostAd = async (req, res, next) => {
             await session.commitTransaction();
         } catch (error) {
             if (session) {
-                await session.abortTransaction().catch(() => {});
+                await session.abortTransaction().catch(() => { });
             }
 
             // If concurrent duplicate idempotency key arrived:
@@ -815,9 +917,9 @@ const boostAd = async (req, res, next) => {
             const isTxUnsupported = Boolean(
                 error &&
                 (error.message?.includes('replica set member') ||
-                 error.message?.includes('Transaction numbers are only allowed') ||
-                 error.code === 20 ||
-                 error.codeName === 'IllegalOperation')
+                    error.message?.includes('Transaction numbers are only allowed') ||
+                    error.code === 20 ||
+                    error.codeName === 'IllegalOperation')
             );
             if (isTxUnsupported) {
                 logger.warn('MongoDB transactions not supported on current topology; executing boost with compensating rollback');
@@ -911,8 +1013,8 @@ const boostAd = async (req, res, next) => {
                     try {
                         await Ad.updateOne(
                             { _id: id },
-                            { 
-                                $set: { 
+                            {
+                                $set: {
                                     isBoosted: Boolean(oldAd.isBoosted),
                                     promotionType: oldAd.promotionType || 'none',
                                     promotionStartedAt: oldAd.promotionStartedAt || null,
@@ -921,7 +1023,7 @@ const boostAd = async (req, res, next) => {
                                     boostCount: oldAd.boostCount || 0,
                                     publishedAt: oldAd.publishedAt,
                                     expiresAt: oldAd.expiresAt
-                                } 
+                                }
                             }
                         );
                     } catch (e) {
@@ -968,7 +1070,7 @@ const boostAd = async (req, res, next) => {
             }
         } finally {
             if (session) {
-                await session.endSession().catch(() => {});
+                await session.endSession().catch(() => { });
             }
         }
 
@@ -988,8 +1090,8 @@ const boostAd = async (req, res, next) => {
 // @access  Private
 const toggleFavorite = async (req, res, next) => {
     try {
-        const user   = await User.findById(req.user._id);
-        const adId   = req.params.id;
+        const user = await User.findById(req.user._id);
+        const adId = req.params.id;
         const adExists = await Ad.findOne({ _id: adId, ...activeListingFilter(new Date()) });
 
         if (!adExists) return res.status(404).json({ message: 'Elan tapılmadı' });
@@ -1032,7 +1134,7 @@ const getFavoriteAds = async (req, res, next) => {
         }
 
         const ads = await Ad.find({ _id: { $in: favoriteIds }, ...activeListingFilter(new Date()) })
-            .populate('author', 'name lastName avatar phone')
+            .populate('author', 'name lastName email avatar phone')
             .populate('store', 'storeName logoUrl isVerified rating');
 
         const adsById = new Map(ads.map((ad) => [ad._id.toString(), ad]));
@@ -1046,4 +1148,183 @@ const getFavoriteAds = async (req, res, next) => {
     }
 };
 
-module.exports = { getAds, getAdById, createAd, updateAd, deleteAd, getMyAds, boostAd, toggleFavorite, getFavoriteAds };
+// @desc    Request VIP / PRO promotion for an existing ad
+// @route   POST /api/ads/:id/request-promotion
+// @access  Private
+const requestAdPromotion = async (req, res, next) => {
+    try {
+        validateAllowedFields(req.body, ['promotionType', 'type', 'note', 'days'], 'body');
+        const reqType = String(req.body.promotionType || req.body.type || 'VIP').trim().toUpperCase();
+        if (!['VIP', 'PRO', 'PREMIUM'].includes(reqType)) {
+            return res.status(400).json({ message: 'Yanlış promosiya növü. Yalnız VIP və ya PRO seçilə bilər.' });
+        }
+        const cleanType = reqType === 'PREMIUM' ? 'PRO' : reqType;
+
+        const ad = await Ad.findOne({ _id: req.params.id, status: { $ne: DELETED_AD_STATUS } });
+        if (!ad) {
+            return res.status(404).json({ message: 'Elan tapılmadı' });
+        }
+
+        // Must be the author or an admin
+        if (String(ad.author) !== String(req.user._id) && req.user.role !== 'admin') {
+            return res.status(403).json({ message: 'Bu elan üçün sorğu göndərmək hüququnuz yoxdur' });
+        }
+
+        ad.promotionRequest = cleanType;
+        ad.promotionRequestStatus = 'pending';
+        ad.promotionRequestedAt = new Date();
+        ad.promotionRequestNote = String(req.body.note || '').trim().slice(0, 300);
+        await ad.save();
+
+        await Notification.create({
+            user: req.user._id,
+            type: 'ad_status',
+            title: `${cleanType} Sorğunuz Göndərildi 🚀`,
+            body: `"${ad.brand} ${ad.modelName}" elanınız üçün ${cleanType} statusu sorğusu moderatora göndərildi. Təsdiq edildikdə bildiriş alacaqsınız.`,
+            link: '/cabinet.html#my-ads'
+        });
+
+        res.json({
+            success: true,
+            message: `${cleanType} sorğunuz uğurla göndərildi. Admin tərəfindən baxıldıqdan sonra aktivləşdiriləcək.`,
+            ad: {
+                _id: ad._id,
+                promotionRequest: ad.promotionRequest,
+                promotionRequestStatus: ad.promotionRequestStatus
+            }
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+// @desc    Use referral bonus (bump or VIP) on an ad
+// @route   POST /api/ads/:id/use-bonus
+// @access  Private
+const useAdBonus = async (req, res, next) => {
+    try {
+        validateAllowedFields(req.body, ['bonusType'], 'body');
+        const bonusType = String(req.body.bonusType || '').trim().toLowerCase();
+        const id = req.params.id;
+
+        if (!['bump', 'vip'].includes(bonusType)) {
+            return res.status(400).json({ message: 'Yanlış bonus növü. "bump" və ya "vip" seçilməlidir.' });
+        }
+
+        const ad = await Ad.findOne({ _id: id, status: { $ne: DELETED_AD_STATUS } });
+        if (!ad) {
+            return res.status(404).json({ message: 'Elan tapılmadı' });
+        }
+
+        if (String(ad.author) !== String(req.user._id) && req.user.role !== 'admin') {
+            return res.status(403).json({ message: 'Bu elan üçün bonus tətbiq etmək hüququnuz yoxdur' });
+        }
+
+        if (ad.status !== 'active') {
+            return res.status(400).json({ message: 'Yalnız aktiv elanlar üçün bonus istifadə edilə bilər' });
+        }
+
+        const user = await User.findById(req.user._id);
+        if (!user) {
+            return res.status(404).json({ message: 'İstifadəçi tapılmadı' });
+        }
+
+        const now = new Date();
+
+        if (bonusType === 'bump') {
+            if (!user.referralBumps || user.referralBumps < 1) {
+                return res.status(400).json({ message: 'Balansınızda "İrəli çək" bonusu yoxdur' });
+            }
+
+            user.referralBumps -= 1;
+            await user.save();
+
+            // Bump ad to top
+            ad.createdAt = now;
+            ad.boostedAt = now;
+            ad.isBoosted = true;
+            ad.promotionType = 'BumpUp';
+            ad.promotionStartedAt = now;
+            ad.promotionExpiresAt = new Date(now.getTime() + 3 * 24 * 60 * 60 * 1000);
+            ad.boostCount = (ad.boostCount || 0) + 1;
+            await ad.save();
+
+            await Transaction.create({
+                user: user._id,
+                amount: 0,
+                type: 'ad_boost',
+                description: `İrəli çək bonusu istifadə edildi — ${ad.brand || ''} ${ad.modelName || ''}`
+            });
+
+            await Notification.create({
+                user: user._id,
+                type: 'promo',
+                title: 'Elanınız irəli çəkildi! 🚀',
+                body: `${ad.brand || ''} ${ad.modelName || ''} elanınız referral bonusu ilə ən ön sıraya çəkildi.`,
+                link: `/elan-detail.html?id=${ad._id}`
+            });
+
+            await invalidateCache('ads:VIP:cache:*').catch(() => { });
+
+            return res.json({
+                success: true,
+                message: 'Elanınız uğurla ən ön sıraya çəkildi! 🚀',
+                referralBumps: user.referralBumps,
+                referralVips: user.referralVips || 0,
+                ad
+            });
+        }
+
+        if (bonusType === 'vip') {
+            if (!user.referralVips || user.referralVips < 1) {
+                return res.status(400).json({ message: 'Balansınızda 1 həftəlik VIP bonusu yoxdur' });
+            }
+
+            user.referralVips -= 1;
+            await user.save();
+
+            const currentPromoBase = ad.promotionExpiresAt && ad.promotionExpiresAt > now
+                ? new Date(ad.promotionExpiresAt)
+                : now;
+            const expiresAt = new Date(currentPromoBase);
+            expiresAt.setDate(expiresAt.getDate() + 7); // 1 week
+
+            ad.isBoosted = true;
+            ad.promotionType = 'VIP';
+            ad.promotionStartedAt = ad.promotionStartedAt || now;
+            ad.promotionExpiresAt = expiresAt;
+            ad.boostedAt = now;
+            ad.boostCount = (ad.boostCount || 0) + 1;
+            await ad.save();
+
+            await Transaction.create({
+                user: user._id,
+                amount: 0,
+                type: 'ad_boost',
+                description: `1 həftəlik VIP bonusu istifadə edildi — ${ad.brand || ''} ${ad.modelName || ''}`
+            });
+
+            await Notification.create({
+                user: user._id,
+                type: 'promo',
+                title: '1 Həftəlik VIP Aktivləşdirildi! 👑',
+                body: `${ad.brand || ''} ${ad.modelName || ''} elanınız 7 gün ərzində VIP bölməsində vurğulanacaq.`,
+                link: `/elan-detail.html?id=${ad._id}`
+            });
+
+            await invalidateCache('ads:VIP:cache:*').catch(() => { });
+
+            return res.json({
+                success: true,
+                message: 'Elanınız 1 həftəlik VIP statusu qazandı! 👑',
+                referralBumps: user.referralBumps || 0,
+                referralVips: user.referralVips,
+                ad
+            });
+        }
+    } catch (error) {
+        next(error);
+    }
+};
+
+module.exports = { getAds, getAdById, createAd, updateAd, deleteAd, getMyAds, boostAd, toggleFavorite, getFavoriteAds, requestAdPromotion, useAdBonus };

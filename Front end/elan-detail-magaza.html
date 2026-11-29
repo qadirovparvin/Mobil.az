@@ -4,11 +4,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="JS/config.js"></script>
   <title>Samsung Galaxy S24 Ultra 512GB — LeadTech Mobile | Mobilim.az</title>
   <meta name="description" content="Samsung Galaxy S24 Ultra 512GB, Titan Qara, yeni vəziyyətdə, 2 200 AZN, Bakı — LeadTech Mobile mağazası">
   <link rel="stylesheet" href="CSS/general.css">
   <link rel="stylesheet" href="CSS/style.css">
-  <link rel="stylesheet" href="CSS/elan-detail.css">
+  <link rel="stylesheet" href="CSS/elan-detail.css?v=20261117_v8">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap">
@@ -556,20 +557,16 @@
             <li class="About" data-translate="About">
               <a href="about.html"><i class="fas fa-info-circle"></i> Haqqımızda</a>
             </li>
-            <li class="Stores nav-stores-item" data-translate="Stores">
-              <a href="stores.html" class="nav-stores-link" aria-label="Mağazalar (tezliklə)">
-                <i class="fas fa-store-alt nav-stores-icon"></i>
-                <span class="nav-stores-title">Mağazalar</span>
-                <span class="nav-soon-badge">
-                  <span class="nav-soon-dot"></span>
-                  <span class="nav-soon-text">tezliklə</span>
+            <li class="Stores nav-stores-item">
+              <a href="stores.html" class="nav-stores-link" aria-label="Mağazalar">
+                <i class="fas fa-store nav-stores-icon"></i>
+                <span class="nav-stores-title" data-translate="header-stores-title">Mağazalar</span>
+                <span class="nav-stores-badge">
+                  <span class="badge-pulse-dot"></span>
+                  <span class="badge-text" data-translate="header-stores-badge-text">Tezliklə</span>
                 </span>
+                <span class="nav-stores-tooltip" data-translate="header-stores-tooltip">🚀 Çox yaxında istifadəyə veriləcək!</span>
               </a>
-              <div class="nav-stores-tooltip">
-                <div class="tooltip-header"><i class="fas fa-clock"></i> Tezliklə Xidmətinizdə</div>
-                <div class="tooltip-desc">Rəsmi mağaza profilləri və korporativ vitrinlər tezliklə istifadəyə veriləcək.</div>
-                <div class="tooltip-cta">Ətraflı məlumat üçün klikləyin <i class="fas fa-arrow-right"></i></div>
-              </div>
             </li>
             <li class="Favorite" data-translate="Favorite">
               <a href="favorite.html"><i class="fas fa-heart"></i> Seçimlər</a>
@@ -629,6 +626,8 @@
           <button class="gallery-fav-btn" id="galleryFavBtn" aria-label="Seçilmişlərə əlavə et">
             <i class="far fa-heart"></i>
           </button>
+
+          <span class="gallery-watermark">Mobilim.az</span>
 
           <button class="gallery-arrow prev" id="prevBtn" aria-label="Əvvəlki şəkil">
             <i class="fas fa-chevron-left"></i>
@@ -1192,7 +1191,6 @@ Mağazamız: Bakı, 28 May metrosu yaxınlığı, B blokunun 2-ci mərtəbəsi.<
     }
   </script>
 
-  <script src="JS/config.js"></script>
   <script src="JS/axios.min.js"></script>
   <script src="JS/api.js"></script>
   <script src="JS/auth.js"></script>

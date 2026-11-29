@@ -1,6 +1,12 @@
-const API_BASE = window.API_URL || window.API_BASE || 'http://localhost:5000/api';
+const resolveCabinetApi = () => window.API_URL || window.API_BASE || (typeof window !== 'undefined' && !['localhost', '127.0.0.1'].includes(window.location.hostname) && window.location.origin ? `${window.location.origin}/api` : 'http://localhost:5000/api');
+let API_BASE = resolveCabinetApi();
+let userReferralBumps = 0;
+let userReferralVips = 0;
 
 document.addEventListener('DOMContentLoaded', () => {
+    if (typeof setupPhoneInputMask === 'function') {
+        setupPhoneInputMask('profilePhone');
+    }
     const CABINET_TRANSLATIONS = {
         AZ: {
             userFallback: 'istifadəçi',
@@ -143,8 +149,26 @@ document.addEventListener('DOMContentLoaded', () => {
     const toast = window.toast;
 
     function getToken() {
-        const token = window.getAuthToken ? window.getAuthToken() : (sessionStorage.getItem('token') || '');
-        return token || localStorage.getItem('token') || '';
+        if (typeof window.getAuthToken === 'function' && window.getAuthToken !== getToken) {
+            const t = window.getAuthToken();
+            if (t) return t;
+        }
+        if (typeof window.getToken === 'function' && window.getToken !== getToken) {
+            const t = window.getToken();
+            if (t) return t;
+        }
+        const candidates = [
+            sessionStorage.getItem('token'),
+            localStorage.getItem('token'),
+            sessionStorage.getItem('adminToken'),
+            localStorage.getItem('adminToken'),
+            sessionStorage.getItem('accessToken'),
+            localStorage.getItem('accessToken')
+        ];
+        for (const c of candidates) {
+            if (c && c !== 'null' && c !== 'undefined') return c.trim().replace(/^["']+|["']+$/g, '');
+        }
+        return '';
     }
 
     function getCurrentLang() {
@@ -170,6 +194,12 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     window.cabinetT = t;
+
+    // Immediate early render from storage to avoid any layout flash
+    try {
+        const earlyUser = getStoredUser();
+        if (earlyUser) renderCurrentUser(earlyUser);
+    } catch (e) { }
 
     const BILLING_COPY = {
         AZ: {
@@ -236,18 +266,42 @@ document.addEventListener('DOMContentLoaded', () => {
             historyPackage: 'paketi',
             historyActivated: 'aktiv edildi',
             historyMethod: 'Üsul',
-            standardDescription: 'Fərdi istifadəçilər üçün sadə başlanğıc paketi.',
-            vipDescription: 'Daha çox elan və daha güclü görünürlük istəyənlər üçün.',
-            proDescription: 'Mağazalar və peşəkar satıcılar üçün tam paket həlli.',
-            standardFeature1: '3 aktiv elan',
-            standardFeature2: 'Standart sıralama',
-            standardFeature3: 'E-poçt bildirişləri',
+            package30DaysNotice: 'Bütün paketlər alış tarixindən başlayaraq 30 gün qüvvədədir',
+            standardDescription: 'Fərdi istifadəçilər üçün ödənişsiz sadə başlanğıc paketi.',
+            vipDescription: 'Daha çox elan və güclü görünürlük istəyən fəal satıcılar üçün.',
+            proDescription: 'Maksimum satış və prioritet görünürlük əldə etmək istəyənlər üçün tam paket həlli.',
+            standardFeature1: '2 aktiv elan',
+            standardFeature2: 'Elana baxış və elan kartına klik sayı',
             vipFeature1: '10 aktiv elan',
-            vipFeature2: 'VIP nişanı və vurğulanan kart',
-            vipFeature3: 'Daha sürətli moderasiya',
+            vipFeature2: 'Baxışlar, kart klikləri, əlaqə klikləri və seçilmişlərə əlavə edilmə statistikası',
+            vipFeature3: '5 fərqli elanın hər birini VIP bölməsində 3 gün göstərmək',
+            vipFeature4: '5 ədəd 3 günlük irəli çəkmə kampaniyası (gündə 1 dəfə, cəmi 3 irəli çəkmə)',
+            vipFeature5: 'VIP nişanı, incə rəngli çərçivə və 7 günlük statistika qrafiki',
             proFeature1: '25 aktiv elan',
-            proFeature2: 'Ana səhifədə üstün görünürlük',
-            proFeature3: 'Prioritet dəstək və analitika',
+            proFeature2: 'VIP-dəki bütün statistika, 30 günlük qrafik, elanların nəticələrini müqayisə və aylıq xülasə',
+            proFeature3: '5 fərqli elanın hər birini VIP bölməsində 7 gün göstərmək',
+            proFeature4: '9 ədəd 3 günlük irəli çəkmə kampaniyası (hər kampaniyada gündə 1 dəfə)',
+            proFeature5: 'İrəli çəkmə üçün tarix və saat planlaşdırması',
+            proFeature6: 'Bütün aktiv elanlarda PRO nişanı, incə gradient çərçivə və yumşaq kölgə (yanıb-sönməyən)',
+            packageRulesTitle: 'Paket qaydaları və şərtlər',
+            ruleLimitTitle: 'Elan limiti:',
+            ruleLimitDesc: 'Eyni anda aktiv olan elanların sayını ifadə edir (Standart: 2, VIP: 10, PRO: 25).',
+            ruleRotationTitle: 'Növbəli VIP nümayiş:',
+            ruleRotationDesc: 'VIP bölməsində elanlar növbəli göstərilir; daimi ilk yer vədi verilmir.',
+            rulePeriodTitle: 'Dövrün başa çatması:',
+            rulePeriodDesc: 'Dövr bitəndə istifadə olunmamış reklam hüquqları sıfırlanır və aktiv paket reklamları dayanır.',
+            ruleWarningTitle: 'Tam müddət xəbərdarlığı:',
+            ruleWarningDesc: 'Tam reklam müddəti qalmadıqda kampaniyaya başlamazdan əvvəl xəbərdarlıq göstərilir.',
+            ruleDowngradeTitle: 'Standarta keçid:',
+            ruleDowngradeDesc: 'Paket yenilənməzsə hesab Standarta keçir; istifadəçi 2 aktiv elan seçir, qalanları silinmədən dayandırılır.',
+            ruleDataTitle: 'Məlumatların qorunması:',
+            ruleDataDesc: 'Elanlar və keçmiş statistika silinmir; yeni dövrün göstəriciləri ayrıca hesablanır.',
+            ruleClicksTitle: 'Əlaqə statistikası:',
+            ruleClicksDesc: 'Əlaqə düyməsinə klik zəng və ya mesajın baş tutması kimi göstərilmir (yalnız klik sayı əks olunur).',
+            ruleTransparencyTitle: 'Dəqiq xidmət:',
+            ruleTransparencyDesc: 'Hazır olmayan heç bir funksiya aktiv və işlək kimi təqdim edilmir.',
+            balanceShortfall: 'Balansınızda {{amount}} AZN çatışmır',
+            topUpMissingBtn: 'Balansı artır (+{{amount}} AZN)',
             selectNow: 'Seç',
             selectedNow: 'Seçildi',
             includedPlan: 'Daxildir',
@@ -317,18 +371,42 @@ document.addEventListener('DOMContentLoaded', () => {
             historyPackage: 'package',
             historyActivated: 'activated',
             historyMethod: 'Method',
-            standardDescription: 'A simple starting point for individual sellers.',
-            vipDescription: 'For users who want more listings and stronger visibility.',
-            proDescription: 'Maximum package for stores and active sellers.',
-            standardFeature1: '3 active ads',
-            standardFeature2: 'Regular ranking',
-            standardFeature3: 'Email notifications',
-            vipFeature1: '10 active ads',
-            vipFeature2: 'VIP badge and highlighted card',
-            vipFeature3: 'Faster moderation',
-            proFeature1: '25 active ads',
-            proFeature2: 'Homepage priority visibility',
-            proFeature3: 'Priority support and analytics',
+            package30DaysNotice: 'All packages are valid for 30 days from the purchase date',
+            standardDescription: 'Free starting package for individual sellers.',
+            vipDescription: 'For active sellers wanting more listings and stronger visibility.',
+            proDescription: 'Maximum performance package for top sellers and power users.',
+            standardFeature1: '2 active listings',
+            standardFeature2: 'Listing views and card click count',
+            vipFeature1: '10 active listings',
+            vipFeature2: 'Views, card clicks, contact clicks, and favorites statistics',
+            vipFeature3: 'Feature 5 different listings in the VIP section for 3 days each',
+            vipFeature4: '5 bump-up campaigns of 3 days (once daily, 3 bump-ups total)',
+            vipFeature5: 'VIP badge, subtle colored border, and 7-day analytics chart',
+            proFeature1: '25 active listings',
+            proFeature2: 'All VIP analytics, 30-day chart, listing performance comparison, and monthly summary',
+            proFeature3: 'Feature 5 different listings in the VIP section for 7 days each',
+            proFeature4: '9 bump-up campaigns of 3 days (once daily)',
+            proFeature5: 'Scheduled date and time planning for bump-ups',
+            proFeature6: 'PRO badge on all active listings, subtle gradient border, and soft shadow (non-blinking)',
+            packageRulesTitle: 'Package Rules & Terms',
+            ruleLimitTitle: 'Listing limit:',
+            ruleLimitDesc: 'Represents simultaneously active listings (Standard: 2, VIP: 10, PRO: 25).',
+            ruleRotationTitle: 'Rotational VIP display:',
+            ruleRotationDesc: 'Listings in the VIP section rotate fairly; no permanent top spot is promised.',
+            rulePeriodTitle: 'Period expiration:',
+            rulePeriodDesc: 'When the 30-day period ends, unused promo rights reset and active package promos pause.',
+            ruleWarningTitle: 'Duration warning:',
+            ruleWarningDesc: 'A warning is displayed before starting if insufficient campaign time remains in the period.',
+            ruleDowngradeTitle: 'Downgrade to Standard:',
+            ruleDowngradeDesc: 'If not renewed, the account switches to Standard; user keeps 2 active listings while others are paused without deletion.',
+            ruleDataTitle: 'Data preservation:',
+            ruleDataDesc: 'Listings and past analytics are never deleted; new period metrics calculate separately.',
+            ruleClicksTitle: 'Contact analytics:',
+            ruleClicksDesc: 'Contact button clicks reflect button presses only, not confirmed calls or messages.',
+            ruleTransparencyTitle: 'Transparency:',
+            ruleTransparencyDesc: 'Unfinished or unready features are never represented as active or operational.',
+            balanceShortfall: 'Insufficient balance: {{amount}} AZN needed',
+            topUpMissingBtn: 'Top up balance (+{{amount}} AZN)',
             selectNow: 'Choose',
             selectedNow: 'Selected',
             includedPlan: 'Included',
@@ -398,18 +476,42 @@ document.addEventListener('DOMContentLoaded', () => {
             historyPackage: 'пакет',
             historyActivated: 'активирован',
             historyMethod: 'Способ',
-            standardDescription: 'Простой стартовый пакет для частных продавцов.',
-            vipDescription: 'Для тех, кому нужно больше объявлений и лучшая видимость.',
-            proDescription: 'Полный пакет для магазинов и профессиональных продавцов.',
-            standardFeature1: '3 активных объявления',
-            standardFeature2: 'Стандартная выдача',
-            standardFeature3: 'Email-уведомления',
+            package30DaysNotice: 'Все пакеты действуют 30 дней с даты покупки',
+            standardDescription: 'Бесплатный стартовый пакет для частных продавцов.',
+            vipDescription: 'Для активных продавцов, которым нужно больше объявлений и лучшая видимость.',
+            proDescription: 'Максимальный пакет для активных продавцов с приоритетным размещением.',
+            standardFeature1: '2 активных объявления',
+            standardFeature2: 'Количество просмотров объявления и кликов по карточке',
             vipFeature1: '10 активных объявлений',
-            vipFeature2: 'VIP-значок и выделенная карточка',
-            vipFeature3: 'Более быстрая модерация',
+            vipFeature2: 'Просмотры, клики по карточке, клики по контактам и добавления в избранное',
+            vipFeature3: 'Показ 5 различных объявлений в VIP-разделе по 3 дня каждое',
+            vipFeature4: '5 кампаний поднятия на 3 дня (по 1 разу в день, всего 3 поднятия)',
+            vipFeature5: 'VIP-значок, тонкая цветная рамка и 7-дневный график статистики',
             proFeature1: '25 активных объявлений',
-            proFeature2: 'Приоритетная видимость на главной',
-            proFeature3: 'Приоритетная поддержка и аналитика',
+            proFeature2: 'Вся статистика VIP, 30-дневный график, сравнение объявлений и ежемесячный отчет',
+            proFeature3: 'Показ 5 различных объявлений в VIP-разделе по 7 дней каждое',
+            proFeature4: '9 кампаний поднятия на 3 дня (по 1 разу в день)',
+            proFeature5: 'Планирование даты и времени поднятия',
+            proFeature6: 'PRO-значок на всех активных объявлениях, изящная градиентная рамка и мягкая тень (без мерцания)',
+            packageRulesTitle: 'Правила и условия пакетов',
+            ruleLimitTitle: 'Лимит объявлений:',
+            ruleLimitDesc: 'Количество одновременно активных объявлений (Стандарт: 2, VIP: 10, PRO: 25).',
+            ruleRotationTitle: 'Ротация в VIP:',
+            ruleRotationDesc: 'Объявления в VIP-разделе показываются по очереди; постоянное первое место не гарантируется.',
+            rulePeriodTitle: 'Окончание периода:',
+            rulePeriodDesc: 'По истечении 30 дней неиспользованные рекламные права обнуляются, а активные промо-кампании останавливаются.',
+            ruleWarningTitle: 'Предупреждение о сроке:',
+            ruleWarningDesc: 'Если до конца периода не хватает времени на полную кампанию, перед запуском отображается предупреждение.',
+            ruleDowngradeTitle: 'Переход на Стандарт:',
+            ruleDowngradeDesc: 'При непродлении аккаунт переходит на Стандарт; пользователь выбирает 2 активных объявления, остальные приостанавливаются без удаления.',
+            ruleDataTitle: 'Сохранение данных:',
+            ruleDataDesc: 'Объявления и прошлая статистика не удаляются; показатели нового периода рассчитываются отдельно.',
+            ruleClicksTitle: 'Статистика контактов:',
+            ruleClicksDesc: 'Клик по кнопке связи отражает только нажатие, а не факт состоявшегося звонка или сообщения.',
+            ruleTransparencyTitle: 'Честность сервиса:',
+            ruleTransparencyDesc: 'Неготовые функции никогда не выдаются за активные или работающие.',
+            balanceShortfall: 'Недостаточно средств: не хватает {{amount}} AZN',
+            topUpMissingBtn: 'Пополнить баланс (+{{amount}} AZN)',
             selectNow: 'Выбрать',
             selectedNow: 'Выбрано',
             includedPlan: 'Включено',
@@ -420,29 +522,32 @@ document.addEventListener('DOMContentLoaded', () => {
     const BILLING_PACKAGES = [
         {
             id: 'standard',
-            names: { AZ: 'Standart', ENG: 'Standard', RUS: 'Standart' },
+            names: { AZ: 'Standart', ENG: 'Standard', RUS: 'Стандарт' },
             icon: 'fa-layer-group',
             descriptionKey: 'standardDescription',
-            featureKeys: ['standardFeature1', 'standardFeature2', 'standardFeature3'],
-            prices: { 30: 0, 90: 0 }
+            featureKeys: ['standardFeature1', 'standardFeature2'],
+            prices: { 30: 0 },
+            activeLimit: 2
         },
         {
             id: 'vip',
             names: { AZ: 'VIP', ENG: 'VIP', RUS: 'VIP' },
             icon: 'fa-crown',
             descriptionKey: 'vipDescription',
-            featureKeys: ['vipFeature1', 'vipFeature2', 'vipFeature3'],
-            prices: { 30: 12, 90: 30 },
-            featuredLabelKey: 'featuredPopular'
+            featureKeys: ['vipFeature1', 'vipFeature2', 'vipFeature3', 'vipFeature4', 'vipFeature5'],
+            prices: { 30: 9.90 },
+            featuredLabelKey: 'featuredPopular',
+            activeLimit: 10
         },
         {
             id: 'pro',
             names: { AZ: 'PRO', ENG: 'PRO', RUS: 'PRO' },
             icon: 'fa-bolt',
             descriptionKey: 'proDescription',
-            featureKeys: ['proFeature1', 'proFeature2', 'proFeature3'],
-            prices: { 30: 24, 90: 60 },
-            featuredLabelKey: 'featuredMax'
+            featureKeys: ['proFeature1', 'proFeature2', 'proFeature3', 'proFeature4', 'proFeature5', 'proFeature6'],
+            prices: { 30: 19.90 },
+            featuredLabelKey: 'featuredMax',
+            activeLimit: 25
         }
     ];
 
@@ -585,7 +690,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const currentPackageId = resolveCurrentPackageId(user);
         packageGrid.innerHTML = BILLING_PACKAGES.map((pkg) => {
-            const price = getBillingPrice(pkg.id, billingState.duration);
+            const price = getBillingPrice(pkg.id, 30);
             const isSelected = billingState.packageId === pkg.id;
             const isPopular = pkg.id === 'vip';
             const isCurrent = currentPackageId === pkg.id;
@@ -603,7 +708,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 ? `✓ ${escapeHtml(billingText('selectedNow', 'Seçildi'))}`
                 : escapeHtml(billingText('selectNow', 'Seç'));
 
-            const durationText = escapeHtml(billingText(`duration${billingState.duration}`, `${billingState.duration} gün`));
+            const durationText = escapeHtml(billingText('duration30', '30 gün'));
+            const formattedPrice = price === 0 ? '0' : (price % 1 === 0 ? price.toFixed(0) : price.toFixed(2).replace('.', ','));
+            const priceHtml = price === 0
+                ? `<b>0</b> <i>AZN / ${escapeHtml(billingText('freePlan', 'Pulsuz'))}</i>`
+                : `<b>${formattedPrice}</b> <i>AZN / ${durationText}</i>`;
 
             const features = pkg.featureKeys.map((key) => `
                 <li><span class="check">✓</span><span class="feature-text">${escapeHtml(billingText(key, key))}</span></li>
@@ -613,7 +722,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <article class="pkg-card ${isSelected ? 'selected' : ''}" data-package="${pkg.id}" data-package-id="${pkg.id}" role="button" tabindex="0">
                     ${badgeHtml}
                     <div class="pkg-name">${escapeHtml(getBillingPackageName(pkg.id))}</div>
-                    <div class="price"><b>${escapeHtml(String(price))}</b> <i>AZN / ${price === 0 ? 'həmişə' : durationText}</i></div>
+                    <div class="price">${priceHtml}</div>
                     <ul>${features}</ul>
                     <button type="button" class="select-btn">${buttonLabel}</button>
                 </article>
@@ -669,12 +778,14 @@ document.addEventListener('DOMContentLoaded', () => {
         const summaryMethod = document.getElementById('summaryMethod') || document.getElementById('billingSummaryMethod');
         const summaryTotal = document.getElementById('summaryTotal') || document.getElementById('billingSummaryTotal');
         const confirmBtn = document.getElementById('billingConfirmBtn');
+        const warnBox = document.getElementById('billingBalanceWarnBox');
+        const warnText = document.getElementById('billingBalanceWarnText');
         const walletBtn = document.getElementById('billingGoWalletBtn');
         const walletBalance = Number(user?.walletBalance || 0);
 
         if (summaryPackage) summaryPackage.textContent = getBillingPackageName(selectedPackage.id);
         if (summaryDuration) summaryDuration.textContent = canPurchase
-            ? billingText(`duration${billingState.duration}`, `${billingState.duration} gün`)
+            ? billingText('duration30', '30 gün')
             : billingText('includedPlan', 'Daxildir');
         if (summaryMethod) summaryMethod.textContent = canPurchase
             ? billingText(selectedMethod.nameKey, selectedMethod.id)
@@ -689,11 +800,28 @@ document.addEventListener('DOMContentLoaded', () => {
                 : billingText('noPaymentRequired', 'Ödəniş tələb olunmur');
         }
 
+        const isShortfall = canPurchase && billingState.method === 'wallet' && walletBalance < total;
+        const diff = (total - walletBalance).toFixed(2);
+
+        if (warnBox) {
+            if (isShortfall) {
+                warnBox.style.display = 'block';
+                if (warnText) {
+                    warnText.textContent = billingText('balanceShortfall', 'Balansınızda {{amount}} AZN çatışmır').replace('{{amount}}', diff);
+                }
+            } else {
+                warnBox.style.display = 'none';
+            }
+        }
+
         if (walletBtn) {
-            walletBtn.hidden = !canPurchase || billingState.method !== 'wallet' || walletBalance >= total;
-            if (!walletBtn.hidden) {
-                const diff = (total - walletBalance).toFixed(2);
-                walletBtn.textContent = `Balans çatışmır (${diff} AZN) — Artır`;
+            if (isShortfall) {
+                walletBtn.style.display = 'block';
+                walletBtn.hidden = false;
+                walletBtn.textContent = billingText('topUpMissingBtn', 'Balansı artır (+{{amount}} AZN)').replace('{{amount}}', diff);
+            } else {
+                walletBtn.style.display = 'none';
+                walletBtn.hidden = true;
             }
         }
     }
@@ -1004,17 +1132,23 @@ document.addEventListener('DOMContentLoaded', () => {
             interactiveCard.click();
         });
 
-        const topUpHandler = () => {
+        const topUpHandler = (suggestedAmount) => {
             if (typeof window.openTopUpModal === 'function') {
-                window.openTopUpModal();
+                window.openTopUpModal(suggestedAmount);
             } else {
                 openBillingPanel();
             }
         };
 
-        document.getElementById('billingTopUpBtn')?.addEventListener('click', topUpHandler);
-        document.getElementById('billingTopUpQuickBtn')?.addEventListener('click', topUpHandler);
-        document.getElementById('billingGoWalletBtn')?.addEventListener('click', topUpHandler);
+        document.getElementById('billingTopUpBtn')?.addEventListener('click', () => topUpHandler());
+        document.getElementById('billingTopUpQuickBtn')?.addEventListener('click', () => topUpHandler());
+        document.getElementById('billingGoWalletBtn')?.addEventListener('click', () => {
+            const user = getStoredUser() || {};
+            const price = getBillingPrice();
+            const walletBalance = Number(user.walletBalance || 0);
+            const diff = Math.max(0, price - walletBalance).toFixed(2);
+            topUpHandler(diff);
+        });
 
         document.getElementById('billingConfirmBtn')?.addEventListener('click', async () => {
             const user = getStoredUser() || {};
@@ -1025,9 +1159,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            // Map billing package id + duration to productId expected by backend
-            // BILLING_PACKAGES uses ids: 'vip', 'pro'  → productIds: 'vip-30', 'vip-90', 'pro-30', 'pro-90'
-            const productId = `${billingState.packageId}-${billingState.duration}`;
+            // Fixed 30-day package productId: 'vip-30', 'pro-30'
+            const productId = `${billingState.packageId}-30`;
 
             const token = getToken();
             if (!token) {
@@ -1038,7 +1171,10 @@ document.addEventListener('DOMContentLoaded', () => {
             if (methodId === 'wallet') {
                 const walletBalance = Number(user.walletBalance || 0);
                 if (walletBalance < price) {
-                    toast.show(billingText('insufficientBalance', 'Not enough balance. Top up first.'), 'warning');
+                    const diff = (price - walletBalance).toFixed(2);
+                    const msg = billingText('balanceShortfall', 'Balansınızda {{amount}} AZN çatışmır').replace('{{amount}}', diff);
+                    toast.show(msg, 'warning');
+                    topUpHandler(diff);
                     return;
                 }
 
@@ -1184,10 +1320,19 @@ document.addEventListener('DOMContentLoaded', () => {
     window.openBillingPanel = openBillingPanel;
 
     function getStoredUser() {
+        if (typeof window.getUser === 'function') {
+            const u = window.getUser();
+            if (u && (u.email || u.name || u.phone || u._id || u.id)) return u;
+        }
         const raw =
             localStorage.getItem('user') ||
+            sessionStorage.getItem('user') ||
             localStorage.getItem('mobilaz_current_user') ||
-            localStorage.getItem('adminUser');
+            sessionStorage.getItem('mobilaz_current_user') ||
+            localStorage.getItem('adminUser') ||
+            sessionStorage.getItem('adminUser') ||
+            localStorage.getItem('mobilaz_user') ||
+            sessionStorage.getItem('mobilaz_user');
 
         if (!raw) return null;
 
@@ -1204,16 +1349,20 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function persistUser(user) {
         if (!user) return;
+        const userStr = JSON.stringify(user);
+        try { localStorage.setItem('user', userStr); } catch (e) { }
+        try { localStorage.setItem('mobilaz_current_user', userStr); } catch (e) { }
+        try { sessionStorage.setItem('user', userStr); } catch (e) { }
+        try { sessionStorage.setItem('mobilaz_current_user', userStr); } catch (e) { }
 
-        localStorage.setItem('user', JSON.stringify(user));
-        localStorage.setItem('mobilaz_current_user', JSON.stringify(user));
-
-        if (user.role === 'admin') {
-            const token = sessionStorage.getItem('adminToken') || sessionStorage.getItem('token');
+        if (user.role === 'admin' || user.isAdmin) {
+            const token = sessionStorage.getItem('adminToken') || sessionStorage.getItem('token') || localStorage.getItem('token');
             if (token) {
-                sessionStorage.setItem('adminToken', token);
+                try { sessionStorage.setItem('adminToken', token); } catch (e) { }
+                try { localStorage.setItem('adminToken', token); } catch (e) { }
             }
-            localStorage.setItem('adminUser', JSON.stringify(user));
+            try { localStorage.setItem('adminUser', userStr); } catch (e) { }
+            try { sessionStorage.setItem('adminUser', userStr); } catch (e) { }
         }
     }
 
@@ -1266,13 +1415,35 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function renderCurrentUser(user) {
-        if (!user) return;
+        const storedUser = (typeof getStoredUser === 'function' ? getStoredUser() : null) ||
+                           (typeof window.getUser === 'function' ? window.getUser() : null) || {};
+        const mergedUser = { ...storedUser, ...(user || {}) };
 
-        const displayName = getDisplayName(user);
-        const firstName = user.name || t('userFallback', 'istifadəçi');
+        // Inherit phone or admin role from admin storage if available
+        try {
+            const rawAdmin = sessionStorage.getItem('adminUser') || localStorage.getItem('adminUser');
+            if (rawAdmin) {
+                const adminData = JSON.parse(rawAdmin);
+                if (adminData) {
+                    if (!mergedUser.phone && adminData.phone) mergedUser.phone = adminData.phone;
+                    if (adminData.role === 'admin') mergedUser.role = 'admin';
+                }
+            }
+        } catch (e) { }
+
+        // Also if storedUser had phone but user payload didn't, keep stored phone
+        if (!mergedUser.phone && storedUser.phone) {
+            mergedUser.phone = storedUser.phone;
+        }
+
+        if (!mergedUser || (!mergedUser.name && !mergedUser.email && !mergedUser.phone && !mergedUser._id && !mergedUser.id)) return;
+
+        const displayName = getDisplayName(mergedUser);
+        const firstName = mergedUser.name || t('userFallback', 'istifadəçi');
 
         const sidebarUserName = document.getElementById('sidebarUserName');
         const sidebarUserEmail = document.getElementById('sidebarUserEmail');
+        const sidebarUserPhone = document.getElementById('sidebarUserPhone');
         const sidebarUserRole = document.getElementById('sidebarUserRole');
         const welcomeText = document.querySelector('#tab-profile .cabinet-header p');
         const walletAmountValue = document.getElementById('walletAmountValue');
@@ -1281,28 +1452,85 @@ document.addEventListener('DOMContentLoaded', () => {
         const facebookProfileName = document.querySelector('.social-connect-card.connected .social-info span');
 
         if (sidebarUserName) sidebarUserName.textContent = displayName;
-        if (sidebarUserEmail) sidebarUserEmail.textContent = user.email || user.phone || '—';
-        if (sidebarUserRole) sidebarUserRole.textContent = getRoleLabel(user);
+        if (sidebarUserEmail) {
+            const emailVal = (mergedUser.email || '').trim();
+            let emailSpan = sidebarUserEmail.querySelector('.val');
+            if (!emailSpan) {
+                sidebarUserEmail.innerHTML = `<i class="fas fa-envelope" style="opacity:0.6;font-size:11px;"></i> <span class="val">${escapeHtml(emailVal || '—')}</span>`;
+            } else {
+                emailSpan.textContent = emailVal || '—';
+            }
+            sidebarUserEmail.style.display = emailVal ? 'flex' : 'none';
+        }
+        if (sidebarUserPhone) {
+            const rawPhone = (mergedUser.phone || mergedUser.phoneNumber || '').toString().trim();
+            const phoneVal = (rawPhone && rawPhone !== '—' && rawPhone !== '-') ? rawPhone : '';
+            let phoneSpan = sidebarUserPhone.querySelector('.val');
+            if (!phoneSpan) {
+                sidebarUserPhone.innerHTML = `<i class="fas fa-phone" style="opacity:0.6;font-size:11px;"></i> <span class="val">${escapeHtml(phoneVal)}</span>`;
+            } else {
+                phoneSpan.textContent = phoneVal;
+            }
+            sidebarUserPhone.style.display = phoneVal ? 'flex' : 'none';
+        }
+        if (sidebarUserRole) {
+            const isAdmin = Boolean(
+                mergedUser.role === 'admin' ||
+                mergedUser.isAdmin ||
+                sessionStorage.getItem('adminToken') ||
+                localStorage.getItem('adminToken') ||
+                sessionStorage.getItem('adminUser')
+            );
+            if (isAdmin) {
+                sidebarUserRole.setAttribute('data-translate', 'cab-admin-acc');
+                sidebarUserRole.textContent = t('roleAdmin', 'Admin Hesab');
+                sidebarUserRole.className = 'user-role-badge badge-admin';
+            } else if (mergedUser.activePackage === 'VIP' || mergedUser.role === 'vip') {
+                sidebarUserRole.setAttribute('data-translate', 'cab-vip-acc');
+                sidebarUserRole.textContent = t('roleVip', 'VIP Hesab');
+                sidebarUserRole.className = 'user-role-badge badge-vip';
+            } else if (mergedUser.activePackage === 'PRO' || mergedUser.role === 'pro') {
+                sidebarUserRole.setAttribute('data-translate', 'cab-pro-acc');
+                sidebarUserRole.textContent = t('rolePro', 'PRO Hesab');
+                sidebarUserRole.className = 'user-role-badge badge-pro';
+            } else {
+                sidebarUserRole.setAttribute('data-translate', 'cab-standard-acc');
+                sidebarUserRole.textContent = t('roleStandard', 'Standart Hesab');
+                sidebarUserRole.className = 'user-role-badge';
+            }
+        }
         if (welcomeText) {
             welcomeText.textContent = t('dashboardWelcome', 'Xoş gəldiniz, {{name}}. Bugünkü statistikanızla tanış olun.').replace('{{name}}', firstName);
         }
         if (walletAmountValue) {
-            walletAmountValue.textContent = Number(user.walletBalance || 0).toLocaleString(getLocale(), {
+            walletAmountValue.textContent = Number(mergedUser.walletBalance || 0).toLocaleString(getLocale(), {
                 minimumFractionDigits: 2,
                 maximumFractionDigits: 2
             });
+        }
+        userReferralBumps = Number(mergedUser.referralBumps || 0);
+        userReferralVips  = Number(mergedUser.referralVips || 0);
+
+        const referralBumpsValue = document.getElementById('referralBumpsValue');
+        if (referralBumpsValue) {
+            referralBumpsValue.textContent = userReferralBumps;
+        }
+        const referralVipsValue = document.getElementById('referralVipsValue');
+        if (referralVipsValue) {
+            referralVipsValue.textContent = userReferralVips;
         }
         if (referralBalanceValue) {
-            referralBalanceValue.textContent = Number(user.referralCredits || 0).toLocaleString(getLocale(), {
+            referralBalanceValue.textContent = Number(mergedUser.referralCredits || 0).toLocaleString(getLocale(), {
                 minimumFractionDigits: 2,
                 maximumFractionDigits: 2
             });
         }
-        userReferralBalance = Number(user.referralCredits || 0);
+        userReferralBalance = Number(mergedUser.referralCredits || 0);
         if (referralLink) {
-            referralLink.value = user.referralCode
-                ? `https://mobilim.az/ref/${user.referralCode}`
-                : 'https://mobilim.az/ref/...';
+            const origin = (window.location && window.location.origin) ? window.location.origin : 'https://mobilim.az';
+            referralLink.value = mergedUser.referralCode
+                ? `${origin}/ref/${mergedUser.referralCode}`
+                : `${origin}/ref/...`;
         }
         if (facebookProfileName) facebookProfileName.textContent = displayName;
 
@@ -1315,20 +1543,34 @@ document.addEventListener('DOMContentLoaded', () => {
         const privacyAllowMessages = document.getElementById('privacyAllowMessages');
         const privacyShowOnline = document.getElementById('privacyShowOnline');
 
-        if (profileFirstName) profileFirstName.value = user.name || '';
-        if (profileLastName) profileLastName.value = user.lastName || '';
-        if (profileEmail) profileEmail.value = user.email || '';
-        if (profilePhone) profilePhone.value = user.phone || '';
-        if (twoFactorCheckbox) twoFactorCheckbox.checked = Boolean(user.twoFactorEnabled);
-        if (privacyShowPhone) privacyShowPhone.checked = user.privacySettings?.showPhone ?? true;
-        if (privacyAllowMessages) privacyAllowMessages.checked = user.privacySettings?.allowMessages ?? true;
-        if (privacyShowOnline) privacyShowOnline.checked = user.privacySettings?.showOnlineStatus ?? true;
+        if (profileFirstName) profileFirstName.value = mergedUser.name || '';
+        if (profileLastName) profileLastName.value = mergedUser.lastName || '';
+        if (profileEmail) profileEmail.value = mergedUser.email || '';
+        if (profilePhone) {
+            const phoneForInput = mergedUser.phone || '';
+            if (typeof setPhoneValue === 'function') {
+                setPhoneValue('profilePhone', null, phoneForInput);
+            } else {
+                profilePhone.value = phoneForInput;
+            }
+        }
+        if (twoFactorCheckbox) twoFactorCheckbox.checked = Boolean(mergedUser.twoFactorEnabled);
+        if (privacyShowPhone) privacyShowPhone.checked = mergedUser.privacySettings?.showPhone ?? true;
+        if (privacyAllowMessages) privacyAllowMessages.checked = mergedUser.privacySettings?.allowMessages ?? true;
+        if (privacyShowOnline) privacyShowOnline.checked = mergedUser.privacySettings?.showOnlineStatus ?? true;
 
-        ensureAdminShortcut(user.role === 'admin');
-        renderBillingPanel(user);
+        const isAdminCheck = Boolean(
+            mergedUser.role === 'admin' ||
+            mergedUser.isAdmin ||
+            sessionStorage.getItem('adminToken') ||
+            localStorage.getItem('adminToken') ||
+            sessionStorage.getItem('adminUser')
+        );
+        ensureAdminShortcut(isAdminCheck);
+        renderBillingPanel(mergedUser);
 
         if (window.updateNavbar) {
-            window.updateNavbar(user);
+            window.updateNavbar(mergedUser);
         }
     }
 
@@ -1345,7 +1587,33 @@ document.addEventListener('DOMContentLoaded', () => {
                 const data = await response.json();
                 const referralCountEl = document.getElementById('referralCount');
                 if (referralCountEl) {
-                    referralCountEl.textContent = data.totalReferrals;
+                    referralCountEl.textContent = data.totalReferrals !== undefined ? data.totalReferrals : 0;
+                }
+                const referralBumpsEl = document.getElementById('referralBumpsValue');
+                if (referralBumpsEl) {
+                    referralBumpsEl.textContent = data.referralBumps !== undefined ? data.referralBumps : 0;
+                }
+                const referralVipsEl = document.getElementById('referralVipsValue');
+                if (referralVipsEl) {
+                    referralVipsEl.textContent = data.referralVips !== undefined ? data.referralVips : 0;
+                }
+
+                userReferralBumps = Number(data.referralBumps || 0);
+                userReferralVips  = Number(data.referralVips || 0);
+
+                if (data.referralCode && referralLink) {
+                    const origin = (window.location && window.location.origin) ? window.location.origin : 'https://mobilim.az';
+                    referralLink.value = `${origin}/ref/${data.referralCode}`;
+                }
+
+                const campaignCounter = document.getElementById('referralCampaignCounter');
+                if (campaignCounter) {
+                    campaignCounter.textContent = `${data.campaign?.current || 0} / 3`;
+                }
+                const campaignBar = document.getElementById('referralCampaignBar');
+                if (campaignBar) {
+                    const pct = Math.min(100, Math.round(((data.campaign?.current || 0) / 3) * 100));
+                    campaignBar.style.width = `${pct}%`;
                 }
             }
         } catch (error) {
@@ -1399,7 +1667,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         try {
-            const response = await fetch(`${API_BASE}/user/profile`, {
+            let response = await fetch(`${API_BASE}/auth/me`, {
                 headers: {
                     Authorization: `Bearer ${token}`
                 }
@@ -1411,12 +1679,23 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             if (!response.ok) {
+                response = await fetch(`${API_BASE}/user/profile`, {
+                    headers: {
+                        Authorization: `Bearer ${token}`
+                    }
+                });
+            }
+
+            if (!response.ok) {
                 return;
             }
 
-            const user = await response.json();
-            persistUser(user);
-            renderCurrentUser(user);
+            const freshUser = await response.json();
+            const existing = getStoredUser() || {};
+            const merged = { ...existing, ...freshUser };
+            if (!merged.phone && existing.phone) merged.phone = existing.phone;
+            persistUser(merged);
+            renderCurrentUser(merged);
         } catch (error) {
             console.warn('Cabinet user hydrate failed:', error);
         }
@@ -1435,14 +1714,12 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!value) return '-';
         const date = new Date(value);
         if (Number.isNaN(date.getTime())) return '-';
-        return date.toLocaleDateString(getLocale(), {
-            day: '2-digit',
-            month: 'short',
-            year: 'numeric'
-        });
+        const day = String(date.getDate()).padStart(2, '0');
+        const monthNames = ['Yan', 'Fev', 'Mar', 'Apr', 'May', 'İyn', 'İyl', 'Avq', 'Sen', 'Okt', 'Noy', 'Dek'];
+        return `${day} ${monthNames[date.getMonth()]} ${date.getFullYear()}`;
     }
 
-    const DEFAULT_AD_IMAGE = 'assets/images/default-ad.svg';
+    const DEFAULT_AD_IMAGE = '/assets/images/default-ad.svg';
 
     function getImageUrl(image) {
         if (!image) return DEFAULT_AD_IMAGE;
@@ -1536,19 +1813,33 @@ document.addEventListener('DOMContentLoaded', () => {
         list.innerHTML = ads.map((ad) => `
             <div class="my-ad-item cab-glass" data-status="${getUiStatus(ad.status)}" data-id="${escapeHtml(ad._id)}">
                 <span class="ad-status-badge">${escapeHtml(getStatusBadge(ad.status))}</span>
-                <img src="${escapeHtml(getImageUrl(ad.images?.[0]))}" class="my-ad-img" alt="${escapeHtml(ad.brand)}" onerror="this.onerror=null;this.src='${DEFAULT_AD_IMAGE}';">
-                <div class="my-ad-details">
-                    <h4>${escapeHtml(ad.brand)} ${escapeHtml(ad.modelName)}</h4>
-                    <div class="ad-meta">
-                        <span><i class="fas fa-eye"></i> ${ad.views || 0}</span>
-                        <span><i class="fas fa-heart"></i> ${ad.favorites || 0}</span>
-                        <span><i class="fas fa-calendar-alt"></i> ${escapeHtml(formatDate(ad.createdAt))}</span>
+                <a href="elan-detail.html?id=${encodeURIComponent(ad._id)}" style="display:contents;text-decoration:none;color:inherit;">
+                    <img src="${escapeHtml(getImageUrl(ad.images?.[0]))}" class="my-ad-img" alt="${escapeHtml(ad.brand)}" onerror="this.onerror=null;this.src='${DEFAULT_AD_IMAGE}';">
+                    <div class="my-ad-details">
+                        <h4>${escapeHtml((ad.title && String(ad.title).trim()) ? String(ad.title).trim() : ([ad.brand, ad.modelName].filter(Boolean).join(' ') || 'Elan'))}</h4>
+                        <div class="ad-meta">
+                            <span><i class="fas fa-eye"></i> ${ad.views || 0}</span>
+                            <span><i class="fas fa-heart"></i> ${ad.favorites || 0}</span>
+                            <span><i class="fas fa-calendar-alt"></i> ${escapeHtml(formatDate(ad.createdAt))}</span>
+                        </div>
+                        <p class="ad-price">${Number(ad.price || 0).toLocaleString(getLocale())} AZN</p>
+                        ${ad.promotionRequestStatus === 'pending' ? `
+                            <div style="margin-top:6px;">
+                                <span style="display:inline-flex; align-items:center; gap:4px; font-size:11px; background:rgba(245,158,11,0.18); color:#f59e0b; padding:3px 8px; border-radius:6px; font-weight:700; border:1px solid rgba(245,158,11,0.3);">
+                                    <i class="fas fa-crown"></i> ${escapeHtml(ad.promotionRequest || 'VIP')} Sorğusu Gözləyir
+                                </span>
+                            </div>
+                        ` : ''}
                     </div>
-                    <p class="ad-price">${Number(ad.price || 0).toLocaleString(getLocale())} AZN</p>
-                </div>
+                </a>
                 <div class="my-ad-controls">
-                    <button class="btn-boost" data-id="${escapeHtml(ad._id)}">
-                        <i class="fas fa-rocket"></i> <span>${escapeHtml(window.translations?.[getCurrentLang()]?.['mon-promote-ad'] || 'Tanıt')}</span>
+                    ${(userReferralBumps > 0 && (ad.status === 'active' || ad.status === 'approved')) ? `
+                        <button type="button" class="btn-action btn-quick-bump" data-id="${escapeHtml(ad._id)}" title="Elanı 1 'İrəli çək' bonusu ilə ən ön sıraya çək" style="background: rgba(16, 185, 129, 0.15); border: 1px solid #10b981; color: #10b981; border-radius: 8px; padding: 7px 11px; font-size: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
+                            <i class="fas fa-rocket"></i> <span>İrəli çək (${userReferralBumps})</span>
+                        </button>
+                    ` : ''}
+                    <button class="btn-boost" data-id="${escapeHtml(ad._id)}" title="VIP / PRO statusu üçün müraciət et">
+                        <i class="fas fa-crown"></i> <span>VIP / PRO Sorğusu</span>
                     </button>
                     <div class="my-ad-actions">
                         <button class="btn-action edit-action" data-id="${escapeHtml(ad._id)}"><i class="fas fa-edit"></i></button>
@@ -1582,11 +1873,18 @@ document.addEventListener('DOMContentLoaded', () => {
         `;
 
         try {
-            const response = await fetch(`${API_BASE}/ads/my`, {
+            let response = await fetch(`${API_BASE}/listings/my`, {
                 headers: {
                     Authorization: `Bearer ${token}`
                 }
-            });
+            }).catch(() => null);
+            if (!response || !response.ok) {
+                response = await fetch(`${API_BASE}/ads/my`, {
+                    headers: {
+                        Authorization: `Bearer ${token}`
+                    }
+                });
+            }
 
             if (response.status === 401 || response.status === 403) {
                 if (typeof handleCabinet401 === 'function') {
@@ -1619,12 +1917,20 @@ document.addEventListener('DOMContentLoaded', () => {
 
     async function deleteAd(adId) {
         const token = getToken();
-        const response = await fetch(`${API_BASE}/ads/${adId}`, {
+        let response = await fetch(`${API_BASE}/listings/${adId}`, {
             method: 'DELETE',
             headers: {
                 Authorization: `Bearer ${token}`
             }
-        });
+        }).catch(() => null);
+        if (!response || !response.ok) {
+            response = await fetch(`${API_BASE}/ads/${adId}`, {
+                method: 'DELETE',
+                headers: {
+                    Authorization: `Bearer ${token}`
+                }
+            });
+        }
 
         const data = await response.json();
         if (!response.ok) {
@@ -1640,6 +1946,15 @@ document.addEventListener('DOMContentLoaded', () => {
             const deleteBtn = e.target.closest('.delete-action');
             const editBtn = e.target.closest('.edit-action');
             const boostBtn = e.target.closest('.btn-boost');
+            const quickBumpBtn = e.target.closest('.btn-quick-bump');
+
+            if (quickBumpBtn) {
+                const adId = quickBumpBtn.getAttribute('data-id') || quickBumpBtn.closest('.my-ad-item')?.getAttribute('data-id');
+                if (adId && typeof window.quickBumpAd === 'function') {
+                    window.quickBumpAd(adId);
+                }
+                return;
+            }
 
             if (boostBtn) {
                 const adId = boostBtn.getAttribute('data-id') || boostBtn.closest('.my-ad-item')?.getAttribute('data-id');
@@ -1728,11 +2043,14 @@ document.addEventListener('DOMContentLoaded', () => {
             return data;
         }
 
-        async function apiDelete(endpoint) {
-            const res = await fetch(`${API_BASE}/${endpoint}`, {
-                method: 'DELETE',
-                headers: { 'Authorization': `Bearer ${getToken()}` }
-            });
+        async function apiDelete(endpoint, body) {
+            const headers = { 'Authorization': `Bearer ${getToken()}` };
+            const opts = { method: 'DELETE', headers };
+            if (body) {
+                headers['Content-Type'] = 'application/json';
+                opts.body = JSON.stringify(body);
+            }
+            const res = await fetch(`${API_BASE}/${endpoint}`, opts);
             const data = await res.json();
             if (!res.ok) throw new Error(data.message || `HTTP ${res.status}`);
             return data;
@@ -1931,25 +2249,126 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         }
 
-        // ── Delete Account → DELETE /api/user/delete ─────────
+        // ── Delete Account → PRO Modal Flow (DELETE /api/user/delete) ─────────
         const deleteAccBtn = document.querySelector('.btn-outline-danger');
-        if (deleteAccBtn) {
-            deleteAccBtn.addEventListener('click', async () => {
-                if (!confirm(t('deleteConfirmOne', 'XƏBƏRDARLIQ: Hesabınız və bütün məlumatlarınız həmişəlik silinəcək. Davam etmək istəyirsiniz?'))) return;
-                if (!confirm(t('deleteConfirmTwo', 'Son təsdiq: Bu əməliyyat GERİ QAYTARILA BİLMƏZ. Silmək istəyirsiniz?'))) return;
-                if (!setButtonLoading(deleteAccBtn, true)) return;
-                try {
-                    await apiDelete('user/delete');
-                    toast.show(t('accountDeleted', 'Hesabınız silindi. Yönləndirilirsiniz...'), 'error', 2500);
-                    setTimeout(() => {
-                        ['token', 'user', 'mobilaz_current_user', 'adminToken', 'adminUser'].forEach(k => { localStorage.removeItem(k); sessionStorage.removeItem(k); });
-                        window.location.href = 'index.html';
-                    }, 2500);
-                } catch (err) {
-                    toast.show(err.message, 'error');
-                    setButtonLoading(deleteAccBtn, false);
-                }
+        const deleteModal = document.getElementById('deleteAccountModal');
+        const passInput = document.getElementById('deleteConfirmPassword');
+        const wordInput = document.getElementById('deleteConfirmWord');
+        const reasonSelect = document.getElementById('deleteReasonSelect');
+        const finalDeleteBtn = document.getElementById('btnFinalDeleteAccount');
+        const closeDeleteBtn = document.getElementById('closeDeleteModalBtn');
+        const cancelDeleteBtn = document.getElementById('cancelDeleteAccountBtn');
+        const deleteBtnText = document.getElementById('deleteBtnText');
+        let deleteCountdownTimer = null;
+
+        function checkDeleteFormValidity() {
+            if (!wordInput || !passInput || !finalDeleteBtn) return;
+            const isWordMatch = wordInput.value.trim().toUpperCase() === 'HESABIMI SİL';
+            const isPassFilled = passInput.value.trim().length > 0;
+            if (isWordMatch && isPassFilled) {
+                finalDeleteBtn.disabled = false;
+                finalDeleteBtn.style.opacity = '1';
+                finalDeleteBtn.style.cursor = 'pointer';
+            } else {
+                finalDeleteBtn.disabled = true;
+                finalDeleteBtn.style.opacity = '0.45';
+                finalDeleteBtn.style.cursor = 'not-allowed';
+            }
+        }
+
+        function closeDeleteModal() {
+            if (deleteCountdownTimer) {
+                clearInterval(deleteCountdownTimer);
+                deleteCountdownTimer = null;
+            }
+            if (deleteModal) {
+                deleteModal.style.display = 'none';
+                deleteModal.classList.remove('active');
+            }
+            if (passInput) passInput.value = '';
+            if (wordInput) wordInput.value = '';
+            if (deleteBtnText) deleteBtnText.textContent = 'Hesabı Həmişəlik Sil';
+            checkDeleteFormValidity();
+        }
+
+        if (deleteAccBtn && deleteModal) {
+            deleteAccBtn.addEventListener('click', () => {
+                if (passInput) passInput.value = '';
+                if (wordInput) wordInput.value = '';
+                if (reasonSelect) reasonSelect.value = '';
+                if (deleteBtnText) deleteBtnText.textContent = 'Hesabı Həmişəlik Sil';
+                checkDeleteFormValidity();
+                deleteModal.style.display = 'flex';
+                deleteModal.classList.add('active');
+                setTimeout(() => passInput?.focus(), 150);
             });
+
+            if (closeDeleteBtn) closeDeleteBtn.addEventListener('click', closeDeleteModal);
+            if (cancelDeleteBtn) cancelDeleteBtn.addEventListener('click', closeDeleteModal);
+
+            deleteModal.addEventListener('click', (e) => {
+                if (e.target === deleteModal) closeDeleteModal();
+            });
+
+            if (passInput) passInput.addEventListener('input', checkDeleteFormValidity);
+            if (wordInput) wordInput.addEventListener('input', checkDeleteFormValidity);
+
+            if (finalDeleteBtn) {
+                finalDeleteBtn.addEventListener('click', async () => {
+                    const password = passInput.value;
+                    const confirmationText = wordInput.value.trim();
+                    const reason = reasonSelect ? reasonSelect.value : '';
+
+                    if (confirmationText.toUpperCase() !== 'HESABIMI SİL') {
+                        toast.show('Təsdiq mətni düzgün deyil. "HESABIMI SİL" yazmalısınız.', 'warning');
+                        return;
+                    }
+                    if (!password) {
+                        toast.show('Cari şifrənizi daxil edin.', 'warning');
+                        return;
+                    }
+
+                    // 3-second security countdown
+                    let countdown = 3;
+                    finalDeleteBtn.disabled = true;
+                    finalDeleteBtn.style.cursor = 'wait';
+                    if (deleteBtnText) deleteBtnText.textContent = `Təsdiqlənir (${countdown})...`;
+
+                    deleteCountdownTimer = setInterval(async () => {
+                        countdown--;
+                        if (countdown > 0) {
+                            if (deleteBtnText) deleteBtnText.textContent = `Təsdiqlənir (${countdown})...`;
+                        } else {
+                            clearInterval(deleteCountdownTimer);
+                            deleteCountdownTimer = null;
+                            if (deleteBtnText) deleteBtnText.textContent = 'Hesab silinir...';
+
+                            try {
+                                const result = await apiDelete('user/delete', {
+                                    password,
+                                    confirmationText,
+                                    reason
+                                });
+
+                                toast.show(result.message || 'Hesabınız uğurla silindi. Yönləndirilirsiniz...', 'error', 3000);
+                                closeDeleteModal();
+
+                                setTimeout(() => {
+                                    ['token', 'accessToken', 'authToken', 'jwt', 'user', 'mobilaz_current_user', 'mobilaz_user', 'adminToken', 'adminUser'].forEach(k => {
+                                        try { localStorage.removeItem(k); } catch (e) { }
+                                        try { sessionStorage.removeItem(k); } catch (e) { }
+                                    });
+                                    window.location.href = 'index.html';
+                                }, 1800);
+                            } catch (err) {
+                                toast.show(err.message || 'Hesab silinərkən xəta baş verdi', 'error', 4000);
+                                if (deleteBtnText) deleteBtnText.textContent = 'Hesabı Həmişəlik Sil';
+                                checkDeleteFormValidity();
+                            }
+                        }
+                    }, 1000);
+                });
+            }
         }
     }
 
@@ -1965,7 +2384,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (typeof io !== 'function' || !token || !myId) return null;
 
-        const socketUrl = (window.API_URL || 'http://localhost:5000/api').replace(/\/api\/?$/, '');
+        const socketUrl = (window.API_URL || resolveCabinetApi()).replace(/\/api\/?$/, '');
         try {
             cabinetSocket = io(socketUrl, {
                 auth: { token }
@@ -2024,8 +2443,11 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         bubble.innerHTML = `
-            <div>${escapeHtml(msg.text || '')}</div>
-            ${timeStr ? `<span class="bubble-time">${escapeHtml(timeStr)}</span>` : ''}
+            <div class="bubble-content">${escapeHtml(msg.text || '')}</div>
+            <div class="bubble-meta">
+                ${timeStr ? `<span class="bubble-time">${escapeHtml(timeStr)}</span>` : ''}
+                ${isMine ? '<i class="fas fa-check-double bubble-check"></i>' : ''}
+            </div>
         `;
 
         messagesArea.appendChild(bubble);
@@ -2035,26 +2457,62 @@ document.addEventListener('DOMContentLoaded', () => {
     async function openConversationInCabinet(conv) {
         currentConversation = conv;
 
-        const chatContainer = document.querySelector('.chat-container');
-        if (chatContainer) {
-            chatContainer.classList.add('chat-open');
-        }
-
         const ad = conv.lastMessage?.ad || {};
         const other = conv._id?.other;
         const otherUser = (conv.lastMessage?.sender?._id === other) ? conv.lastMessage?.sender : conv.lastMessage?.recipient;
         const otherName = otherUser ? (otherUser.name || otherUser.email || 'İstifadəçi') : 'İstifadəçi';
-        const adTitle = ad.brand ? `${ad.brand} ${ad.modelName || ''}` : (conv.adTitle || 'Elan');
+        const adTitle = ad.brand ? `${ad.brand} ${ad.modelName || ''}`.trim() : (conv.adTitle || 'Elan');
+        const adPrice = ad.price ? `${Number(ad.price).toLocaleString('az-AZ')} AZN` : '';
+        const adImages = Array.isArray(ad.images) ? ad.images : (ad.image ? [ad.image] : []);
+        const rawAdImg = adImages.length > 0 ? adImages[0] : '';
+        const adImgUrl = rawAdImg ? (rawAdImg.startsWith('http') || rawAdImg.startsWith('/') ? rawAdImg : `/${rawAdImg}`) : 'Photo/default-ad.svg';
+        const adId = conv._id?.ad || ad._id;
 
-        // Update header info & avatar
+        // Update header user info & avatar
         const headerName = document.querySelector('.chat-header-info h3');
         const headerAd = document.querySelector('.chat-header-info p');
         const headerAvatar = document.getElementById('chatHeaderAvatar');
+        const statusDot = document.getElementById('chatUserStatusDot');
         if (headerName) headerName.textContent = otherName;
         if (headerAd) headerAd.innerHTML = `<i class="fas fa-tag"></i> <span>${escapeHtml(adTitle)}</span>`;
         if (headerAvatar) {
             headerAvatar.style.display = 'block';
             headerAvatar.innerHTML = window.getChatAvatarHtml ? window.getChatAvatarHtml(otherUser, 42) : '';
+        }
+        if (statusDot) {
+            statusDot.style.display = 'inline-block';
+        }
+
+        // Update header ad preview widget
+        const adWidget = document.getElementById('chatHeaderAdWidget');
+        const adImgEl = document.getElementById('chatHeaderAdImg');
+        const adTitleEl = document.getElementById('chatHeaderAdTitle');
+        const adPriceEl = document.getElementById('chatHeaderAdPrice');
+        const adLinkEl = document.getElementById('chatHeaderAdLink');
+
+        if (adWidget) {
+            if (adTitle && adTitle !== 'Elan') {
+                adWidget.style.display = 'flex';
+                if (adImgEl) adImgEl.src = adImgUrl;
+                if (adTitleEl) adTitleEl.textContent = adTitle;
+                if (adPriceEl) adPriceEl.textContent = adPrice;
+                if (adLinkEl) {
+                    if (adId) {
+                        adLinkEl.href = `elan-detail.html?id=${adId}`;
+                        adLinkEl.style.display = 'inline-flex';
+                    } else {
+                        adLinkEl.style.display = 'none';
+                    }
+                }
+            } else {
+                adWidget.style.display = 'none';
+            }
+        }
+
+        // Show quick replies
+        const quickReplies = document.getElementById('chatQuickReplies');
+        if (quickReplies) {
+            quickReplies.style.display = 'flex';
         }
 
         // Highlight active item in list
@@ -2079,7 +2537,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const token = getToken();
         const storedUser = getStoredUser();
         const myId = storedUser ? (storedUser.id || storedUser._id) : '';
-        const adId = conv._id?.ad;
 
         if (!adId || !other) return;
 
@@ -2177,44 +2634,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const sendBtn = document.querySelector('.chat-input .btn-send');
         const chatInput = document.querySelector('.chat-input input');
         const searchInput = document.querySelector('.chat-search input');
-        const chatBackBtn = document.getElementById('chatBackBtn');
-        const messagesTabLink = document.querySelector('.tab-link[data-target="tab-messages"]');
-
-        if (chatBackBtn) {
-            chatBackBtn.addEventListener('click', (e) => {
-                e.preventDefault();
-                const chatContainer = document.querySelector('.chat-container');
-                if (chatContainer) {
-                    chatContainer.classList.remove('chat-open');
-                }
-                currentConversation = null;
-                document.querySelectorAll('.chat-list-item').forEach(el => {
-                    el.classList.remove('active');
-                    el.style.borderLeft = 'none';
-                });
-                const headerName = document.querySelector('.chat-header-info h3');
-                const headerAd = document.querySelector('.chat-header-info p');
-                const headerAvatar = document.getElementById('chatHeaderAvatar');
-                if (headerAvatar) headerAvatar.style.display = 'none';
-                if (headerName) headerName.textContent = 'İstifadəçi seçilməyib';
-                if (headerAd) headerAd.innerHTML = '<i class="fas fa-info-circle"></i> <span data-translate="cab-select-msg">Söhbətə başlamaq üçün soldan mesaj seçin</span>';
-                const messagesArea = document.querySelector('.chat-messages');
-                if (messagesArea) {
-                    messagesArea.innerHTML = '<div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; opacity: 0.2;"><i class="fas fa-comments" style="font-size: 64px; margin-bottom: 20px;"></i></div>';
-                }
-            });
-        }
-
-        if (messagesTabLink) {
-            messagesTabLink.addEventListener('click', () => {
-                if (!currentConversation) {
-                    const chatContainer = document.querySelector('.chat-container');
-                    if (chatContainer) {
-                        chatContainer.classList.remove('chat-open');
-                    }
-                }
-            });
-        }
 
         if (sendBtn) {
             sendBtn.addEventListener('click', (e) => {
@@ -2228,6 +2647,20 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (e.key === 'Enter') {
                     e.preventDefault();
                     sendCabinetMessage();
+                }
+            });
+        }
+
+        // Quick reply suggestion chips
+        const quickRepliesWrap = document.getElementById('chatQuickReplies');
+        if (quickRepliesWrap) {
+            quickRepliesWrap.addEventListener('click', (e) => {
+                const chip = e.target.closest('.quick-chip');
+                if (!chip) return;
+                const msg = chip.getAttribute('data-msg');
+                if (chatInput && msg) {
+                    chatInput.value = msg;
+                    chatInput.focus();
                 }
             });
         }
@@ -2300,7 +2733,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const otherUser = (conv.lastMessage?.sender?._id === other) ? conv.lastMessage?.sender : conv.lastMessage?.recipient;
 
                 const otherName = otherUser ? (otherUser.name || otherUser.email || 'İstifadəçi') : 'İstifadəçi';
-                const adTitle = ad.brand ? `${ad.brand} ${ad.modelName || ''}` : 'Elan';
+                const adTitle = ad.brand ? `${ad.brand} ${ad.modelName || ''}` : (conv.adTitle || 'Elan');
 
                 const item = document.createElement('div');
                 item.className = 'chat-list-item cab-glass';
@@ -2312,7 +2745,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     item.classList.add('active');
                 }
 
-                const avatarHtml = window.getChatAvatarHtml ? window.getChatAvatarHtml(otherUser, 46) : `<img src="${otherUser?.avatar || 'Photo/avatar.png'}" alt="${escapeHtml(otherName)}" style="width: 45px; height: 45px; border-radius: 50%; object-fit: cover;">`;
+                const avatarHtml = window.getChatAvatarHtml ? window.getChatAvatarHtml(otherUser, 46) : '';
 
                 let timeLabel = '';
                 if (conv.lastMessage?.createdAt) {
@@ -2687,7 +3120,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (sessionId) {
                 try {
                     const token = window.getToken ? window.getToken() : localStorage.getItem('token');
-                    const API_BASE = window.API_URL || 'http://localhost:5000/api';
+                    const API_BASE = window.API_URL || resolveCabinetApi();
                     const res = await fetch(`${API_BASE}/wallet/payment-session/${encodeURIComponent(sessionId)}`, {
                         headers: token ? { 'Authorization': `Bearer ${token}` } : {}
                     });
@@ -2762,6 +3195,142 @@ window.openPromotionModal = function (adId) {
     if (modal) {
         modal.classList.add('active');
         selectPackage('Urgent');
+
+        const bonusSec = document.getElementById('promoBonusSection');
+        const bumpRow = document.getElementById('promoBonusBumpRow');
+        const vipRow = document.getElementById('promoBonusVipRow');
+        const bumpCountEl = document.getElementById('modalBonusBumpCount');
+        const vipCountEl = document.getElementById('modalBonusVipCount');
+
+        const hasBumps = Number(userReferralBumps || 0) > 0;
+        const hasVips = Number(userReferralVips || 0) > 0;
+
+        if (bonusSec) {
+            if (hasBumps || hasVips) {
+                bonusSec.style.display = 'block';
+                if (bumpRow) bumpRow.style.display = hasBumps ? 'flex' : 'none';
+                if (bumpCountEl) bumpCountEl.textContent = userReferralBumps;
+                if (vipRow) vipRow.style.display = hasVips ? 'flex' : 'none';
+                if (vipCountEl) vipCountEl.textContent = userReferralVips;
+            } else {
+                bonusSec.style.display = 'none';
+            }
+        }
+    }
+};
+
+window.quickBumpAd = async function (adId) {
+    if (!adId) return;
+    if (userReferralBumps < 1) {
+        const t = window.toast || { show: (m) => alert(m) };
+        t.show('Balansınızda "İrəli çək" bonusu yoxdur', 'error');
+        return;
+    }
+
+    if (!confirm('Bu elanı 1 ədəd pulsuz "İrəli çək" bonusu ilə ən ön sıraya çəkmək istəyirsiniz?')) {
+        return;
+    }
+
+    const token = typeof getToken === 'function' ? getToken() : (localStorage.getItem('token') || sessionStorage.getItem('token'));
+    if (!token) return;
+
+    try {
+        const base = window.API_URL || window.API_BASE || resolveCabinetApi();
+        let csrfToken = window.CSRF_TOKEN || localStorage.getItem('csrfToken') || sessionStorage.getItem('csrfToken') || '';
+        if (!csrfToken && typeof window.fetchCsrfToken === 'function') {
+            try { csrfToken = await window.fetchCsrfToken(); } catch (_) {}
+        }
+
+        const res = await fetch(`${base}/ads/${encodeURIComponent(adId)}/use-bonus`, {
+            method: 'POST',
+            credentials: 'include',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`,
+                ...(csrfToken ? { 'X-CSRF-Token': csrfToken } : {})
+            },
+            body: JSON.stringify({ bonusType: 'bump' })
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Bonus tətbiq edilə bilmədi');
+
+        if (data.referralBumps !== undefined) userReferralBumps = data.referralBumps;
+        else userReferralBumps = Math.max(0, userReferralBumps - 1);
+
+        const bumpsEl = document.getElementById('referralBumpsValue');
+        if (bumpsEl) bumpsEl.textContent = userReferralBumps;
+
+        const t = window.toast || { show: (m) => alert(m) };
+        t.show(data.message || 'Elanınız uğurla irəli çəkildi! 🚀', 'success');
+
+        if (typeof loadMyAds === 'function') await loadMyAds();
+        if (typeof fetchReferralStats === 'function') await fetchReferralStats();
+    } catch (err) {
+        const t = window.toast || { show: (m) => alert(m) };
+        t.show(err.message || 'Xəta baş verdi', 'error');
+    }
+};
+
+window.useReferralBonusOnModal = async function (bonusType) {
+    if (!currentPromoAdId) return;
+
+    const token = typeof getToken === 'function' ? getToken() : (localStorage.getItem('token') || sessionStorage.getItem('token'));
+    if (!token) return;
+
+    const btnId = bonusType === 'vip' ? 'btnModalUseVipBonus' : 'btnModalUseBumpBonus';
+    const btn = document.getElementById(btnId);
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Gözləyin...';
+    }
+
+    try {
+        const base = window.API_URL || window.API_BASE || resolveCabinetApi();
+        let csrfToken = window.CSRF_TOKEN || localStorage.getItem('csrfToken') || sessionStorage.getItem('csrfToken') || '';
+        if (!csrfToken && typeof window.fetchCsrfToken === 'function') {
+            try { csrfToken = await window.fetchCsrfToken(); } catch (_) {}
+        }
+
+        const res = await fetch(`${base}/ads/${encodeURIComponent(currentPromoAdId)}/use-bonus`, {
+            method: 'POST',
+            credentials: 'include',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`,
+                ...(csrfToken ? { 'X-CSRF-Token': csrfToken } : {})
+            },
+            body: JSON.stringify({ bonusType })
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Bonus tətbiq edilə bilmədi');
+
+        if (data.referralBumps !== undefined) userReferralBumps = data.referralBumps;
+        if (data.referralVips !== undefined) userReferralVips = data.referralVips;
+
+        const bumpsEl = document.getElementById('referralBumpsValue');
+        if (bumpsEl) bumpsEl.textContent = userReferralBumps;
+        const vipsEl = document.getElementById('referralVipsValue');
+        if (vipsEl) vipsEl.textContent = userReferralVips;
+
+        const t = window.toast || { show: (m) => alert(m) };
+        t.show(data.message || 'Bonus uğurla tətbiq edildi!', 'success');
+
+        window.closePromotionModal();
+
+        if (typeof loadMyAds === 'function') await loadMyAds();
+        if (typeof fetchReferralStats === 'function') await fetchReferralStats();
+    } catch (err) {
+        const t = window.toast || { show: (m) => alert(m) };
+        t.show(err.message || 'Xəta baş verdi', 'error');
+    } finally {
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = bonusType === 'vip'
+                ? '<i class="fas fa-crown"></i> 1 Həftəlik VIP Et'
+                : '<i class="fas fa-rocket"></i> İrəli Çək';
+        }
     }
 };
 
@@ -2778,7 +3347,76 @@ window.selectPackage = function (pkg) {
         if (input) input.checked = (input.value === pkg);
     });
 
+    const btnText = document.getElementById('promoRequestBtnText');
+    if (btnText) {
+        btnText.textContent = `Adminə ${pkg === 'Premium' ? 'PRO' : pkg} Sorğusu Göndər`;
+    }
+
     updateTotal();
+};
+
+window.submitPromotionRequestToAdmin = async function () {
+    if (!currentPromoAdId) {
+        if (typeof window.showToast === 'function') window.showToast('Elan seçilməyib', 'error');
+        return;
+    }
+    const token = typeof getToken === 'function' ? getToken() : (localStorage.getItem('token') || sessionStorage.getItem('token'));
+    if (!token) {
+        if (typeof window.showToast === 'function') window.showToast('Zəhmət olmasa daxil olun', 'error');
+        return;
+    }
+
+    const btn = document.getElementById('btnRequestPromoAdmin');
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Göndərilir...';
+    }
+
+    try {
+        const promoType = selectedPkg === 'Premium' ? 'PRO' : (selectedPkg || 'VIP');
+        const apiBase = window.API_URL || window.API_BASE || (window.location && window.location.origin ? `${window.location.origin}/api` : 'http://localhost:5000/api');
+
+        let csrfToken = window.CSRF_TOKEN || localStorage.getItem('csrfToken') || sessionStorage.getItem('csrfToken') || '';
+        if (!csrfToken && typeof window.fetchCsrfToken === 'function') {
+            try { csrfToken = await window.fetchCsrfToken(); } catch (_) { }
+        }
+
+        const res = await fetch(`${apiBase.replace(/\/+$/, '')}/ads/${encodeURIComponent(currentPromoAdId)}/request-promotion`, {
+            method: 'POST',
+            credentials: 'include',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`,
+                ...(csrfToken ? { 'X-CSRF-Token': csrfToken } : {})
+            },
+            body: JSON.stringify({ promotionType: promoType })
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Sorğu göndərilə bilmədi');
+
+        if (typeof window.showToast === 'function') {
+            window.showToast(data.message || `${promoType} sorğunuz adminə göndərildi!`, 'success');
+        } else {
+            alert(data.message || `${promoType} sorğunuz adminə göndərildi!`);
+        }
+
+        window.closePromotionModal();
+        if (typeof loadMyAds === 'function') {
+            await loadMyAds();
+        }
+    } catch (err) {
+        if (typeof window.showToast === 'function') {
+            window.showToast(err.message, 'error');
+        } else {
+            alert(err.message);
+        }
+    } finally {
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = `<i class="fas fa-crown" style="color: #f59e0b;"></i> <span id="promoRequestBtnText">Adminə ${selectedPkg === 'Premium' ? 'PRO' : (selectedPkg || 'VIP')} Sorğusu Göndər</span>`;
+        }
+    }
 };
 
 window.updateTotal = function () {
@@ -2812,7 +3450,7 @@ window.confirmPromotion = async function () {
     }
 
     try {
-        const base = window.API_URL || window.API_BASE || (typeof API_BASE !== 'undefined' ? API_BASE : 'http://localhost:5000/api');
+        const base = window.API_URL || window.API_BASE || resolveCabinetApi();
 
         // Idempotency key to prevent duplicate charges on retry/double-click
         const idempotencyKey = `promo-${Date.now()}-${currentPromoAdId}`;
@@ -2841,12 +3479,20 @@ window.confirmPromotion = async function () {
             headers['X-CSRF-Signed-Token'] = signedCsrf;
         }
 
-        const response = await fetch(`${base}/ads/${encodeURIComponent(currentPromoAdId)}/boost`, {
+        let response = await fetch(`${base}/listings/${encodeURIComponent(currentPromoAdId)}/boost`, {
             method: 'POST',
             credentials: 'include',
             headers,
             body: JSON.stringify({ promotionType: selectedPkg, idempotencyKey })
-        });
+        }).catch(() => null);
+        if (!response || !response.ok) {
+            response = await fetch(`${base}/ads/${encodeURIComponent(currentPromoAdId)}/boost`, {
+                method: 'POST',
+                credentials: 'include',
+                headers,
+                body: JSON.stringify({ promotionType: selectedPkg, idempotencyKey })
+            });
+        }
 
         const data = await response.json();
 
@@ -2895,11 +3541,26 @@ window.confirmPromotion = async function () {
 
 window.copyReferralLink = function () {
     const linkInput = document.getElementById('referralLink');
-    if (!linkInput) return;
+    if (!linkInput || !linkInput.value) return;
 
     linkInput.select();
     linkInput.setSelectionRange(0, 99999);
-    navigator.clipboard.writeText(linkInput.value);
+    try {
+        navigator.clipboard.writeText(linkInput.value);
+    } catch (_) {
+        document.execCommand('copy');
+    }
+
+    const copyBtn = document.getElementById('btnCopyReferral') || document.querySelector('.btn-copy');
+    if (copyBtn) {
+        const originalHtml = copyBtn.innerHTML;
+        copyBtn.innerHTML = '<i class="fas fa-check"></i> <span>Kopyalandı!</span>';
+        copyBtn.style.background = 'linear-gradient(135deg, #059669, #047857)';
+        setTimeout(() => {
+            copyBtn.innerHTML = originalHtml;
+            copyBtn.style.background = '';
+        }, 2000);
+    }
 
     const t = window.toast || { show: (message) => alert(message) };
     const translate = window.cabinetT || ((key, fallback) => fallback);
