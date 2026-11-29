@@ -20,8 +20,7 @@ async function loadStores() {
     if (image.startsWith('http://') || image.startsWith('https://') || image.startsWith('data:')) {
       return image;
     }
-    const safeApi = window.API_URL || (typeof window !== 'undefined' && !['localhost', '127.0.0.1'].includes(window.location.hostname) && window.location.origin ? `${window.location.origin}/api` : 'http://localhost:5000/api');
-    const origin = safeApi.replace(/\/api\/?$/, '');
+    const origin = (window.API_URL || 'http://localhost:5000/api').replace(/\/api\/?$/, '');
     return `${origin}${image.startsWith('/') ? '' : '/'}${image}`;
   }
 
@@ -29,8 +28,7 @@ async function loadStores() {
     if (loading) loading.style.display = 'block';
     if (empty) empty.style.display = 'none';
 
-    const safeApi = window.API_URL || (typeof window !== 'undefined' && !['localhost', '127.0.0.1'].includes(window.location.hostname) && window.location.origin ? `${window.location.origin}/api` : 'http://localhost:5000/api');
-    const res = await fetch(`${safeApi}/stores`);
+    const res = await fetch(`${window.API_URL || 'http://localhost:5000/api'}/stores`);
     if (!res.ok) throw new Error('API error');
     const data = await res.json();
     const stores = data.stores || data.data || (Array.isArray(data) ? data : []);
@@ -39,15 +37,12 @@ async function loadStores() {
 
     if (!stores.length) {
       if (empty) {
-        const i18n = window.MobilazI18n;
-        const emptyTitle = i18n ? i18n.t('noStoresTitle') : 'Hələ mağaza yoxdur';
-        const emptyDesc = i18n ? i18n.t('noStoresDesc') : 'Hal-hazırda aktiv mağaza mövcud deyil. İlk mağazanı siz açın!';
         empty.style.display = 'block';
         empty.innerHTML = `
           <div class="empty-state" style="text-align:center;padding:60px 20px;grid-column:1/-1;">
             <div style="font-size:48px;margin-bottom:12px;">🏪</div>
-            <h3 style="font-size:20px;font-weight:600;margin-bottom:8px;color:var(--text-primary);" data-translate="noStoresTitle">${escapeHtml(emptyTitle)}</h3>
-            <p style="color:var(--text-secondary);font-size:14px;" data-translate="noStoresDesc">${escapeHtml(emptyDesc)}</p>
+            <h3 style="font-size:20px;font-weight:600;margin-bottom:8px;color:var(--text-primary);">Hələ mağaza yoxdur</h3>
+            <p style="color:var(--text-secondary);font-size:14px;">Hal-hazırda aktiv mağaza mövcud deyil. İlk mağazanı siz açın!</p>
           </div>
         `;
       }
@@ -125,66 +120,16 @@ async function loadStores() {
   }
 }
 
-// ── Store Launchpad Interactive Handlers ──────────────
-function handleOpenStoreClick() {
-  const i18n = window.MobilazI18n;
-  const title = i18n ? i18n.t('stores-open-modal-title') : 'Mağaza Açılışı Tezliklə Aktiv Olacaq';
-  const desc = i18n ? i18n.t('stores-open-modal-desc') : 'Mobilim.az mağazalar platforması hazırda test mərhələsindədir. Tezliklə mağaza qeydiyyatı və xüsusi diler paneli aktivləşdiriləcək.';
-  if (window.toast?.show) {
-    window.toast.show(`✨ ${desc}`, 'info');
-  } else if (typeof openExternalConfirmModal === 'function') {
-    openExternalConfirmModal('#', {
-      customTitle: title,
-      customDesc: desc
-    });
-  } else {
-    alert(`${title}\n\n${desc}`);
-  }
-}
-window.handleOpenStoreClick = handleOpenStoreClick;
-
-function handleStoresNotify(e) {
-  if (e && e.preventDefault) e.preventDefault();
-  const input = document.getElementById('notifyInput');
-  const val = input ? input.value.trim() : '';
-  if (!val) return;
-  const msg = 'Təşəkkür edirik! Mağazalar bölməsi açılan kimi sizə bildiriş göndəriləcək.';
-  if (window.toast?.show) {
-    window.toast.show(msg, 'success');
-  } else {
-    alert(msg);
-  }
-  if (input) input.value = '';
-}
-window.handleStoresNotify = handleStoresNotify;
-
 // ── Search & Filter ────────────────────────────────────
 function initStoreSearch() {
-  const searchInput = document.getElementById('storesSearchInput') || document.querySelector('.search-stores input');
-  const searchBtn = document.getElementById('storesSearchBtn') || document.querySelector('.search-stores button');
+  const searchInput = document.querySelector('.search-stores input');
+  const searchBtn = document.querySelector('.search-stores button[type="submit"]');
   const grid = document.getElementById('storesGrid');
 
-  function showComingSoonNotice() {
-    const i18n = window.MobilazI18n;
-    const msg = i18n ? i18n.t('stores-soon-toast') : '🚀 Mağazalar bölməsi çox yaxında rəsmi açılış edəcək. Açılışdan dərhal sonra bütün mağazaları buradan birbaşa axtara biləcəksiniz!';
-    if (window.toast?.show) {
-      window.toast.show(msg, 'info');
-    } else {
-      alert(msg);
-    }
-  }
-
   function filterCards(query) {
-    if (!grid || grid.style.display === 'none') {
-      showComingSoonNotice();
-      return;
-    }
+    if (!grid) return;
     const q = (query || '').toLowerCase().trim();
     const cards = grid.querySelectorAll('.list-store-card');
-    if (!cards.length) {
-      showComingSoonNotice();
-      return;
-    }
     cards.forEach(card => {
       const text = card.textContent.toLowerCase();
       card.style.display = !q || text.includes(q) ? '' : 'none';
@@ -192,12 +137,7 @@ function initStoreSearch() {
   }
 
   if (searchInput) {
-    searchInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        filterCards(searchInput.value);
-      }
-    });
+    searchInput.addEventListener('input', (e) => filterCards(e.target.value));
   }
   if (searchBtn) {
     searchBtn.addEventListener('click', (e) => {
@@ -207,11 +147,40 @@ function initStoreSearch() {
   }
 }
 
+function initEarlyStoreModal() {
+  const openBtn = document.getElementById('btnOpenEarlyAccess');
+  const modal = document.getElementById('earlyStoreModal');
+  const closeBtn = document.getElementById('closeEarlyStoreModal');
+  if (!modal) return;
+
+  if (openBtn) {
+    openBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      modal.style.display = 'flex';
+    });
+  }
+
+  if (closeBtn) {
+    closeBtn.addEventListener('click', () => {
+      modal.style.display = 'none';
+    });
+  }
+
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) {
+      modal.style.display = 'none';
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modal.style.display === 'flex') {
+      modal.style.display = 'none';
+    }
+  });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   loadStores();
   initStoreSearch();
-});
-
-document.addEventListener('mobilaz:languagechange', () => {
-  loadStores();
+  initEarlyStoreModal();
 });

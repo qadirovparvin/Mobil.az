@@ -7,13 +7,25 @@
 function resolveDefaultApiUrl() {
     if (typeof window === 'undefined') return 'http://localhost:5000/api';
     var hostname = window.location.hostname || '';
-    var isLocal = ['localhost', '127.0.0.1', '::1', '[::1]', '', '0.0.0.0'].includes(hostname) || hostname.startsWith('192.168.') || hostname.startsWith('10.') || window.location.protocol === 'file:';
+    var port = window.location.port || '';
+    var isLocal = ['localhost', '127.0.0.1', '::1', '[::1]', '', '0.0.0.0'].includes(hostname) ||
+                  hostname.startsWith('192.168.') || hostname.startsWith('10.') || hostname.startsWith('172.') ||
+                  window.location.protocol === 'file:';
     if (!isLocal) {
         // Production: frontend and backend are hosted on same origin, ALWAYS use HTTPS to prevent 301 redirect drops in fetch()
         var protocol = (window.location.protocol === 'http:' || !window.location.protocol) ? 'https:' : window.location.protocol;
         return protocol + '//' + (window.location.host || hostname) + '/api';
     }
-    // Local development
+    // If running on backend server directly (port 5000)
+    if (port === '5000' && window.location.origin) {
+        return window.location.origin + '/api';
+    }
+    // If accessed from LAN (e.g. mobile device testing via IP like 192.168.1.X)
+    if (hostname && !['localhost', '127.0.0.1', '::1', '[::1]', '0.0.0.0'].includes(hostname) && window.location.protocol !== 'file:') {
+        var proto = window.location.protocol || 'http:';
+        return proto + '//' + hostname + ':5000/api';
+    }
+    // Local development default (localhost)
     return 'http://localhost:5000/api';
 }
 
@@ -531,12 +543,15 @@ window.getChatAvatarHtml = function (user, size = 44) {
     const bgGradient = gradients[sum % gradients.length];
 
     let rawAvatar = (user?.avatar || user?.photo || user?.profileImage || '').trim();
-    if (rawAvatar === 'Photo/avatar.png' || rawAvatar === '/Photo/avatar.png' || rawAvatar === 'null' || rawAvatar === 'undefined') {
+    if (rawAvatar === 'Photo/avatar.png' || rawAvatar === '/Photo/avatar.png' || rawAvatar === 'null' || rawAvatar === 'undefined' || rawAvatar.includes('default-avatar') || rawAvatar.includes('default-ad')) {
         rawAvatar = '';
     }
     let avatarUrl = rawAvatar;
-    if (avatarUrl && !avatarUrl.startsWith('http') && !avatarUrl.startsWith('data:') && !avatarUrl.startsWith('/')) {
-        avatarUrl = `/${avatarUrl}`;
+    if (avatarUrl) {
+        if (!avatarUrl.startsWith('http') && !avatarUrl.startsWith('data:') && !avatarUrl.startsWith('blob:')) {
+            const origin = (typeof window !== 'undefined' && window.BASE_URL) ? window.BASE_URL : '';
+            avatarUrl = `${origin}/${avatarUrl.replace(/^\/+/, '')}`;
+        }
     }
 
     const fontSize = Math.max(12, Math.round(size * 0.42));
@@ -545,7 +560,7 @@ window.getChatAvatarHtml = function (user, size = 44) {
         return `
             <div class="chat-avatar-wrap" style="width:${size}px; height:${size}px; min-width:${size}px; border-radius:50%; position:relative; overflow:hidden; background:${bgGradient}; display:flex; align-items:center; justify-content:center; color:#ffffff; font-weight:700; font-size:${fontSize}px; flex-shrink:0; box-shadow:0 2px 8px rgba(0,0,0,0.2); border:1.5px solid rgba(255,255,255,0.12);">
                 <span>${firstLetter}</span>
-                <img src="${escape(avatarUrl)}" alt="${escape(name)}" style="position:absolute; top:0; left:0; width:100%; height:100%; object-fit:cover; border-radius:50%;" onerror="this.remove();">
+                <img src="${escape(avatarUrl)}" alt="" style="position:absolute; top:0; left:0; width:100%; height:100%; object-fit:cover; border-radius:50%;" onerror="this.style.display='none'; this.remove();">
             </div>
         `;
     }

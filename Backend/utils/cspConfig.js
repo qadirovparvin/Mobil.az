@@ -95,6 +95,7 @@ const buildHelmetOptions = () => {
             'https://graph.facebook.com',
             apiOrigin,
             ...allowedOrigins,
+            ...(!isProduction ? ['http:', 'ws:', 'http://localhost:*', 'ws://localhost:*', 'http://127.0.0.1:*', 'ws://127.0.0.1:*'] : []),
             ...paymentOrigins,
             ...splitEnvList(process.env.CSP_CONNECT_SRC)
         ].filter(Boolean),

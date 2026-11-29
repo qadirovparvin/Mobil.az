@@ -37,9 +37,9 @@ const isOriginAllowed = (origin) => {
         return true;
     }
 
-    // In development, allow any localhost or 127.0.0.1 port (5500, 5501, 5502, 5503, 3000, 8080, etc.)
+    // In development, allow any localhost, 127.0.0.1, or local LAN IP (192.168.x.x, 10.x.x.x, 172.16-31.x.x) port (5500, 5501, 5502, 5503, 3000, 5000, 8080, etc.)
     if (process.env.NODE_ENV !== 'production' && origin) {
-        if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) {
+        if (/^https?:\/\/(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[0-1])\.\d+\.\d+)(:\d+)?$/.test(origin)) {
             return true;
         }
     }
