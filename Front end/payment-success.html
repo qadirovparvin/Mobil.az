@@ -3,7 +3,6 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <script src="JS/config.js"></script>
     <title>Ödəniş Uğurlu Oldu — Mobilim.az</title>
     <link rel="stylesheet" href="CSS/general.css">
     <link rel="stylesheet" href="CSS/style.css">
@@ -274,6 +273,7 @@
         </div>
     </div>
 
+    <script src="JS/config.js"></script>
     <script>
         (async function initSuccessPage() {
             const urlParams = new URLSearchParams(window.location.search);
@@ -287,12 +287,10 @@
             const dateEl = document.getElementById('txDateValue');
             const copyBtn = document.getElementById('copyTxBtn');
 
-            const now = new Date();
-            const day = String(now.getDate()).padStart(2, '0');
-            const monthNames = ['Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'İyun', 'İyul', 'Avqust', 'Sentyabr', 'Oktyabr', 'Noyabr', 'Dekabr'];
-            const hours = String(now.getHours()).padStart(2, '0');
-            const mins = String(now.getMinutes()).padStart(2, '0');
-            dateEl.textContent = `${day} ${monthNames[now.getMonth()]} ${now.getFullYear()}, ${hours}:${mins}`;
+            dateEl.textContent = new Date().toLocaleString('az-AZ', {
+                year: 'numeric', month: 'short', day: 'numeric',
+                hour: '2-digit', minute: '2-digit'
+            });
 
             if (!sessionId) {
                 // Heç bir sessionId yoxdursa: saxta ID uydurma, 'Ödəniş tapılmadı' göstər

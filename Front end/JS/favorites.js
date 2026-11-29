@@ -1,7 +1,5 @@
 document.addEventListener("DOMContentLoaded", () => {
-    function getFavoritesApi() {
-        return window.API_URL || window.API_BASE || (typeof window !== 'undefined' && !['localhost', '127.0.0.1'].includes(window.location.hostname) && window.location.origin ? `${window.location.origin}/api` : 'http://localhost:5000/api');
-    }
+    const API_URL = window.API_URL;
     let userFavorites = []; // Array of ad IDs from MongoDB
     
     function getToken() {
@@ -25,7 +23,7 @@ document.addEventListener("DOMContentLoaded", () => {
             return image.substring(image.indexOf("Photo/"));
         }
 
-        const origin = (window.API_URL || (typeof window !== 'undefined' && !['localhost', '127.0.0.1'].includes(window.location.hostname) && window.location.origin ? `${window.location.origin}/api` : 'http://localhost:5000/api')).replace(/\/api\/?$/, '');
+        const origin = (window.API_URL || 'http://localhost:5000/api').replace(/\/api\/?$/, '');
         const cleanPath = image.startsWith('/') ? image : '/' + image;
         return origin + cleanPath;
     }
@@ -35,24 +33,16 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!token) return [];
         
         try {
-            const apiUrl = getFavoritesApi();
-            let res = await fetch(`${apiUrl}/listings/favorites`, {
-                headers: { 'Authorization': `Bearer ${token}` },
-                silent: true
-            }).catch(() => null);
-            if (!res || !res.ok) {
-                res = await fetch(`${apiUrl}/ads/favorites`, {
-                    headers: { 'Authorization': `Bearer ${token}` },
-                    silent: true
-                }).catch(() => null);
-            }
-            if (!res || !res.ok) return [];
-            const data = await res.json().catch(() => null);
-            if (data && data.ads && Array.isArray(data.ads)) {
+            const res = await fetch(`${API_URL}/ads/favorites`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            const data = await res.json();
+            if (res.ok && data.ads) {
                 return data.ads.map(ad => ad._id);
             }
             return [];
         } catch (e) {
+            console.error('Error fetching favorites:', e);
             return [];
         }
     }
@@ -66,16 +56,10 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         try {
-            let res = await fetch(`${getFavoritesApi()}/listings/${adId}/favorite`, {
+            const res = await fetch(`${API_URL}/ads/${adId}/favorite`, {
                 method: 'POST',
                 headers: { 'Authorization': `Bearer ${token}` }
-            }).catch(() => null);
-            if (!res || !res.ok) {
-                res = await fetch(`${getFavoritesApi()}/ads/${adId}/favorite`, {
-                    method: 'POST',
-                    headers: { 'Authorization': `Bearer ${token}` }
-                });
-            }
+            });
             const data = await res.json();
             if (res.ok) {
                 return data.favorites; // Returns updated array of favorite IDs
@@ -90,7 +74,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function initFavoriteButtons() {
-        document.querySelectorAll('.elan-card, .product-card, .item-card, .ad-card').forEach(card => {
+        document.querySelectorAll('.ad-card').forEach(card => {
             const btn = card.querySelector('.favorite-btn');
             if (!btn) return;
             
@@ -117,15 +101,8 @@ document.addEventListener("DOMContentLoaded", () => {
             newBtn.addEventListener('click', async (e) => {
                 e.preventDefault();
                 e.stopPropagation();
-                if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
                 
                 if (!getToken()) {
-                    newBtn.classList.remove('favorited');
-                    const updatedIcon = newBtn.querySelector('i');
-                    if (updatedIcon) {
-                        updatedIcon.className = 'far fa-heart';
-                        updatedIcon.style.color = '';
-                    }
                     if(window.toast) window.toast.show('Seçilmişlərə əlavə etmək üçün daxil olun', 'error');
                     else alert('Seçilmişlərə əlavə etmək üçün daxil olun');
                     return;
@@ -187,16 +164,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
         newDetailFavBtn.addEventListener('click', async (e) => {
             e.preventDefault();
-            e.stopPropagation();
-            if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
             
             if (!getToken()) {
-                newDetailFavBtn.classList.remove('active');
-                const newIcon = newDetailFavBtn.querySelector('i');
-                if (newIcon) {
-                    newIcon.className = 'far fa-heart';
-                    newIcon.style.color = '';
-                }
                 if(window.toast) window.toast.show('Seçilmişlərə əlavə etmək üçün daxil olun', 'error');
                 else alert('Seçilmişlərə əlavə etmək üçün daxil olun');
                 return;
@@ -238,16 +207,9 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         try {
-            let res = await fetch(`${getFavoritesApi()}/listings/favorites`, {
-                headers: { 'Authorization': `Bearer ${token}` },
-                silent: true
-            }).catch(() => null);
-            if (!res || !res.ok) {
-                res = await fetch(`${getFavoritesApi()}/ads/favorites`, {
-                    headers: { 'Authorization': `Bearer ${token}` },
-                    silent: true
-                });
-            }
+            const res = await fetch(`${API_URL}/ads/favorites`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
             const data = await res.json();
             
             grid.innerHTML = '';
@@ -259,13 +221,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 data.ads.forEach(ad => {
                     const imageUrl = getImageUrl(ad.images?.[0]);
                     const city = ad.city || "";
-                    const rawBrand = String(ad.brand || "").trim();
-                    const rawModel = String(ad.modelName || "").trim();
-                    const title = (ad.title && String(ad.title).trim())
-                        ? String(ad.title).trim()
-                        : (rawBrand && rawModel && rawModel.toLowerCase().startsWith(rawBrand.toLowerCase())
-                            ? rawModel
-                            : [rawBrand, rawModel].filter(Boolean).join(" ") || "Elan");
+                    const title = [ad.brand, ad.modelName].filter(Boolean).join(" ");
                     const price = `${Number(ad.price || 0).toLocaleString("az-AZ")} AZN`;
                     const date = new Date(ad.createdAt).toLocaleString("az-AZ", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
                     
@@ -277,19 +233,19 @@ document.addEventListener("DOMContentLoaded", () => {
                     aTag.style.cssText = "text-decoration:none;color:inherit;position:relative;display:block;";
                     
                     const card = document.createElement('div');
-                    card.className = 'elan-card product-card item-card';
+                    card.className = 'ad-card';
                     card.setAttribute('data-id', ad._id);
                     card.style.position = 'relative';
 
                     const adImage = document.createElement('div');
-                    adImage.className = 'elan-image product-image';
+                    adImage.className = 'ad-image';
 
                     const img = document.createElement('img');
                     img.src = imageUrl;
                     img.alt = title;
 
                     const badge = document.createElement('span');
-                    badge.className = 'elan-badge product-badge';
+                    badge.className = 'ad-badge';
                     if (ad.sellerType !== 'store') {
                         badge.style.background = 'var(--accent-hover)';
                     }
@@ -307,37 +263,31 @@ document.addEventListener("DOMContentLoaded", () => {
                     adImage.appendChild(favBtn);
 
                     const adInfo = document.createElement('div');
-                    adInfo.className = 'elan-info product-info';
+                    adInfo.className = 'ad-info';
 
                     const priceDiv = document.createElement('div');
-                    priceDiv.className = 'elan-price product-price';
+                    priceDiv.className = 'ad-price';
                     priceDiv.textContent = price;
 
                     const titleDiv = document.createElement('div');
-                    titleDiv.className = 'elan-title product-title';
+                    titleDiv.className = 'ad-title';
                     titleDiv.textContent = title;
 
                     const locDiv = document.createElement('div');
-                    locDiv.className = 'elan-location product-location';
-
-                    const cityBox = document.createElement('span');
-                    cityBox.className = 'elan-city-box';
+                    locDiv.className = 'ad-location';
 
                     const marker = document.createElement('i');
                     marker.className = 'fas fa-map-marker-alt';
 
                     const citySpan = document.createElement('span');
-                    citySpan.className = 'elan-city-label';
                     citySpan.textContent = city;
 
-                    cityBox.appendChild(marker);
-                    cityBox.appendChild(citySpan);
-
                     const dateSpan = document.createElement('span');
-                    dateSpan.className = 'elan-date product-date';
+                    dateSpan.className = 'ad-date';
                     dateSpan.textContent = date;
 
-                    locDiv.appendChild(cityBox);
+                    locDiv.appendChild(marker);
+                    locDiv.appendChild(citySpan);
                     locDiv.appendChild(dateSpan);
 
                     adInfo.appendChild(priceDiv);
@@ -475,9 +425,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Expose init function globally so dynamically loaded ads can re-bind
     window.initializeFavoriteButtons = initFavoriteButtons;
-    window.syncFavoritesUI = initFavoriteButtons;
-    window.initFavorites = initFavoriteButtons;
-    window.initDetailPageFavorite = initDetailPageFavorite;
 
     // Initial load: fetch favorites, then init buttons and render page
     fetchUserFavorites().then(favs => {

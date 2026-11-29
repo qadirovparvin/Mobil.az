@@ -272,7 +272,7 @@ function applyFiltersAndPagination() {
 /* ==========================================================================
    5. API Layer
    ========================================================================== */
-const API_BASE_URL = (typeof window !== "undefined" && window.API_URL) ? window.API_URL : (typeof window !== "undefined" && !['localhost', '127.0.0.1'].includes(window.location.hostname) && window.location.origin ? `${window.location.origin}/api` : "http://localhost:5000/api");
+const API_BASE_URL = (typeof window !== "undefined" && window.API_URL) ? window.API_URL : "http://localhost:5000/api";
 
 function buildApiUrl(endpoint) {
     const cleanedEndpoint = endpoint.startsWith("/") ? endpoint : `/${endpoint}`;
@@ -377,7 +377,7 @@ async function fetchUserFavorites() {
     const token = getAuthToken();
     if (!token) return [];
     try {
-        const url = buildApiUrl("/api/listings/favorites");
+        const url = buildApiUrl("/api/ads/favorites");
         const data = await fetchJson(url, {
             headers: {
                 "Authorization": `Bearer ${token}`
@@ -403,7 +403,7 @@ async function toggleFavoriteApi(adId) {
         return null;
     }
     try {
-        const url = buildApiUrl(`/api/listings/${adId}/favorite`);
+        const url = buildApiUrl(`/api/ads/${adId}/favorite`);
         const data = await fetchJson(url, {
             method: "POST",
             headers: {
@@ -564,11 +564,7 @@ function handleContact() {
     const safeTelHref = getSafeTelHref(store.contactNumber);
 
     if (safeTelHref) {
-        if (typeof window.openExternalConfirmModal === "function") {
-            window.openExternalConfirmModal(safeTelHref, { formattedNumber: store.contactNumber });
-        } else {
-            window.location.href = safeTelHref;
-        }
+        window.location.href = safeTelHref;
     }
 }
 
@@ -891,8 +887,7 @@ function renderHero() {
     if (elements.storeMetaJoined) {
         const joinedDate = store.createdAt ? new Date(store.createdAt) : null;
         if (joinedDate && !isNaN(joinedDate.getTime())) {
-            const monthNames = ['Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'İyun', 'İyul', 'Avqust', 'Sentyabr', 'Oktyabr', 'Noyabr', 'Dekabr'];
-            elements.storeMetaJoined.textContent = `${monthNames[joinedDate.getMonth()]} ${joinedDate.getFullYear()}`;
+            elements.storeMetaJoined.textContent = joinedDate.toLocaleDateString(getActiveLocale());
             elements.storeMetaJoined.setAttribute("datetime", joinedDate.toISOString());
         } else {
             elements.storeMetaJoined.textContent = "2025";
@@ -1158,13 +1153,7 @@ function renderSidebar() {
     const businessContent = document.getElementById("sidebar-business-content");
     if (businessContent) {
         const legalName = (store.businessDetails && store.businessDetails.legalName) || store.storeName || '-';
-        const regDate = store.createdAt ? (() => {
-            const d = new Date(store.createdAt);
-            if (isNaN(d.getTime())) return '-';
-            const day = String(d.getDate()).padStart(2, '0');
-            const monthNames = ['Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'İyun', 'İyul', 'Avqust', 'Sentyabr', 'Oktyabr', 'Noyabr', 'Dekabr'];
-            return `${day} ${monthNames[d.getMonth()]} ${d.getFullYear()}`;
-        })() : '-';
+        const regDate = store.createdAt ? new Date(store.createdAt).toLocaleDateString(getActiveLocale()) : '-';
         businessContent.innerHTML = `
             <div class="sidebar-info-row"><strong>VÖEN:</strong> <span>${store.voen || '-'}</span></div>
             <div class="sidebar-info-row"><strong>Hüquqi ad:</strong> <span>${legalName}</span></div>

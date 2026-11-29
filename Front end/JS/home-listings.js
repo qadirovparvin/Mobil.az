@@ -65,13 +65,11 @@ document.addEventListener("DOMContentLoaded", function () {
             return "";
         }
 
-        return date.toLocaleString("az-AZ", {
-            day: "2-digit",
-            month: "2-digit",
-            year: "numeric",
-            hour: "2-digit",
-            minute: "2-digit"
-        });
+        // Some browsers/builds have no "az-AZ" ICU data — toLocaleString then
+        // silently falls back to ISO ("2026-11-03 19:34"). Format manually so
+        // the dd.mm.yyyy, hh:mm shape is guaranteed everywhere.
+        const pad2 = (n) => String(n).padStart(2, "0");
+        return `${pad2(date.getDate())}.${pad2(date.getMonth() + 1)}.${date.getFullYear()}, ${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
     }
 
     function mapCardCategory(category) {

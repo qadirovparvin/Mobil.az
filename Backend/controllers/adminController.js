@@ -15,14 +15,6 @@ const { invalidateCache } = require('../utils/redisClient');
 const { safeJoinPrivate } = require('../utils/privateFileService');
 const { readBoolean, readEnum, readObjectId, readString, safePageLimit, validateAllowedFields } = require('../utils/securityValidation');
 
-const SUPER_ADMIN_EMAIL = 'mobilim.az@gmail.com';
-
-const isSuperAdminUser = (user) => {
-    if (!user) return false;
-    const email = String(user.email || '').trim().toLowerCase();
-    return email === SUPER_ADMIN_EMAIL;
-};
-
 const writeAudit = async (req, { targetModel, target, action, previousState, newState, reason = '', metadata = null }) => {
     await AuditLog.create({
         actor: req.user?._id || null,
@@ -44,7 +36,7 @@ const writeAudit = async (req, { targetModel, target, action, previousState, new
 // @access  Private/Admin
 const getAdminStats = async (req, res, next) => {
     try {
-        const totalUsers = await User.countDocuments({ status: { $ne: 'deleted' }, isDeleted: { $ne: true } });
+        const totalUsers = await User.countDocuments();
         const totalAds = await Ad.countDocuments();
         const activeAds = await Ad.countDocuments({ status: 'active' });
         const totalStores = await Store.countDocuments();
@@ -75,39 +67,22 @@ const getAdminStats = async (req, res, next) => {
 // @access  Private/Admin
 const getAllUsers = async (req, res, next) => {
     try {
-        validateAllowedFields(req.query, ['page', 'limit', 'search', 'q', 'status'], 'query');
+        validateAllowedFields(req.query, ['page', 'limit', 'search', 'q'], 'query');
         const page = parseInt(req.query.page, 10) || 1;
         const limit = parseInt(req.query.limit, 10) || 20;
         const skip = (page - 1) * limit;
 
         const search = String(req.query.search || req.query.q || '').trim();
-        const status = String(req.query.status || '').trim();
-        const andConditions = [];
+        const filter = {};
         if (search) {
             const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-            andConditions.push({
-                $or: [
-                    { name: { $regex: escaped, $options: 'i' } },
-                    { lastName: { $regex: escaped, $options: 'i' } },
-                    { email: { $regex: escaped, $options: 'i' } },
-                    { phone: { $regex: escaped, $options: 'i' } }
-                ]
-            });
+            filter.$or = [
+                { name: { $regex: escaped, $options: 'i' } },
+                { lastName: { $regex: escaped, $options: 'i' } },
+                { email: { $regex: escaped, $options: 'i' } },
+                { phone: { $regex: escaped, $options: 'i' } }
+            ];
         }
-        if (status === 'deleted') {
-            andConditions.push({
-                $or: [{ status: 'deleted' }, { isDeleted: true }]
-            });
-        } else if (status) {
-            andConditions.push({ status: status, isDeleted: { $ne: true } });
-        } else {
-            // Standart istifadəçi siyahısında silinmiş istifadəçilər əks olunmur
-            andConditions.push({
-                status: { $ne: 'deleted' },
-                isDeleted: { $ne: true }
-            });
-        }
-        const filter = andConditions.length > 0 ? { $and: andConditions } : {};
 
         const totalUsers = await User.countDocuments(filter);
         const users = await User.find(filter)
@@ -256,76 +231,21 @@ const getUserDetails = async (req, res, next) => {
     }
 };
 
-// @desc    Get all ads (paginated & filtered)
+// @desc    Get all ads (paginated)
 // @route   GET /api/admin/ads
 // @access  Private/Admin
 const getAllAds = async (req, res, next) => {
     try {
-        validateAllowedFields(req.query, ['page', 'limit', 'search', 'q', 'status', 'promoRequest', 'promotionType'], 'query');
-        const { page, limit, skip } = safePageLimit(req.query, { defaultLimit: 20, maxLimit: 100 });
+        validateAllowedFields(req.query, ['page', 'limit'], 'query');
+        const { page, limit, skip } = safePageLimit(req.query, { defaultLimit: 10, maxLimit: 100 });
 
-        const search = String(req.query.search || req.query.q || '').trim();
-        const status = String(req.query.status || '').trim();
-        const promoRequest = String(req.query.promoRequest || '').trim();
-        const promotionType = String(req.query.promotionType || '').trim();
+        const ads = await Ad.find().populate('author', 'name email').sort({ createdAt: -1 }).skip(skip).limit(limit);
+        const total = await Ad.countDocuments();
 
-        const andConditions = [
-            { status: { $ne: DELETED_AD_STATUS } }
-        ];
-
-        if (search) {
-            const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-            andConditions.push({
-                $or: [
-                    { title: { $regex: escaped, $options: 'i' } },
-                    { brand: { $regex: escaped, $options: 'i' } },
-                    { modelName: { $regex: escaped, $options: 'i' } },
-                    { city: { $regex: escaped, $options: 'i' } },
-                    { contactPhone: { $regex: escaped, $options: 'i' } }
-                ]
-            });
-        }
-
-        if (status === 'promo_requests' || promoRequest === 'pending') {
-            andConditions.push({ promotionRequestStatus: 'pending' });
-        } else if (status === 'pending') {
-            andConditions.push({ status: 'pending' });
-        } else if (status === 'active') {
-            andConditions.push({ status: 'active' });
-        } else if (status === 'rejected') {
-            andConditions.push({ status: 'rejected' });
-        } else if (status === 'vip') {
-            andConditions.push({ promotionType: 'VIP' });
-        } else if (status === 'pro') {
-            andConditions.push({ promotionType: 'PRO' });
-        } else if (status && status !== 'all') {
-            andConditions.push({ status: status });
-        }
-
-        if (promotionType && promotionType !== 'all') {
-            andConditions.push({ promotionType: promotionType });
-        }
-
-        const filter = andConditions.length > 0 ? { $and: andConditions } : {};
-
-        const [ads, total, pendingCount, promoRequestsCount, activeCount] = await Promise.all([
-            Ad.find(filter).populate('author', 'name lastName email phone').sort({ createdAt: -1 }).skip(skip).limit(limit),
-            Ad.countDocuments(filter),
-            Ad.countDocuments({ status: 'pending' }),
-            Ad.countDocuments({ status: { $ne: DELETED_AD_STATUS }, promotionRequestStatus: 'pending' }),
-            Ad.countDocuments({ status: 'active' })
-        ]);
-
-        const totalPages = Math.ceil(total / limit) || 1;
+        const totalPages = Math.ceil(total / limit);
         res.json({
             success: true,
             data: ads,
-            counts: {
-                total,
-                pending: pendingCount,
-                promoRequests: promoRequestsCount,
-                active: activeCount
-            },
             pagination: { page, limit, totalAds: total, totalPages, hasNextPage: page < totalPages, hasPreviousPage: page > 1 }
         });
     } catch (error) {
@@ -517,14 +437,11 @@ module.exports = {
         try {
             const user = await User.findById(req.params.id).select('+refreshTokens');
             if (!user) return res.status(404).json({ success: false, message: 'İstifadəçi tapılmadı' });
-            if (user.role === 'admin' || isSuperAdminUser(user)) return res.status(403).json({ success: false, message: 'Admin silinə bilməz' });
+            if (user.role === 'admin') return res.status(403).json({ success: false, message: 'Admin silinə bilməz' });
             const previousStatus = user.status;
 
             await session.withTransaction(async () => {
                 user.status = 'deleted';
-                user.isDeleted = true;
-                user.deletedAt = new Date();
-                user.deletionReason = 'Admin tərəfindən silindi';
                 user.refreshTokens = [];
                 user.tokenVersion = (user.tokenVersion || 0) + 1;
                 user.sessionVersion = (user.sessionVersion || 0) + 1;
@@ -563,7 +480,7 @@ module.exports = {
 
             const user = await User.findById(req.params.id).select('+refreshTokens');
             if (!user) return res.status(404).json({ success: false, message: 'İstifadəçi tapılmadı' });
-            if (user.role === 'admin' || isSuperAdminUser(user)) return res.status(403).json({ success: false, message: 'Admin statusu dəyişdirilə bilməz' });
+            if (user.role === 'admin') return res.status(403).json({ success: false, message: 'Admin statusu dəyişdirilə bilməz' });
 
             const previousStatus = user.status;
             user.status = cleanStatus;
@@ -943,229 +860,6 @@ module.exports = {
         } catch (err) {
             if (next) next(err);
             else res.status(500).json({ message: err.message });
-        }
-    },
-
-    // @desc    Update user role (user / admin)
-    // @route   PATCH /api/admin/users/:id/role
-    // @access  Private/Admin
-    updateUserRole: async (req, res, next) => {
-        try {
-            validateAllowedFields(req.body, ['role'], 'body');
-            const { role } = req.body;
-            const cleanRole = readEnum(role, ['user', 'admin'], { fieldName: 'role', required: true, maxLength: 20 });
-
-            const user = await User.findById(req.params.id).select('+refreshTokens');
-            if (!user) return res.status(404).json({ success: false, message: 'İstifadəçi tapılmadı' });
-
-            if (isSuperAdminUser(user)) {
-                return res.status(403).json({
-                    success: false,
-                    message: 'Əsas super admin hesabının (mobilim.az@gmail.com) rolu dəyişdirilə bilməz'
-                });
-            }
-
-            if (req.user && req.user._id && req.user._id.toString() === user._id.toString() && cleanRole !== 'admin') {
-                return res.status(400).json({
-                    success: false,
-                    message: 'Öz admin rolunuzu ləğv edə bilməzsiniz'
-                });
-            }
-
-            const previousRole = user.role;
-            user.role = cleanRole;
-            user.refreshTokens = [];
-            user.tokenVersion = (user.tokenVersion || 0) + 1;
-            user.sessionVersion = (user.sessionVersion || 0) + 1;
-            await user.save();
-
-            await writeAudit(req, {
-                targetModel: 'User',
-                target: user._id,
-                action: 'user.role_changed',
-                previousState: { role: previousRole },
-                newState: { role: user.role }
-            });
-
-            return res.json({
-                success: true,
-                message: `İstifadəçinin rolu uğurla '${cleanRole}' olaraq təyin edildi`,
-                data: {
-                    _id: user._id,
-                    role: user.role
-                }
-            });
-        } catch (error) {
-            next(error);
-        }
-    },
-
-    // @desc    Manually assign or remove ad promotion (VIP / PRO / Premium / BumpUp / none)
-    // @route   PATCH /api/admin/ads/:id/promotion
-    // @access  Private/Admin
-    updateAdPromotion: async (req, res, next) => {
-        try {
-            validateAllowedFields(req.body, ['promotionType', 'durationDays'], 'body');
-            const { promotionType, durationDays } = req.body;
-            const allowedPromos = ['none', 'VIP', 'PRO', 'Premium', 'BumpUp', 'Urgent'];
-            const cleanType = readEnum(promotionType, allowedPromos, { fieldName: 'promotionType', required: true, maxLength: 20 });
-            const days = Math.max(0, parseInt(durationDays, 10) || 0);
-
-            const ad = await Ad.findById(req.params.id);
-            if (!ad) return res.status(404).json({ success: false, message: 'Elan tapılmadı' });
-            if (ad.status === DELETED_AD_STATUS) {
-                return res.status(400).json({ success: false, message: 'Silinmiş elana promosiya təyin edilə bilməz' });
-            }
-
-            const previousPromo = {
-                promotionType: ad.promotionType,
-                promotionStartedAt: ad.promotionStartedAt,
-                promotionExpiresAt: ad.promotionExpiresAt,
-                isBoosted: ad.isBoosted
-            };
-
-            const now = new Date();
-            if (cleanType === 'none') {
-                ad.promotionType = 'none';
-                ad.promotionStartedAt = null;
-                ad.promotionExpiresAt = null;
-                ad.isBoosted = false;
-            } else if (cleanType === 'BumpUp') {
-                ad.isBoosted = true;
-                ad.boostedAt = now;
-                ad.boostCount = (ad.boostCount || 0) + 1;
-                ad.createdAt = now;
-            } else {
-                ad.promotionType = cleanType;
-                ad.promotionStartedAt = now;
-                if (days > 0) {
-                    ad.promotionExpiresAt = new Date(now.getTime() + days * 24 * 60 * 60 * 1000);
-                } else {
-                    ad.promotionExpiresAt = new Date(now.getTime() + 3650 * 24 * 60 * 60 * 1000); // 10 years / permanent
-                }
-            }
-
-            await ad.save();
-
-            try {
-                await invalidateCache('ads:VIP:cache:*');
-                await invalidateCache('ads:PRO:cache:*');
-                await invalidateCache('ads:cache:*');
-                await invalidateCache('ads:search:*');
-            } catch (cacheErr) {}
-
-            await writeAudit(req, {
-                targetModel: 'Ad',
-                target: ad._id,
-                action: 'ad.promotion_updated',
-                previousState: previousPromo,
-                newState: {
-                    promotionType: ad.promotionType,
-                    promotionExpiresAt: ad.promotionExpiresAt,
-                    isBoosted: ad.isBoosted
-                }
-            });
-
-            return res.json({
-                success: true,
-                message: cleanType === 'none'
-                    ? 'Elanın promosiya statusu ləğv edildi (Standart elan)'
-                    : `Elan uğurla '${cleanType}' statusuna keçirildi (${days > 0 ? days + ' gün' : 'Daimi / Limitsiz'})`,
-                data: ad
-            });
-        } catch (error) {
-            next(error);
-        }
-    },
-
-    // @desc    Approve VIP / PRO promotion request
-    // @route   PUT /api/admin/ads/:id/approve-promo
-    // @access  Private/Admin
-    approvePromotionRequest: async (req, res, next) => {
-        try {
-            validateAllowedFields(req.body, ['promotionType', 'days'], 'body');
-            const ad = await Ad.findOne({ _id: req.params.id, status: { $ne: DELETED_AD_STATUS } });
-            if (!ad) return res.status(404).json({ success: false, message: 'Elan tapılmadı' });
-
-            const targetPromo = (req.body.promotionType || ad.promotionRequest || 'VIP').toUpperCase();
-            const validPromo = ['VIP', 'PRO', 'PREMIUM'].includes(targetPromo) ? (targetPromo === 'PREMIUM' ? 'PRO' : targetPromo) : 'VIP';
-            const days = parseInt(req.body.days, 10) || (validPromo === 'PRO' ? 15 : 7);
-
-            ad.promotionType = validPromo;
-            ad.promotionRequestStatus = 'approved';
-            ad.isBoosted = true;
-            ad.boostedAt = new Date();
-            ad.promotionStartedAt = new Date();
-            ad.promotionExpiresAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
-
-            if (ad.status === 'pending') {
-                ad.status = 'active';
-                ad.publishedAt = new Date();
-                ad.expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
-            }
-            await ad.save();
-            await invalidateCache('ads:VIP:cache:*');
-            await invalidateCache('ads:PRO:cache:*');
-
-            await Notification.create({
-                user: ad.author,
-                type: 'ad_status',
-                title: `Elanınız ${validPromo} oldu! 👑`,
-                body: `"${ad.brand} ${ad.modelName}" elanınız üçün ${validPromo} sorğusu təsdiqləndi (${days} gün aktivdir).`,
-                link: `/elan/${ad._id}`
-            });
-
-            await writeAudit(req, {
-                targetModel: 'Ad',
-                target: ad._id,
-                action: 'ad.promo_approved',
-                newState: { promotionType: ad.promotionType, promotionExpiresAt: ad.promotionExpiresAt }
-            });
-
-            res.json({
-                success: true,
-                message: `Elan uğurla ${validPromo} statusuna yüksəldildi!`,
-                data: ad
-            });
-        } catch (error) {
-            next(error);
-        }
-    },
-
-    // @desc    Reject VIP / PRO promotion request
-    // @route   PUT /api/admin/ads/:id/reject-promo
-    // @access  Private/Admin
-    rejectPromotionRequest: async (req, res, next) => {
-        try {
-            const ad = await Ad.findOne({ _id: req.params.id, status: { $ne: DELETED_AD_STATUS } });
-            if (!ad) return res.status(404).json({ success: false, message: 'Elan tapılmadı' });
-
-            const oldRequest = ad.promotionRequest || 'Promo';
-            ad.promotionRequestStatus = 'rejected';
-            await ad.save();
-
-            await Notification.create({
-                user: ad.author,
-                type: 'ad_status',
-                title: `${oldRequest} Sorğusu Qəbul Edilmədi`,
-                body: `"${ad.brand} ${ad.modelName}" elanınız üçün ${oldRequest} istəyi hazırda qəbul edilmədi.`,
-                link: '/cabinet.html#my-ads'
-            });
-
-            await writeAudit(req, {
-                targetModel: 'Ad',
-                target: ad._id,
-                action: 'ad.promo_rejected',
-                newState: { promotionRequestStatus: 'rejected' }
-            });
-
-            res.json({
-                success: true,
-                message: `${oldRequest} sorğusu rədd edildi`,
-                data: ad
-            });
-        } catch (error) {
-            next(error);
         }
     }
 };

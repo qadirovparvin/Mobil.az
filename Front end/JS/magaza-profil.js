@@ -1,7 +1,7 @@
 "use strict";
 
 document.addEventListener("DOMContentLoaded", async function () {
-    const API_BASE = window.API_URL || window.API_BASE || (typeof window !== 'undefined' && !['localhost', '127.0.0.1'].includes(window.location.hostname) && window.location.origin ? `${window.location.origin}/api` : 'http://localhost:5000/api');
+    const API_BASE = window.API_URL || window.API_BASE || localStorage.getItem('apiUrl') || 'http://localhost:5000/api';
     const API_ORIGIN = API_BASE.replace(/\/api\/?$/, "");
 
     // ── 1. Retrieve Store ID from URL ──────────────────────
@@ -42,9 +42,11 @@ document.addEventListener("DOMContentLoaded", async function () {
         if (!value) return "";
         const date = new Date(value);
         if (Number.isNaN(date.getTime())) return "";
-        const day = String(date.getDate()).padStart(2, '0');
-        const monthNames = ['Yan', 'Fev', 'Mar', 'Apr', 'May', 'İyn', 'İyl', 'Avq', 'Sen', 'Okt', 'Noy', 'Dek'];
-        return `${day} ${monthNames[date.getMonth()]} ${date.getFullYear()}`;
+        return date.toLocaleDateString("az-AZ", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric"
+        });
     }
 
     function getStarsHtml(rating) {
@@ -152,14 +154,7 @@ document.addEventListener("DOMContentLoaded", async function () {
                 adsGridEl.innerHTML = ads.map(ad => {
                     const imageUrl = getImageUrl(ad.images?.[0]);
                     const adCity = escapeHtml(ad.city || store.city || "Bakı");
-                    const rawBrand = String(ad.brand || "").trim();
-                    const rawModel = String(ad.modelName || "").trim();
-                    const fullTitle = (ad.title && String(ad.title).trim())
-                        ? String(ad.title).trim()
-                        : (rawBrand && rawModel && rawModel.toLowerCase().startsWith(rawBrand.toLowerCase())
-                            ? rawModel
-                            : [rawBrand, rawModel].filter(Boolean).join(" ") || "Elan");
-                    const title = escapeHtml(fullTitle);
+                    const title = escapeHtml([ad.brand, ad.modelName].filter(Boolean).join(" "));
                     const detailUrl = `elan-detail.html?id=${encodeURIComponent(ad._id)}`;
                     const conditionText = ad.condition || "Yeni";
                     const badgeStyle = conditionText === "Yeni" ? "" : ' style="background:#e67e22;"';
@@ -227,11 +222,7 @@ document.addEventListener("DOMContentLoaded", async function () {
                         callBtn.style.background = 'linear-gradient(135deg,#28a745,#20c997)';
                         callRevealed = true;
                     } else {
-                        if (typeof window.openExternalConfirmModal === 'function') {
-                            window.openExternalConfirmModal(`tel:${store.contactNumber}`, { formattedNumber: store.contactNumber });
-                        } else {
-                            window.location.href = `tel:${store.contactNumber}`;
-                        }
+                        window.location.href = `tel:${store.contactNumber}`;
                     }
                 });
             } else {

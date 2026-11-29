@@ -5,22 +5,18 @@ const { DELETED_AD_STATUS } = require('./adLifecycle');
 
 const CHAT_USER_FIELDS = 'name lastName avatar status disabled isBlocked isBanned';
 
-const validateChatParticipants = async ({ senderId, recipientId, adId }, { allowDeletedAd = false } = {}) => {
-    const adQuery = allowDeletedAd
-        ? { _id: adId }
-        : { _id: adId, status: { $ne: DELETED_AD_STATUS } };
-
+const validateChatParticipants = async ({ senderId, recipientId, adId }) => {
     const [ad, sender, recipient] = await Promise.all([
-        Ad.findOne(adQuery).select('_id author status'),
+        Ad.findOne({ _id: adId, status: { $ne: DELETED_AD_STATUS } }).select('_id author status'),
         User.findById(senderId).select(CHAT_USER_FIELDS),
         User.findById(recipientId).select(CHAT_USER_FIELDS)
     ]);
 
-    if (!ad && !allowDeletedAd) {
+    if (!ad) {
         return { valid: false, status: 404, message: 'Elan tapılmadı' };
     }
     
-    if (ad && ad.author.toString() !== senderId.toString() && ad.author.toString() !== recipientId.toString() && !allowDeletedAd) {
+    if (ad.author.toString() !== senderId.toString() && ad.author.toString() !== recipientId.toString()) {
         return { valid: false, status: 403, message: 'Yalnız elan sahibi ilə mesajlaşmaq mümkündür' };
     }
 
@@ -36,14 +32,15 @@ const validateChatParticipants = async ({ senderId, recipientId, adId }, { allow
 
 const isVisibleConversation = (conversation) => {
     const lastMessage = conversation?.lastMessage;
-    if (!lastMessage) return false;
-    const sender = lastMessage.sender;
-    const recipient = lastMessage.recipient;
+    const ad = lastMessage?.ad;
+    const sender = lastMessage?.sender;
+    const recipient = lastMessage?.recipient;
 
-    // Participants must be valid accounts (not banned/deleted)
     return Boolean(
-        (!sender || isAccountAllowed(sender)) &&
-        (!recipient || isAccountAllowed(recipient))
+        ad &&
+        ad.status !== DELETED_AD_STATUS &&
+        isAccountAllowed(sender) &&
+        isAccountAllowed(recipient)
     );
 };
 

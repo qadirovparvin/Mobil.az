@@ -18,7 +18,6 @@ if (process.env.NODE_ENV === 'production') {
 const redisConfig = require('./config/redis');
 const { redisClient, waitForRedisReady } = redisConfig;
 const os = require('os');
-const fs = require('fs');
 
 if (process.env.SENTRY_DSN) {
     Sentry.init({
@@ -44,7 +43,7 @@ if (process.env.SENTRY_DSN) {
                         if (data.password) data.password = '[REDACTED]';
                         if (data.code) data.code = '[REDACTED]';
                         event.request.data = isString ? JSON.stringify(data) : data;
-                    } catch (e) { }
+                    } catch (e) {}
                 }
             }
             return event;
@@ -53,26 +52,25 @@ if (process.env.SENTRY_DSN) {
 }
 
 const { getTranslation } = require('./utils/translations');
-const express = require('express');
+const express       = require('express');
 const mongoose = require('mongoose');
 const logger = require('./utils/logger');
-const http = require('http');
-const { Server } = require('socket.io');
-const cors = require('cors');
-const helmet = require('helmet');
-const path = require('path');
-const bcrypt = require('bcryptjs');
-const rateLimit = require('express-rate-limit');
+const http          = require('http');
+const { Server }    = require('socket.io');
+const cors          = require('cors');
+const helmet        = require('helmet');
+const path          = require('path');
+const bcrypt        = require('bcryptjs');
+const rateLimit     = require('express-rate-limit');
 const mongoSanitize = require('express-mongo-sanitize');
-const connectDB = require('./config/db');
+const connectDB     = require('./config/db');
 const xssMiddleware = require('./middlewares/xssMiddleware');
-const User = require('./models/User');
-const Message = require('./models/Message');
+const User          = require('./models/User');
+const Message       = require('./models/Message');
 const { isAccountAllowed, getAccountDeniedMessage } = require('./utils/accountSecurity');
 const { validateChatMessagePayload } = require('./utils/chatSecurity');
 const { validateChatParticipants } = require('./utils/chatGuards');
 const { verifyAccessToken } = require('./utils/authSecurity');
-const { ensureDemoAds } = require('./scripts/ensure_demo_ads');
 const { buildCorsOptions } = require('./utils/corsPolicy');
 const { buildHelmetOptions } = require('./utils/cspConfig');
 const { rejectNoSqlOperators, validationErrorHandler } = require('./utils/securityValidation');
@@ -126,8 +124,8 @@ try {
 }
 
 // ── Connect to Database & Auto-Seed Admin ────────────────
-const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'mobilim.az@gmail.com';
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'Gadirov!090803';
+const ADMIN_EMAIL    = process.env.ADMIN_EMAIL;
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
 
 if (!ADMIN_EMAIL || !ADMIN_PASSWORD) {
     logger.error('❌ CRITICAL ERROR: ADMIN_EMAIL and ADMIN_PASSWORD environment variables are not defined.');
@@ -136,49 +134,23 @@ if (!ADMIN_EMAIL || !ADMIN_PASSWORD) {
 
 async function seedAdmin() {
     try {
-        const adminsToEnsure = [
-            {
-                email: ADMIN_EMAIL,
-                password: ADMIN_PASSWORD,
-                name: 'Admin',
-                lastName: 'Mobilim.az',
-                phone: '+994120000000'
-            }
-        ];
-
-        for (const adm of adminsToEnsure) {
-            const cleanEmail = adm.email.trim().toLowerCase();
-            const salt = await bcrypt.genSalt(10);
-            const hashed = await bcrypt.hash(adm.password, salt);
-
-            const existing = await User.findOne({ email: cleanEmail });
-            if (existing) {
-                existing.role = 'admin';
-                existing.status = 'active';
-                existing.isVerified = true;
-                existing.password = hashed;
-                existing.twoFactorEnabled = false;
-                existing.loginAttempts = 0;
-                existing.lockUntil = null;
-                if (!existing.username) existing.username = 'admin';
-                if (!existing.phone) existing.phone = adm.phone;
-                await existing.save();
-                logger.info('✅ Admin account updated & verified: ' + cleanEmail);
-            } else {
-                await User.create({
-                    name: adm.name,
-                    lastName: adm.lastName,
-                    email: cleanEmail,
-                    phone: adm.phone,
-                    password: hashed,
-                    role: 'admin',
-                    status: 'active',
-                    isVerified: true,
-                    twoFactorEnabled: false
-                });
-                logger.info('✅ Admin account seeded: ' + cleanEmail);
-            }
+        const exists = await User.findOne({ email: ADMIN_EMAIL });
+        if (exists) {
+            logger.info('ℹ️  Admin account already exists — skipping seed.');
+            return;
         }
+        const salt   = await bcrypt.genSalt(10);
+        const hashed = await bcrypt.hash(ADMIN_PASSWORD, salt);
+        await User.create({
+            name:     'Admin',
+            lastName: 'Mobil',
+            email:    ADMIN_EMAIL,
+            password: hashed,
+            role:     'admin',
+            status:   'active',
+            isVerified: true
+        });
+        logger.info('✅ Admin account seeded: ' + ADMIN_EMAIL);
     } catch (err) {
         logger.error('❌ Admin seed failed:', err.message);
     }
@@ -223,9 +195,6 @@ const runScheduledExpiryChecks = async () => {
 connectDB().then(async () => {
     await seedAdmin();
     await ensureDefaultPackages();
-    if (process.env.SEED_DEMO_ADS === 'true') {
-        await ensureDemoAds();
-    }
     if (process.env.DISABLE_IN_PROCESS_SCHEDULER !== 'true') {
         setTimeout(runScheduledExpiryChecks, 5000);
         setInterval(runScheduledExpiryChecks, Number(process.env.EXPIRY_CHECK_INTERVAL_MS || 60 * 60 * 1000));
@@ -244,8 +213,6 @@ const server = http.createServer(app);
 
 if (process.env.TRUST_PROXY_HOPS) {
     app.set('trust proxy', Number(process.env.TRUST_PROXY_HOPS));
-} else if (process.env.RENDER === 'true' || process.env.NODE_ENV === 'production') {
-    app.set('trust proxy', 1);
 }
 
 // ── CORS Configuration ────────────────────────────────────
@@ -298,7 +265,7 @@ const globalLimiter = rateLimit({
 
 const authLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,  // 15 minutes
-    max: 60,                    // max 60 login/register attempts per 15min
+    max: 30,                    // max 30 login/register attempts per 15min
     store: createServerLimiterStore('rl:auth:'),
     passOnStoreError: false,
     standardHeaders: true,
@@ -369,7 +336,7 @@ app.post('/api/auth/send-otp', verificationIpLimiter);
 app.post('/api/auth/verify-otp', verificationIpLimiter);
 app.post('/api/auth/forgot-password', passwordResetLimiter);
 app.post('/api/auth/resend-reset', passwordResetLimiter);
-app.post(['/api/ads', '/api/listings', '/api/items', '/api/elanlar'], strictLimiter);
+app.post('/api/ads', strictLimiter);
 app.post('/api/reports', strictLimiter);
 app.post('/api/wallet/topup', strictLimiter);
 app.post('/api/wallet/packages/purchase', strictLimiter);
@@ -377,45 +344,28 @@ app.post('/api/wallet/packages/payment-session', strictLimiter);
 
 // Serve uploaded files and default assets statically
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
-// Fallback for missing uploads on ephemeral disks (e.g. Render restart)
-app.use('/uploads', (req, res) => {
-    const fileName = path.basename(req.path || '');
-    if (fileName) {
-        const assetPath = path.join(__dirname, '../Front end/assets/images', fileName);
-        if (fs.existsSync(assetPath)) {
-            return res.sendFile(assetPath);
-        }
-    }
-    const defaultSvg = path.join(__dirname, '../Front end/assets/images/default-ad.svg');
-    if (fs.existsSync(defaultSvg)) {
-        res.setHeader('Content-Type', 'image/svg+xml');
-        return res.sendFile(defaultSvg);
-    }
-    return res.redirect(302, '/assets/images/default-ad.svg');
-});
 app.use('/images', express.static(path.join(__dirname, '../Front end/images')));
 app.use('/assets', express.static(path.join(__dirname, '../Front end/assets')));
 app.use('/Photo', express.static(path.join(__dirname, '../Front end/Photo')));
 app.use('/photo', express.static(path.join(__dirname, '../Front end/Photo')));
+app.use('/Front end', express.static(path.join(__dirname, '../Front end')));
+app.use('/Frontend', express.static(path.join(__dirname, '../Front end')));
+app.use(express.static(path.join(__dirname, '../Front end')));
 
 // ── API Routes ────────────────────────────────────────────
-app.use('/api/auth', authLimiter, require('./routes/authRoutes'));
-app.use('/api/user', require('./routes/userRoutes'));
-const adRoutes = require('./routes/adRoutes');
-app.use('/api/ads', adRoutes);
-app.use('/api/listings', adRoutes);
-app.use('/api/items', adRoutes);
-app.use('/api/elanlar', adRoutes);
-app.use('/api/stores', require('./routes/storeRoutes'));
-app.use('/api/wallet', require('./routes/walletRoutes'));
-app.use('/api/messages', require('./routes/messageRoutes'));
+app.use('/api/auth',          authLimiter, require('./routes/authRoutes'));
+app.use('/api/user',          require('./routes/userRoutes'));
+app.use('/api/ads',           require('./routes/adRoutes'));
+app.use('/api/stores',        require('./routes/storeRoutes'));
+app.use('/api/wallet',        require('./routes/walletRoutes'));
+app.use('/api/messages',      require('./routes/messageRoutes'));
 app.use('/api/notifications', require('./routes/notificationRoutes'));
-app.use('/api/reports', require('./routes/reportRoutes'));
-app.use('/api/upload', uploadLimiter, require('./routes/uploadRoutes'));
-app.use('/api/admin', require('./routes/adminRoutes'));
-app.use('/api/reviews', require('./routes/reviewRoutes'));
-app.use('/api/questions', require('./routes/questionRoutes'));
-app.use('/api/referral', require('./routes/referralRoutes'));
+app.use('/api/reports',       require('./routes/reportRoutes'));
+app.use('/api/upload',        uploadLimiter, require('./routes/uploadRoutes'));
+app.use('/api/admin',         require('./routes/adminRoutes'));
+app.use('/api/reviews',       require('./routes/reviewRoutes'));
+app.use('/api/questions',     require('./routes/questionRoutes'));
+app.use('/api/referral',      require('./routes/referralRoutes'));
 
 app.get('/api/categories', (req, res) => {
     res.json({
@@ -447,43 +397,27 @@ app.get('/api/health-detailed', (req, res) => {
 app.get('/', (req, res) => {
     res.json({
         message: 'Mobilim.az API v1.0',
-        status: 'running',
+        status:  'running',
         endpoints: {
-            auth: '/api/auth',
-            user: '/api/user',
-            ads: '/api/ads',
-            stores: '/api/stores',
-            wallet: '/api/wallet',
-            messages: '/api/messages',
+            auth:          '/api/auth',
+            user:          '/api/user',
+            ads:           '/api/ads',
+            stores:        '/api/stores',
+            wallet:        '/api/wallet',
+            messages:      '/api/messages',
             notifications: '/api/notifications',
-            upload: '/api/upload'
+            upload:        '/api/upload'
         }
     });
-});
-
-// ── Referral Link Handler ─────────────────────────────────
-app.get('/ref/:code', (req, res) => {
-    const rawCode = String(req.params.code || '').trim();
-    const cleanCode = encodeURIComponent(rawCode.slice(0, 32));
-    res.redirect(302, `/signup.html?ref=${cleanCode}`);
 });
 
 // ── Static Files Serving ─────────────────────────────────
 const frontendDir = path.join(__dirname, '..', 'Front end');
 const frontendAltDir = path.join(__dirname, '..', 'Frontend');
-const staticOptions = {
-    setHeaders: (res, filePath) => {
-        if (filePath.endsWith('.html') || filePath.endsWith('.js') || filePath.endsWith('.css')) {
-            res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
-            res.setHeader('Pragma', 'no-cache');
-            res.setHeader('Expires', '0');
-        }
-    }
-};
-app.use(express.static(frontendDir, staticOptions));
-app.use('/Frontend', express.static(frontendAltDir, staticOptions));
-app.use('/Front%20end', express.static(frontendDir, staticOptions));
-app.use('/Front end', express.static(frontendDir, staticOptions));
+app.use(express.static(frontendDir));
+app.use('/Frontend', express.static(frontendAltDir));
+app.use('/Front%20end', express.static(frontendDir));
+app.use('/Front end', express.static(frontendDir));
 
 app.use(validationErrorHandler);
 
@@ -615,7 +549,16 @@ io.on('connection', (socket) => {
                 text
             });
             if (!validation.valid) {
-                socket.emit('message_error', { message: 'Mesaj düzgün formatda deyil' });
+                // Give the sender a precise reason instead of a generic one —
+                // sanitizer-eaten text ('<3', 'a < b') is the common case.
+                const rawTrim = typeof text === 'string' ? text.trim() : '';
+                let reason = 'Mesaj düzgün formatda deyil';
+                if (rawTrim && !validation.sanitizedText) {
+                    reason = 'Mesajdakı simvollar təhlükəsizlik filtri tərəfindən tam silindi (məs. "<"). Zəhmət olmasa mesajı yenidən yazın.';
+                } else if (typeof text === 'string' && text.length > 2000) {
+                    reason = 'Mesaj çox uzundur (maksimum 2000 simvol)';
+                }
+                socket.emit('message_error', { message: reason });
                 return;
             }
 
@@ -633,7 +576,7 @@ io.on('connection', (socket) => {
                 socket.emit('message_error', { message: chatCheck.message });
                 return;
             }
-
+            
             // 1. Save to Database first
             const newMessage = await Message.create({
                 sender: socket.user.id,
@@ -647,10 +590,10 @@ io.on('connection', (socket) => {
 
             // 2. Broadcast to recipient's room
             io.to(recipient).emit('receive_message', populatedMsg);
-
+            
             // 3. Emit back to sender as well (so it syncs across their own tabs)
             io.to(socket.user.id).emit('receive_message', populatedMsg);
-
+            
         } catch (error) {
             logger.error("Socket error saving message:", error);
         }
@@ -667,7 +610,7 @@ io.on('connection', (socket) => {
                 { _id: { $in: messageIds }, recipient: socket.user.id, isDelivered: false },
                 { $set: { isDelivered: true, deliveredAt: now } }
             );
-
+            
             // Fetch one to find sender, or loop
             const sample = await Message.findById(messageIds[0]);
             if (sample && sample.sender) {
@@ -689,7 +632,7 @@ io.on('connection', (socket) => {
                 { _id: { $in: messageIds }, recipient: socket.user.id, isRead: false },
                 { $set: { isRead: true, readAt: now, isDelivered: true, deliveredAt: now } } // also mark delivered if not already
             );
-
+            
             const sample = await Message.findById(messageIds[0]);
             if (sample && sample.sender) {
                 io.to(sample.sender.toString()).emit('messages_read', { messageIds, readAt: now });
@@ -712,7 +655,7 @@ io.on('connection', (socket) => {
     socket.on('disconnect', () => {
         socketMessageRateLimits.delete(socket.id);
         logger.info(`Socket disconnected: ${socket.id}`);
-
+        
         const count = (userSocketCounts.get(userId) || 1) - 1;
         if (count <= 0) {
             userSocketCounts.delete(userId);
@@ -752,7 +695,7 @@ const gracefulShutdown = () => {
         try {
             await mongoose.connection.close();
             logger.info('MongoDB connection closed.');
-
+            
             const { redis } = require('./utils/redisClient');
             if (redis) {
                 await redis.quit();

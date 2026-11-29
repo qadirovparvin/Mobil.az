@@ -7,7 +7,7 @@
    ================================================================ */
 
 document.addEventListener('DOMContentLoaded', () => {
-    const API   = window.API_URL || (typeof window !== 'undefined' && !['localhost', '127.0.0.1'].includes(window.location.hostname) && window.location.origin ? `${window.location.origin}/api` : 'http://localhost:5000/api');
+    const API   = window.API_URL || 'http://localhost:5000/api';
     const TOKEN = () => {
         if (typeof window.getAuthToken === 'function') {
             const t = window.getAuthToken();
@@ -456,19 +456,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const navItems     = document.querySelectorAll('.nav-item[data-target]');
     const viewSections = document.querySelectorAll('.view-section');
 
-    function isMobile() {
-        return window.innerWidth <= 768;
-    }
-
     window.switchTab = function(targetId) {
         navItems.forEach(nav => {
             const active = nav.dataset.target === targetId;
             nav.classList.toggle('active', active);
         });
         viewSections.forEach(v => v.classList.toggle('active', v.id === targetId));
-        if (isMobile()) {
-            closeMobileSidebar();
-        }
     };
 
     navItems.forEach(item => item.addEventListener('click', e => {
@@ -476,68 +469,10 @@ document.addEventListener('DOMContentLoaded', () => {
         window.switchTab(item.dataset.target);
     }));
 
-    /* ── Sidebar mobile toggle & desktop collapse ────────────────── */
-    const sidebarBackdrop = document.getElementById('sidebarBackdrop');
-    const sidebarCloseBtn = document.getElementById('sidebarCloseBtn');
-
-    function openMobileSidebar() {
-        if (!sidebar) return;
-        sidebar.classList.remove('collapsed');
-        sidebar.classList.add('open');
-        if (sidebarBackdrop) sidebarBackdrop.classList.add('active');
-        document.body.classList.add('sidebar-mobile-open');
-    }
-
-    function closeMobileSidebar() {
-        if (!sidebar) return;
-        sidebar.classList.remove('open');
-        if (sidebarBackdrop) sidebarBackdrop.classList.remove('active');
-        document.body.classList.remove('sidebar-mobile-open');
-    }
-
-    function toggleSidebar(e) {
-        if (e) {
-            e.preventDefault();
-            e.stopPropagation();
-        }
-        if (!sidebar) return;
-        if (isMobile()) {
-            if (sidebar.classList.contains('open')) {
-                closeMobileSidebar();
-            } else {
-                openMobileSidebar();
-            }
-        } else {
-            sidebar.classList.toggle('collapsed');
-        }
-    }
-
+    /* ── Sidebar mobile toggle ──────────────────────────────────── */
     if (sidebarToggle && sidebar) {
-        sidebarToggle.addEventListener('click', toggleSidebar);
+        sidebarToggle.addEventListener('click', () => sidebar.classList.toggle('collapsed'));
     }
-    if (sidebarCloseBtn) {
-        sidebarCloseBtn.addEventListener('click', (e) => {
-            e.preventDefault();
-            closeMobileSidebar();
-        });
-    }
-    if (sidebarBackdrop) {
-        sidebarBackdrop.addEventListener('click', closeMobileSidebar);
-    }
-
-    // Auto-close on ESC
-    document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && isMobile() && sidebar && sidebar.classList.contains('open')) {
-            closeMobileSidebar();
-        }
-    });
-
-    // Reset mobile open state on desktop resize
-    window.addEventListener('resize', () => {
-        if (!isMobile() && sidebar && sidebar.classList.contains('open')) {
-            closeMobileSidebar();
-        }
-    });
 
     /* ── Logout ─────────────────────────────────────────────────── */
     if (logoutBtn) {
@@ -596,9 +531,8 @@ document.addEventListener('DOMContentLoaded', () => {
        ═══════════════════════════════════════════════════════════ */
     function renderRecentUsers(users) {
         if (!recentUsersTable) return;
-        const validUsers = (users || []).filter(u => u.status !== 'deleted' && u.isDeleted !== true);
-        if (!validUsers.length) { recentUsersTable.innerHTML = emptyRow(4, 'İstifadəçi tapılmadı.'); return; }
-        recentUsersTable.innerHTML = validUsers.slice(0,5).map(u => `
+        if (!users.length) { recentUsersTable.innerHTML = emptyRow(4, 'İstifadəçi tapılmadı.'); return; }
+        recentUsersTable.innerHTML = users.slice(0,5).map(u => `
             <tr>
                 <td><div class="user-cell">
                     <div class="user-avatar">${esc((u.name||'?')[0].toUpperCase())}</div>
@@ -615,44 +549,31 @@ document.addEventListener('DOMContentLoaded', () => {
        ═══════════════════════════════════════════════════════════ */
     function renderUsers(users) {
         if (!allUsersTable) return;
-        const displayUsers = currentUsersStatus === 'deleted'
-            ? users
-            : (users || []).filter(u => u.status !== 'deleted' && u.isDeleted !== true);
-        if (!displayUsers.length) { allUsersTable.innerHTML = emptyRow(10, 'İstifadəçi tapılmadı.'); return; }
-        allUsersTable.innerHTML = displayUsers.map(u => {
+        if (!users.length) { allUsersTable.innerHTML = emptyRow(10, 'İstifadəçi tapılmadı.'); return; }
+        allUsersTable.innerHTML = users.map(u => {
             const name      = esc([u.name, u.lastName].filter(Boolean).join(' ') || '—');
-            const isDeleted = u.status === 'deleted' || u.isDeleted === true;
             const isFroz    = u.status === 'frozen';
             const isBanned  = u.status === 'banned';
             const isAdm     = u.role   === 'admin';
-            const isSuperAdm= (u.email || '').trim().toLowerCase() === 'mobilim.az@gmail.com';
             const adsCount  = u.adsCount || 0;
             const balance   = Number(u.balance ?? u.walletBalance ?? 0).toFixed(2);
             const refCount  = u.referralCount || 0;
 
-            const statusBadge = isDeleted
-                ? '<span class="badge" style="background:rgba(239, 68, 68, 0.15);color:#ef4444;border:1px solid rgba(239, 68, 68, 0.3);font-weight:600;"><i class="fas fa-trash-can" style="font-size:10px;margin-right:4px;"></i>Silinib</span>'
-                : isBanned
-                    ? '<span class="badge badge-danger">Ban</span>'
-                    : isFroz
-                        ? '<span class="badge badge-warning">Dondurulmuş</span>'
-                        : '<span class="badge badge-success">Aktiv</span>';
-
-            const roleBadge = isSuperAdm
-                ? '<span class="badge" style="background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;font-weight:700;box-shadow:0 2px 6px rgba(245,158,11,0.3);"><i class="fas fa-crown" style="margin-right:4px;"></i>Super Admin</span>'
-                : isAdm
-                    ? '<span class="badge" style="background:rgba(99,102,241,0.18);color:#6366f1;border:1px solid rgba(99,102,241,0.35);font-weight:700;"><i class="fas fa-shield-halved" style="margin-right:4px;"></i>admin</span>'
-                    : '<span class="badge badge-success">user</span>';
+            const statusBadge = isBanned
+                ? '<span class="badge badge-danger">Ban</span>'
+                : isFroz
+                    ? '<span class="badge badge-warning">Dondurulmuş</span>'
+                    : '<span class="badge badge-success">Aktiv</span>';
 
             return `
             <tr data-uid="${esc(u._id)}" data-name="${name}">
                 <td><div class="user-cell" style="cursor:pointer;" onclick="window.openUserDetailModal('${esc(u._id)}')" title="Detallara baxmaq üçün klikləyin">
-                    <div class="user-avatar" style="background:${isSuperAdm?'rgba(245,158,11,0.2)':isAdm?'rgba(99,102,241,0.15)':''}; color:${isSuperAdm?'#f59e0b':isAdm?'#6366F1':''}">${esc((u.name||'?')[0].toUpperCase())}</div>
+                    <div class="user-avatar" style="background:${isAdm?'rgba(239, 68, 68, 0.15)':''}; color:${isAdm?'#EF4444':''}">${esc((u.name||'?')[0].toUpperCase())}</div>
                     <span><strong>${name}</strong></span>
                 </div></td>
                 <td>${esc(u.email||'—')}</td>
                 <td>${esc(u.phone||'—')}</td>
-                <td>${roleBadge}</td>
+                <td><span class="badge ${isAdm?'badge-primary':'badge-success'}">${esc(u.role||'user')}</span></td>
                 <td><strong>${adsCount}</strong></td>
                 <td><strong style="color:#10b981;">${balance} ₼</strong></td>
                 <td><span class="badge badge-info" style="background:rgba(99, 102, 241, 0.12);color:#6366f1;font-weight:600;">${refCount}</span></td>
@@ -663,28 +584,23 @@ document.addEventListener('DOMContentLoaded', () => {
                         <button class="btn-icon" title="Detallı bax" onclick="window.openUserDetailModal('${esc(u._id)}')" style="color:var(--primary);">
                             <i class="fas fa-eye"></i>
                         </button>
-                        <button class="btn-icon role-btn" title="${isSuperAdm ? 'Əsas Super Admin (Toxunulmazdır)' : isDeleted ? 'Silinmiş hesab' : isAdm ? 'Rolu dəyiş (Admin statusundan çıxar)' : 'Rolu dəyiş (Admin təyin et)'}"
-                            onclick="window.openRoleChangeModal('${esc(u._id)}', '${name}', '${esc(u.email||'')}', '${isAdm ? 'admin' : 'user'}')"
-                            ${isSuperAdm || isDeleted ? 'disabled' : ''}>
-                            <i class="fas ${isSuperAdm ? 'fa-crown' : isAdm ? 'fa-user-shield' : 'fa-user-gear'}"></i>
-                        </button>
-                        <button class="btn-icon freeze" title="${isDeleted ? 'Silinmiş hesab' : isFroz ? 'Aktivləşdir' : 'Dondur'}"
+                        <button class="btn-icon freeze" title="${isFroz?'Aktivləşdir':'Dondur'}"
                             data-action="${isFroz?'unfreeze':'freeze'}" data-id="${esc(u._id)}"
-                            ${isSuperAdm || isAdm || isDeleted ? 'disabled title="Dondurula bilməz"' : ''}>
+                            ${isAdm?'disabled title="Admin silinmir"':''}>
                             <i class="fas ${isFroz?'fa-play':'fa-snowflake'}"></i>
                         </button>
                         ${!isBanned ? `
-                            <button onclick="banUser('${esc(u._id)}')" class="btn btn-danger btn-sm" ${isSuperAdm || isAdm || isDeleted ? 'disabled title="Ban edilmir"' : 'title="İstifadəçini banla"'}>
+                            <button onclick="banUser('${esc(u._id)}')" class="btn btn-danger btn-sm" ${isAdm ? 'disabled title="Admin ban edilmir"' : 'title="İstifadəçini banla"'}>
                                 <i class="fas fa-ban"></i> Ban
                             </button>
                         ` : `
-                            <button onclick="unbanUser('${esc(u._id)}')" class="btn btn-success btn-sm" ${isSuperAdm || isAdm || isDeleted ? 'disabled' : 'title="Banı qaldır"'}>
+                            <button onclick="unbanUser('${esc(u._id)}')" class="btn btn-success btn-sm" ${isAdm ? 'disabled' : 'title="Banı qaldır"'}>
                                 <i class="fas fa-check"></i> Unban
                             </button>
                         `}
-                        <button class="btn-icon delete" title="${isDeleted ? 'Artıq silinib' : 'Sil'}"
+                        <button class="btn-icon delete" title="Sil"
                             data-action="delete-user" data-id="${esc(u._id)}"
-                            ${isSuperAdm || isAdm || isDeleted ? 'disabled title="Admin silinə bilməz"' : ''}>
+                            ${isAdm?'disabled title="Admin silinmir"':''}>
                             <i class="fas fa-trash-can"></i>
                         </button>
                     </div>
@@ -699,7 +615,7 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             await adminApi(`users/${id}/ban`, { method: 'PUT', body: { status: 'banned' } });
             toast('İstifadəçi ban edildi.', 'success');
-            await window.loadUsers(currentUserPage, currentUsersSearch, currentUsersStatus);
+            await window.loadUsers(currentUserPage, currentUsersSearch);
         } catch (err) {
             toast('Xəta baş verdi: ' + (err.message || err), 'error');
         }
@@ -712,7 +628,7 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             await adminApi(`users/${id}/ban`, { method: 'PUT', body: { status: 'active' } });
             toast('İstifadəçinin banı qaldırıldı.', 'success');
-            await window.loadUsers(currentUserPage, currentUsersSearch, currentUsersStatus);
+            await window.loadUsers(currentUserPage, currentUsersSearch);
         } catch (err) {
             toast('Xəta baş verdi: ' + (err.message || err), 'error');
         }
@@ -725,20 +641,17 @@ document.addEventListener('DOMContentLoaded', () => {
     let currentUserPage = 1;
     const usersPerPage = 20;
     let currentUsersSearch = '';
-    let currentUsersStatus = '';
     let userSearchTimer = null;
 
-    window.loadUsers = async function(page = 1, search = currentUsersSearch, status = currentUsersStatus) {
+    window.loadUsers = async function(page = 1, search = currentUsersSearch) {
         currentUserPage = page;
         currentUsersSearch = search;
-        currentUsersStatus = status;
         const tbody = document.getElementById('allUsersTable');
         if (tbody) tbody.innerHTML = '<tr><td colspan="10" class="text-muted loading-cell">Yüklənir…</td></tr>';
 
         try {
             const queryParam = search ? `&search=${encodeURIComponent(search)}` : '';
-            const statusParam = status ? `&status=${encodeURIComponent(status)}` : '';
-            const data = await adminApi(`users?page=${page}&limit=${usersPerPage}${queryParam}${statusParam}`);
+            const data = await adminApi(`users?page=${page}&limit=${usersPerPage}${queryParam}`);
             const users = data?.users || data?.data || [];
             const totalPages = data?.totalPages || data?.pagination?.totalPages || 1;
             const currentPage = data?.currentPage || data?.pagination?.page || page;
@@ -800,9 +713,8 @@ document.addEventListener('DOMContentLoaded', () => {
         clearTimeout(userSearchTimer);
         userSearchTimer = setTimeout(() => {
             const searchValue = document.getElementById('userSearch')?.value.trim() || '';
-            const statusValue = document.getElementById('userStatusFilter')?.value.trim() || '';
             currentUserPage = 1;
-            window.loadUsers(1, searchValue, statusValue);
+            window.loadUsers(1, searchValue);
         }, 300);
     };
 
@@ -812,9 +724,8 @@ document.addEventListener('DOMContentLoaded', () => {
             clearTimeout(userSearchTimer);
             userSearchTimer = setTimeout(() => {
                 const searchValue = userSearchInput.value.trim();
-                const statusValue = document.getElementById('userStatusFilter')?.value.trim() || '';
                 currentUserPage = 1;
-                window.loadUsers(1, searchValue, statusValue);
+                window.loadUsers(1, searchValue);
             }, 300);
         });
     }
@@ -835,11 +746,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 try {
                     await adminApi(`users/${id}`, { method: 'DELETE' });
                     toast(`${name} silindi.`, 'success');
-                    await window.loadUsers(currentUserPage, currentUsersSearch, currentUsersStatus);
-                    try {
-                        const stats = await adminApi('stats');
-                        if (stats?.data) renderStats(stats.data);
-                    } catch (_) {}
+                    await window.loadUsers(currentUserPage, currentUsersSearch);
                 } catch(err) { toast(err.message, 'error'); }
             }
 
@@ -1031,10 +938,8 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     /* ══════════════════════════════════════════════════════════════
-       RENDER: Ads (with approve / reject / promo requests / delete)
+       RENDER: Ads (with approve / reject / delete)
        ═══════════════════════════════════════════════════════════ */
-    let currentAdFilter = 'all';
-
     function renderAds(ads) {
         if (!allAdsTable) return;
         if (!ads.length) { allAdsTable.innerHTML = emptyRow(7, 'Elan tapılmadı.'); return; }
@@ -1042,57 +947,25 @@ document.addEventListener('DOMContentLoaded', () => {
             const title  = esc([a.brand, a.modelName].filter(Boolean).join(' ') || a.title || '—');
             const author = esc(a.author?.name || a.author?.email || '—');
             const status = esc(a.status || '—');
-            const promo  = esc(a.promotionType || 'none');
+            const promo  = esc(a.promotionType || 'yoxdur');
             const stLower = (a.status || '').toLowerCase();
-            const hasPromoReq = a.promotionRequestStatus === 'pending';
-            const reqPromoType = a.promotionRequest || 'VIP';
-
-            const statusBadge = stLower === 'pending'
-                ? '<span class="badge badge-warning" style="font-weight:700;"><i class="fas fa-clock" style="margin-right:3px;"></i>İstək (Gözləyir)</span>'
-                : stLower === 'active'
-                    ? '<span class="badge badge-success">Aktiv</span>'
-                    : stLower === 'rejected'
-                        ? '<span class="badge badge-danger">Rədd edildi</span>'
-                        : `<span class="badge badge-primary">${status}</span>`;
-
-            let promoBadge = '<span class="badge" style="background:rgba(148,163,184,0.15);color:#94a3b8;">Standart</span>';
-            if (hasPromoReq) {
-                promoBadge = `<span class="badge" style="background:linear-gradient(135deg,#f59e0b,#8b5cf6);color:#fff;font-weight:700;box-shadow:0 2px 8px rgba(245,158,11,0.35);animation:pulse 2s infinite;"><i class="fas fa-crown" style="margin-right:3px;"></i>${reqPromoType} Sorğusu!</span>`;
-            } else if (promo === 'VIP') {
-                promoBadge = '<span class="badge" style="background:linear-gradient(135deg,#f59e0b,#b45309);color:#fff;font-weight:700;"><i class="fas fa-crown" style="margin-right:3px;"></i>VIP</span>';
-            } else if (promo === 'PRO') {
-                promoBadge = '<span class="badge" style="background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:#fff;font-weight:700;"><i class="fas fa-bolt" style="margin-right:3px;"></i>PRO</span>';
-            } else if (promo === 'Premium') {
-                promoBadge = '<span class="badge" style="background:linear-gradient(135deg,#ec4899,#be185d);color:#fff;font-weight:700;"><i class="fas fa-gem" style="margin-right:3px;"></i>Premium</span>';
-            } else if (promo === 'BumpUp' || a.isBoosted) {
-                promoBadge = '<span class="badge" style="background:rgba(59,130,246,0.15);color:#3b82f6;border:1px solid rgba(59,130,246,0.3);"><i class="fas fa-arrow-trend-up" style="margin-right:3px;"></i>İrəli</span>';
-            }
-
+            const statusBadge = stLower === 'active' ? 'badge-success'
+                              : stLower === 'rejected' ? 'badge-danger'
+                              : stLower === 'pending'  ? 'badge-warning' : 'badge-primary';
             return `
             <tr data-adid="${esc(a._id)}" data-title="${title}">
                 <td><strong>${title}</strong></td>
                 <td>${esc(a.price??'—')} ₼</td>
                 <td>${author}</td>
-                <td>${statusBadge}</td>
-                <td>${promoBadge}</td>
+                <td><span class="badge ${statusBadge}">${status}</span></td>
+                <td><span class="badge ${promo!=='yoxdur'?'badge-primary':'badge-success'}">${promo}</span></td>
                 <td>${fmtDate(a.createdAt)}</td>
                 <td>
-                    <div class="action-btns" style="display:flex;align-items:center;gap:6px;">
-                        ${hasPromoReq ? `
-                            <button class="btn-icon" style="background:rgba(245,158,11,0.2);color:#f59e0b;border:1px solid rgba(245,158,11,0.4);" title="${reqPromoType} Sorğusunu Təsdiqlə" onclick="window.approvePromoRequest('${esc(a._id)}', '${reqPromoType}', '${title}')">
-                                <i class="fas fa-crown"></i>
-                            </button>
-                            <button class="btn-icon" style="background:rgba(239,68,68,0.15);color:#ef4444;border:1px solid rgba(239,68,68,0.3);" title="Promo Sorğusunu Rədd et" onclick="window.rejectPromoRequest('${esc(a._id)}', '${title}')">
-                                <i class="fas fa-ban"></i>
-                            </button>
-                        ` : ''}
-                        <button class="btn-icon promo" title="Promosiya təyin et (VIP / PRO)" onclick="window.openPromoteAdModal('${esc(a._id)}', '${title}', '${promo}')">
-                            <i class="fas fa-crown"></i>
-                        </button>
-                        <button class="btn-icon approve" title="${stLower === 'pending' ? 'Normal Elanı Təsdiqlə (Aktiv et)' : 'Təsdiqlə'}" data-action="approve-ad" data-id="${esc(a._id)}">
+                    <div class="action-btns">
+                        <button class="btn-icon approve" title="Təsdiqlə" data-action="approve-ad" data-id="${esc(a._id)}">
                             <i class="fas fa-check"></i>
                         </button>
-                        <button class="btn-icon reject" title="${stLower === 'pending' ? 'Normal Elanı Rədd et' : 'Rədd et'}" data-action="reject-ad" data-id="${esc(a._id)}">
+                        <button class="btn-icon reject" title="Rədd et" data-action="reject-ad" data-id="${esc(a._id)}">
                             <i class="fas fa-xmark"></i>
                         </button>
                         <button class="btn-icon delete" title="Sil" data-action="delete-ad" data-id="${esc(a._id)}">
@@ -1104,97 +977,11 @@ document.addEventListener('DOMContentLoaded', () => {
         }).join('');
     }
 
-    window.updateAdCountBadges = function(ads, counts) {
-        const total = counts?.total ?? ads.length;
-        const pending = counts?.pending ?? ads.filter(a => (a.status || '').toLowerCase() === 'pending').length;
-        const promoReqs = counts?.promoRequests ?? ads.filter(a => a.promotionRequestStatus === 'pending').length;
-        const active = counts?.active ?? ads.filter(a => (a.status || '').toLowerCase() === 'active').length;
-
-        const elAll = document.getElementById('adCountAll');
-        const elPending = document.getElementById('adCountPending');
-        const elPromoReqs = document.getElementById('adCountPromoRequests');
-        const elActive = document.getElementById('adCountActive');
-
-        if (elAll) elAll.textContent = total;
-        if (elPending) elPending.textContent = pending;
-        if (elPromoReqs) elPromoReqs.textContent = promoReqs;
-        if (elActive) elActive.textContent = active;
-    };
-
-    window.filterAdsByStatus = function() {
-        const sel = document.getElementById('adStatusFilter');
-        currentAdFilter = sel ? sel.value : 'all';
-        applyAdsFilter();
-    };
-
-    window.selectAdFilterTab = function(filterKey) {
-        currentAdFilter = filterKey;
-        const sel = document.getElementById('adStatusFilter');
-        if (sel) sel.value = filterKey;
-        document.querySelectorAll('.admin-quick-tabs .quick-tab-btn').forEach(btn => {
-            const match = btn.getAttribute('data-ad-filter') === filterKey;
-            btn.classList.toggle('active', match);
-            btn.style.boxShadow = match ? '0 0 0 2px var(--primary)' : 'none';
-        });
-        applyAdsFilter();
-    };
-
-    function applyAdsFilter() {
-        const q = (document.getElementById('adSearch')?.value || '').trim().toLowerCase();
-        let filtered = cachedAds;
-
-        if (currentAdFilter === 'pending') {
-            filtered = filtered.filter(a => (a.status || '').toLowerCase() === 'pending');
-        } else if (currentAdFilter === 'promo_requests') {
-            filtered = filtered.filter(a => a.promotionRequestStatus === 'pending');
-        } else if (currentAdFilter === 'active') {
-            filtered = filtered.filter(a => (a.status || '').toLowerCase() === 'active');
-        } else if (currentAdFilter === 'vip') {
-            filtered = filtered.filter(a => a.promotionType === 'VIP');
-        } else if (currentAdFilter === 'pro') {
-            filtered = filtered.filter(a => a.promotionType === 'PRO');
-        } else if (currentAdFilter === 'rejected') {
-            filtered = filtered.filter(a => (a.status || '').toLowerCase() === 'rejected');
-        }
-
-        if (q) {
-            filtered = filtered.filter(a =>
-                ([a.brand, a.modelName, a.title, a.author?.name, a.author?.email].filter(Boolean).join(' ')).toLowerCase().includes(q)
-            );
-        }
-
-        renderAds(filtered);
-    }
-
     window.filterAds = function() {
-        applyAdsFilter();
-    };
-
-    window.approvePromoRequest = async function(id, type, title) {
-        const ok = await confirm('Promo Sorğusunu Təsdiqlə', `"${title || 'Bu elan'}" üçün ${type || 'VIP'} statusu təsdiqlənsin?`);
-        if (!ok) return;
-        try {
-            await adminApi(`ads/${id}/approve-promo`, {
-                method: 'PUT',
-                body: JSON.stringify({ promotionType: type })
-            });
-            toast(`Elan uğurla ${type} statusuna yüksəldildi!`, 'success');
-            await window.loadAllData();
-        } catch(err) {
-            toast(err.message || 'Xəta baş verdi', 'error');
-        }
-    };
-
-    window.rejectPromoRequest = async function(id, title) {
-        const ok = await confirm('Promo Sorğusunu Rədd et', `"${title || 'Bu elan'}" üçün promo sorğusu rədd edilsin?`);
-        if (!ok) return;
-        try {
-            await adminApi(`ads/${id}/reject-promo`, { method: 'PUT' });
-            toast('Promo sorğusu rədd edildi.', 'info');
-            await window.loadAllData();
-        } catch(err) {
-            toast(err.message || 'Xəta baş verdi', 'error');
-        }
+        const q = document.getElementById('adSearch')?.value.toLowerCase() || '';
+        renderAds(cachedAds.filter(a =>
+            ([a.brand,a.modelName,a.title].filter(Boolean).join(' ')).toLowerCase().includes(q)
+        ));
     };
 
     if (allAdsTable) {
@@ -1466,160 +1253,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     /* ══════════════════════════════════════════════════════════════
-       USER ROLE MANAGEMENT MODAL
-       ═══════════════════════════════════════════════════════════ */
-    let currentRoleUserId = null;
-
-    window.openRoleChangeModal = function(userId, userName, userEmail, currentRole) {
-        currentRoleUserId = userId;
-        const modal = document.getElementById('roleModal');
-        const nameEl = document.getElementById('roleModalUserName');
-        const emailEl = document.getElementById('roleModalUserEmail');
-        const warnEl = document.getElementById('roleAdminWarning');
-        const radioUser = document.getElementById('roleChoiceUser');
-        const radioAdmin = document.getElementById('roleChoiceAdmin');
-
-        if (nameEl) nameEl.textContent = userName || 'İstifadəçi';
-        if (emailEl) emailEl.textContent = userEmail || '';
-
-        if (currentRole === 'admin') {
-            if (radioAdmin) radioAdmin.checked = true;
-            if (warnEl) warnEl.style.display = 'block';
-        } else {
-            if (radioUser) radioUser.checked = true;
-            if (warnEl) warnEl.style.display = 'none';
-        }
-
-        if (modal) modal.classList.remove('hidden');
-    };
-
-    window.closeRoleModal = function() {
-        currentRoleUserId = null;
-        const modal = document.getElementById('roleModal');
-        if (modal) modal.classList.add('hidden');
-    };
-
-    // Toggle admin warning on radio choice
-    const rAdmin = document.getElementById('roleChoiceAdmin');
-    const rUser  = document.getElementById('roleChoiceUser');
-    if (rAdmin && rUser) {
-        rAdmin.addEventListener('change', () => {
-            const warnEl = document.getElementById('roleAdminWarning');
-            if (warnEl) warnEl.style.display = rAdmin.checked ? 'block' : 'none';
-        });
-        rUser.addEventListener('change', () => {
-            const warnEl = document.getElementById('roleAdminWarning');
-            if (warnEl) warnEl.style.display = 'none';
-        });
-    }
-
-    window.submitRoleChange = async function() {
-        if (!currentRoleUserId) return;
-        const selectedRole = document.querySelector('input[name="userRoleChoice"]:checked')?.value || 'user';
-        const btn = document.getElementById('btnSaveUserRole');
-
-        try {
-            if (btn) { btn.disabled = true; btn.textContent = 'Yadda saxlanılır…'; }
-            const res = await adminApi(`users/${currentRoleUserId}/role`, {
-                method: 'PATCH',
-                body: { role: selectedRole }
-            });
-
-            toast(res?.message || 'İstifadəçi rolu uğurla yeniləndi.', 'success');
-            window.closeRoleModal();
-            await window.loadUsers(currentUserPage, currentUsersSearch, currentUsersStatus);
-        } catch (err) {
-            toast(err.message || 'Rolu dəyişərkən xəta baş verdi', 'error');
-        } finally {
-            if (btn) { btn.disabled = false; btn.textContent = 'Yadda Saxla'; }
-        }
-    };
-
-    /* ══════════════════════════════════════════════════════════════
-       MANUAL AD PROMOTION MODAL
-       ═══════════════════════════════════════════════════════════ */
-    let currentPromoteAdId = null;
-
-    window.openPromoteAdModal = function(adId, adTitle, currentPromo) {
-        currentPromoteAdId = adId;
-        const modal = document.getElementById('promoteAdModal');
-        const titleEl = document.getElementById('promoteModalAdTitle');
-        const statusEl = document.getElementById('promoteModalCurrentStatus');
-        const typeSelect = document.getElementById('promoteTypeSelect');
-
-        if (titleEl) titleEl.textContent = adTitle || 'Elan';
-        if (statusEl) {
-            statusEl.textContent = currentPromo && currentPromo !== 'none' ? currentPromo : 'Standart (Promosiyasız)';
-            statusEl.className = currentPromo && currentPromo !== 'none' ? 'badge badge-primary' : 'badge badge-secondary';
-        }
-
-        if (typeSelect) {
-            typeSelect.value = (currentPromo && ['VIP', 'PRO', 'Premium', 'BumpUp'].includes(currentPromo)) ? currentPromo : 'VIP';
-        }
-
-        window.handlePromoTypeChange();
-        if (modal) modal.classList.remove('hidden');
-    };
-
-    window.closePromoteAdModal = function() {
-        currentPromoteAdId = null;
-        const modal = document.getElementById('promoteAdModal');
-        if (modal) modal.classList.add('hidden');
-    };
-
-    window.handlePromoTypeChange = function() {
-        const typeSelect = document.getElementById('promoteTypeSelect');
-        const durGroup = document.getElementById('promoteDurationGroup');
-        if (!typeSelect || !durGroup) return;
-
-        const val = typeSelect.value;
-        if (val === 'none' || val === 'BumpUp') {
-            durGroup.style.display = 'none';
-        } else {
-            durGroup.style.display = 'block';
-        }
-    };
-
-    window.submitAdPromotion = async function() {
-        if (!currentPromoteAdId) return;
-        const typeSelect = document.getElementById('promoteTypeSelect');
-        const durSelect = document.getElementById('promoteDurationSelect');
-        const btn = document.getElementById('btnSaveAdPromotion');
-
-        const promotionType = typeSelect?.value || 'none';
-        const durationDays = durSelect?.value ? parseInt(durSelect.value, 10) : 7;
-
-        try {
-            if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin" style="margin-right:6px;"></i>Tətbiq edilir…'; }
-            const res = await adminApi(`ads/${currentPromoteAdId}/promotion`, {
-                method: 'PATCH',
-                body: { promotionType, durationDays }
-            });
-
-            toast(res?.message || 'Promosiya uğurla tətbiq edildi.', 'success');
-            window.closePromoteAdModal();
-
-            // Update local cachedAds and re-render
-            const found = cachedAds.find(a => String(a._id || a.id) === String(currentPromoteAdId));
-            if (found && res?.data) {
-                found.promotionType = res.data.promotionType;
-                found.promotionExpiresAt = res.data.promotionExpiresAt;
-                found.isBoosted = res.data.isBoosted;
-                renderAds(cachedAds);
-            } else {
-                await window.loadAllData();
-            }
-        } catch (err) {
-            toast(err.message || 'Promosiya tətbiq edilərkən xəta baş verdi', 'error');
-        } finally {
-            if (btn) {
-                btn.disabled = false;
-                btn.innerHTML = '<i class="fas fa-check" style="margin-right: 6px;"></i>Tətbiq et';
-            }
-        }
-    };
-
-    /* ══════════════════════════════════════════════════════════════
        LOAD ALL DATA
        ═══════════════════════════════════════════════════════════ */
     window.loadAllData = async function loadAll() {
@@ -1643,9 +1276,6 @@ document.addEventListener('DOMContentLoaded', () => {
             cachedAds = Array.isArray(adsR.value.data) ? adsR.value.data : [];
             renderAds(cachedAds);
             renderRecentAds(cachedAds);
-            if (typeof window.updateAdCountBadges === 'function') {
-                window.updateAdCountBadges(cachedAds, adsR.value.counts);
-            }
         }
         if (statsR.status === 'fulfilled' && statsR.value?.data) {
             renderStats(statsR.value.data);

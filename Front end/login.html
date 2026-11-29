@@ -14,7 +14,6 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     
     <script src="JS/config.js"></script>
-    <script src="https://accounts.google.com/gsi/client" async defer></script>
     <script>
         (function() {
             try {
@@ -41,13 +40,13 @@
                 <div class="blob blob-2"></div>
                 <div class="blob blob-3"></div>
             </div>
-            <div class="auth-brand-logo">Mobilim<span>.az</span></div>
+            <div class="auth-brand-logo">Mobil<span>.az</span></div>
             <h1 class="auth-brand-title" data-translate="auth-welcome">Xoş gəldiniz!</h1>
             <p class="auth-brand-sub" data-translate="auth-brand-sub">Azərbaycanın ən böyük telefon bazarına daxil olun.</p>
             <div class="auth-brand-features">
                 <div class="auth-brand-feat"><i class="fas fa-shield-alt"></i><span data-translate="auth-feat-1">SSL ilə qorunan giriş</span></div>
                 <div class="auth-brand-feat"><i class="fas fa-bolt"></i><span data-translate="auth-feat-2">Sürətli və etibarlı</span></div>
-                <div class="auth-brand-feat"><i class="fas fa-mobile-alt"></i><span data-translate="auth-feat-3">Aktual və yoxlanılmış elanlar</span></div>
+                <div class="auth-brand-feat"><i class="fas fa-mobile-alt"></i><span data-translate="auth-feat-3">50,000+ telefon elanı</span></div>
                 <div class="auth-brand-feat"><i class="fas fa-headset"></i><span data-translate="auth-feat-4">24/7 dəstək xidməti</span></div>
             </div>
         </aside>
@@ -86,6 +85,9 @@
                     </button>
                     <button class="social-btn facebook" id="loginFacebookBtn" type="button">
                         <i class="fab fa-facebook-f"></i> Facebook
+                    </button>
+                    <button class="social-btn apple" id="loginAppleBtn" type="button">
+                        <i class="fab fa-apple"></i> Apple
                     </button>
                 </div>
 
@@ -134,19 +136,16 @@
                                 <div class="prefix-wrap input-group" style="margin-bottom:0;">
                                     <i class="fas fa-flag input-icon"></i>
                                     <select id="loginPhonePrefix" aria-label="Ölkə kodu">
-                                        <option value="+994" selected>🇦🇿 +994</option>
+                                        <option value="+994">🇦🇿 +994</option>
                                         <option value="+90">🇹🇷 +90</option>
                                         <option value="+7">🇷🇺 +7</option>
                                         <option value="+1">🇺🇸 +1</option>
                                         <option value="+44">🇬🇧 +44</option>
                                         <option value="+49">🇩🇪 +49</option>
-                                        <option value="+995">🇬🇪 +995</option>
-                                        <option value="+971">🇦🇪 +971</option>
-                                        <option value="other">🌐 Digər</option>
                                     </select>
                                 </div>
                                 <div class="number-wrap input-group" style="margin-bottom:0;">
-                                    <input type="tel" id="loginPhone" placeholder="(50) 000-00-00" data-translate-placeholder="auth-ph-phone" autocomplete="tel" required maxlength="15">
+                                    <input type="tel" id="loginPhone" placeholder="55 123 45 67" data-translate-placeholder="auth-ph-phone" autocomplete="tel" required>
                                     <i class="fas fa-mobile-alt input-icon"></i>
                                 </div>
                             </div>

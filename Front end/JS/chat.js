@@ -1,5 +1,5 @@
 document.addEventListener('DOMContentLoaded', async () => {
-    const API_BASE = window.API_URL || window.API_BASE || (typeof window !== 'undefined' && !['localhost', '127.0.0.1'].includes(window.location.hostname) && window.location.origin ? `${window.location.origin}/api` : 'http://localhost:5000/api');
+    const API_BASE = window.API_URL || window.API_BASE || 'http://localhost:5000/api';
     const SOCKET_URL = API_BASE.replace(/\/api\/?$/, '');
     
     const params = new URLSearchParams(window.location.search);
@@ -52,6 +52,19 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     });
 
+    // Server rejected a message (rate limit / validation / sanitization).
+    // Without this handler, sent messages could silently vanish.
+    socket.on('message_error', (err) => {
+        const reason = (err && err.message) ? err.message : 'Mesaj göndərilmədi';
+        const warn = document.createElement('div');
+        warn.className = 'message send-failed';
+        warn.style.cssText = 'align-self:center;background:rgba(220,38,38,.12);color:#dc2626;border:1px solid rgba(220,38,38,.35);border-radius:12px;padding:6px 14px;font-size:12.5px;margin:6px 0;max-width:90%;';
+        warn.textContent = `⚠ ${reason}`;
+        messagesContainer.appendChild(warn);
+        messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        setTimeout(() => warn.remove(), 6000);
+    });
+
     async function loadChatHistory(adId, otherUserId) {
         messagesContainer.innerHTML = '<div style="text-align:center; padding:40px; color:var(--text-muted);"><i class="fas fa-spinner fa-spin" style="font-size:24px;"></i><br><br>Tarixçə yüklənir...</div>';
         try {
@@ -80,8 +93,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     async function loadAdDetails(adId, otherUserId) {
         try {
-            let res = await fetch(`${API_BASE}/listings/${adId}`).catch(() => null);
-            if (!res || !res.ok) res = await fetch(`${API_BASE}/ads/${adId}`);
+            const res = await fetch(`${API_BASE}/ads/${adId}`);
             if (res.ok) {
                 const adData = await res.json();
                 document.getElementById('chatAdName').textContent = `${adData.brand || ''} ${adData.modelName || ''} - ${adData.price} AZN`;
@@ -180,11 +192,9 @@ document.addEventListener('DOMContentLoaded', async () => {
                     item.onmouseout = () => item.style.background = 'transparent';
                 }
                 
-                const avatarHtml = window.getChatAvatarHtml ? window.getChatAvatarHtml(otherUser, 45) : '';
-
                 item.innerHTML = `
                     <div style="display: flex; gap: 12px; align-items: center;">
-                        ${avatarHtml}
+                        <img src="${otherUser?.avatar || 'Photo/avatar.png'}" alt="${escapeHtml(otherName)} profil şəkli" style="width: 45px; height: 45px; border-radius: 50%; object-fit: cover; border: 1px solid var(--border-color);">
                         <div style="flex: 1; min-width: 0;">
                             <div style="font-weight: 600; font-size: 14px; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(otherName)}</div>
                             <div style="font-size: 12px; color: var(--airy-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 4px;">${escapeHtml(adTitle)}</div>
@@ -295,6 +305,15 @@ document.addEventListener('DOMContentLoaded', async () => {
         
         if (!adId || !sellerId) {
             alert("Söhbət xətası: Alıcı tapılmadı");
+            return;
+        }
+
+        // Guard the known server rejection cases client-side so nothing
+        // silently disappears: '<' fragments get eaten by the sanitizer,
+        // '<3' etc. are rejected outright.
+        const dangerousHtmlPattern = /<\s*(script|iframe|object|embed|link|meta|style)\b|on\w+\s*=|javascript\s*:|data\s*:\s*text\/html/i;
+        if (dangerousHtmlPattern.test(text)) {
+            alert('Mesajda HTML/script elementləri ola bilməz. Zəhmət olmasa mesajı düzəldin.');
             return;
         }
 

@@ -4,7 +4,6 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <script src="JS/config.js"></script>
     <title>Mağazalar - Mobilim.az</title>
     <link rel="stylesheet" href="CSS/general.css">
     <link rel="stylesheet" href="CSS/style.css">
@@ -350,16 +349,13 @@
 </head>
 
 <body>
+    <div style="padding:60px;text-align:center"><h1>Mağazalar tezliklə</h1><p>Hazırda 100+ elan var, mağazalar 500 elandan sonra açılacaq</p><a href="index.html">Elanlara bax</a></div>
     <!-- Header -->
     <header>
         <div class="container">
             <a href="index.html" class="logo">
                 <span class="mobil-logo">Mobilim<span>.az</span></span>
             </a>
-
-            <button class="hamburger" id="hamburgerBtn" aria-label="Menu" aria-expanded="false">
-                <span></span><span></span><span></span>
-            </button>
 
             <div class="header-right">
                 <nav class="menu">
@@ -383,16 +379,10 @@
                         <li class="About" data-translate="About">
                             <a href="about.html"><i class="fas fa-info-circle"></i> Haqqımızda</a>
                         </li>
-                        <li class="Stores nav-stores-item">
-                            <a href="stores.html" class="nav-stores-link" aria-label="Mağazalar">
-                                <i class="fas fa-store nav-stores-icon"></i>
-                                <span class="nav-stores-title" data-translate="header-stores-title">Mağazalar</span>
-                                <span class="nav-stores-badge">
-                                    <span class="badge-pulse-dot"></span>
-                                    <span class="badge-text" data-translate="header-stores-badge-text">Tezliklə</span>
-                                </span>
-                                <span class="nav-stores-tooltip" data-translate="header-stores-tooltip">🚀 Çox yaxında istifadəyə veriləcək!</span>
-                            </a>
+                        <li class="Stores" data-translate="Stores">
+                            <!-- MVP: <a href="stores.html">Mağazalar</a> -->
+                            <!-- MVP: <a href="stores.html"><i class="fas fa-store"></i> Mağazalar</a> -->
+                            <span><i class="fas fa-store"></i> Mağazalar (tezliklə)</span>
                         </li>
                         <li class="Favorite" data-translate="Favorite">
                             <a href="favorite.html"><i class="fas fa-heart"></i> Seçilmişlər</a>
@@ -423,75 +413,26 @@
 
 
     <div class="stores-container">
-        <!-- ── PRO Coming Soon Hero / Launchpad Header ── -->
-        <div class="stores-launch-hero">
-            <div class="stores-status-badge">
-                <span class="status-pulse-dot"></span>
-                <span data-translate="stores-badge-status">ÇOX YAXINDA • HAZIRLANIR</span>
+        <div class="stores-header">
+            <div class="stores-header-text">
+                <h1 data-translate="stores-h1">Sevdiyiniz mağazaları kəşf edin</h1>
+                <p data-translate="stores-p">Bütün mobil telefon və texnologiya mağazaları bir yerdə</p>
             </div>
-            <h1 class="stores-launch-title" data-translate="stores-launch-title">Mobilim.az Mağazalar Şəbəkəsi Tezliklə Xidmətinizdə!</h1>
-            <p class="stores-launch-sub" data-translate="stores-launch-sub">Respublikanın aparıcı telefon mağazaları və rəsmi distribütorları tezliklə vahid məkanda! Mağazalar bölməsi hazırda son tamamlama mərhələsindədir.</p>
         </div>
 
-        <!-- ── Search & Early Action Bar ── -->
-        <div class="stores-filters stores-launch-filters">
+        <div class="stores-filters">
             <div class="search-stores">
-                <input type="text" id="storesSearchInput" data-translate-placeholder="stores-search-placeholder"
-                    placeholder="Mağazalar şəbəkəsi tezliklə istifadəyə veriləcək...">
-                <button type="button" id="storesSearchBtn" data-translate="stores-search-btn"><i class="fas fa-search"></i> Axtar</button>
-                <button type="button" class="add-store-btn" id="openStoreBtn" onclick="handleOpenStoreClick()">
-                    <i class="fas fa-store-alt"></i>
-                    <span data-translate="stores-add-btn">Mağaza Aç</span>
-                    <span class="btn-soon-tag" data-translate="header-stores-badge-text">Tezliklə</span>
-                </button>
+                <input type="text" data-translate-placeholder="stores-search-placeholder"
+                    placeholder="Mağaza adı, məhsul və ya ünvan axtar...">
+                <button type="submit" data-translate="stores-search-btn"><i class="fas fa-search"></i> Axtar</button>
+                <button class="add-store-btn"><a href="create-shop.html" data-translate="stores-add-btn"><i class="fas fa-store-alt"></i> Mağaza Aç</a></button>
             </div>
         </div>
 
-        <!-- ── PRO Feature Preview Showcase ── -->
-        <div class="stores-upcoming-section">
-            <div class="stores-upcoming-grid">
-                <div class="stores-feature-card">
-                    <div class="feature-card-icon"><i class="fas fa-store"></i></div>
-                    <h3 data-translate="stores-feat-1-title">Rəsmi Brend Səhifəsi</h3>
-                    <p data-translate="stores-feat-1-desc">Təsdiqlənmiş (Verified Store) nişanı, xüsusi brend loqosu, mağaza ünvanı və iş saatları.</p>
-                </div>
-                <div class="stores-feature-card">
-                    <div class="feature-card-icon"><i class="fas fa-boxes"></i></div>
-                    <h3 data-translate="stores-feat-2-title">Toplu Elan İdarəetməsi</h3>
-                    <p data-translate="stores-feat-2-desc">Bütün çeşidlərin vahid sistemdən avtomatlaşdırılmış idarə olunması və diler üstünlükləri.</p>
-                </div>
-                <div class="stores-feature-card">
-                    <div class="feature-card-icon"><i class="fas fa-bolt"></i></div>
-                    <h3 data-translate="stores-feat-3-title">Prioritet Vitrin</h3>
-                    <p data-translate="stores-feat-3-desc">Axtarış nəticələrində və ana səhifədə mağaza elanlarının ən ön sıralarda nümayişi.</p>
-                </div>
-                <div class="stores-feature-card">
-                    <div class="feature-card-icon"><i class="fas fa-headset"></i></div>
-                    <h3 data-translate="stores-feat-4-title">Birbaşa Müştəri Əlaqəsi</h3>
-                    <p data-translate="stores-feat-4-desc">Canlı çat, WhatsApp və birbaşa zəng inteqrasiyası ilə anında alıcı cəlbi.</p>
-                </div>
-            </div>
-
-            <!-- ── Early Access / Notification Card ── -->
-            <div class="stores-notify-box">
-                <div class="notify-box-content">
-                    <div class="notify-icon-glow"><i class="fas fa-bell"></i></div>
-                    <div class="notify-text">
-                        <h3 data-translate="stores-notify-title">Açılışda İlk Xəbərdar Olun!</h3>
-                        <p data-translate="stores-notify-desc">Mağazalar bölməsi aktivləşən kimi ilk bildirişi siz alın və xüsusi diler imkanlarından yararlanın.</p>
-                    </div>
-                </div>
-                <form class="notify-form" id="storesNotifyForm" onsubmit="handleStoresNotify(event)">
-                    <input type="text" id="notifyInput" data-translate-placeholder="stores-notify-placeholder" placeholder="Email və ya telefon nömrənizi daxil edin..." required>
-                    <button type="submit" class="notify-btn" data-translate="stores-notify-btn"><i class="fas fa-paper-plane"></i> Xəbərdar Ol</button>
-                </form>
-            </div>
+        <div id="storesGrid" class="stores-grid">
+            <div id="storesLoading" class="loading">Mağazalar yüklənir...</div>
         </div>
-
-        <div id="storesGrid" class="stores-grid" style="display:none;">
-            <div id="storesLoading" class="loading" style="display:none;">Mağazalar yüklənir...</div>
-        </div>
-        <div id="storesEmpty" style="display:none"></div>
+        <div id="storesEmpty" style="display:none">Hələ mağaza yoxdur</div>
         <template id="storeCardTemplate">
             <!-- Dynamic store card template: store-detail.html?id=${store._id} -->
             <div class="list-store-card">
@@ -506,12 +447,12 @@
             <div class="footer-column">
                 <h3><span class="useful-links" data-translate="useful-links">Faydalı Linklər</span></h3>
                 <ul>
-                    <li><a href="faq.html"><span class="faq" data-translate="faq">Tez-tez verilən suallar</span></a></li>
-                    <li><a href="rules.html"><span class="rules-safety" data-translate="rules-safety">Qaydalar və
+                    <li><a href="#"><span class="faq" data-translate="faq">Tez-tez verilən suallar</span></a></li>
+                    <li><a href="#"><span class="rules-safety" data-translate="rules-safety">Qaydalar və
                                 Təhlükəsizlik</span></a></li>
-                    <li><a href="rules.html#posting-rules"><span class="posting-rules" data-translate="posting-rules">Elan yerləşdirmə
+                    <li><a href="#"><span class="posting-rules" data-translate="posting-rules">Elan yerləşdirmə
                                 qaydaları</span></a></li>
-                    <li><a href="privacy.html"><span class="privacy-policy" data-translate="privacy-policy">Məxfilik
+                    <li><a href="#"><span class="privacy-policy" data-translate="privacy-policy">Məxfilik
                                 siyasəti</span></a></li>
                 </ul>
             </div>
@@ -541,6 +482,7 @@
             <p>&copy; 2025 Mobilim.az. Bütün hüquqlar qorunur.</p>
         </div>
     </footer>
+    <script src="JS/config.js"></script>
     <script src="JS/auth.js"></script>
     <script src="JS/components.js"></script>
     <script src="JS/stores.js"></script>
