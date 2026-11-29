@@ -148,35 +148,127 @@ function initStoreSearch() {
 }
 
 function initEarlyStoreModal() {
-  const openBtn = document.getElementById('btnOpenEarlyAccess');
+  const openBtns = [
+    document.getElementById('btnOpenEarlyAccess'),
+    document.getElementById('btnCtaPreRegister')
+  ].filter(Boolean);
+
   const modal = document.getElementById('earlyStoreModal');
   const closeBtn = document.getElementById('closeEarlyStoreModal');
+  const form = document.getElementById('storePreRegisterForm');
+  const emailInput = document.getElementById('storePreRegisterEmail');
+  const submitBtn = document.getElementById('btnSubmitPreRegister');
+  const successBox = document.getElementById('preRegisterSuccessBox');
+  const successTargetEmail = document.getElementById('successTargetEmail');
+  const dismissBtn = document.getElementById('btnDismissSuccess');
+
   if (!modal) return;
 
-  if (openBtn) {
-    openBtn.addEventListener('click', (e) => {
-      e.preventDefault();
-      modal.style.display = 'flex';
-    });
+  function openModal() {
+    modal.style.display = 'flex';
+    if (form) form.style.display = 'flex';
+    if (successBox) successBox.style.display = 'none';
+
+    // Autofill logged in user's email if available
+    try {
+      const user = (typeof window.getUser === 'function' && window.getUser()) ||
+                   JSON.parse(localStorage.getItem('user') || 'null');
+      if (user && user.email && emailInput && !emailInput.value) {
+        emailInput.value = user.email;
+      }
+    } catch (_) {}
+
+    if (emailInput) {
+      setTimeout(() => emailInput.focus(), 100);
+    }
   }
 
-  if (closeBtn) {
-    closeBtn.addEventListener('click', () => {
-      modal.style.display = 'none';
+  function closeModal() {
+    modal.style.display = 'none';
+  }
+
+  openBtns.forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      openModal();
     });
+  });
+
+  if (closeBtn) {
+    closeBtn.addEventListener('click', closeModal);
+  }
+
+  if (dismissBtn) {
+    dismissBtn.addEventListener('click', closeModal);
   }
 
   modal.addEventListener('click', (e) => {
     if (e.target === modal) {
-      modal.style.display = 'none';
+      closeModal();
     }
   });
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && modal.style.display === 'flex') {
-      modal.style.display = 'none';
+      closeModal();
     }
   });
+
+  if (form && emailInput && submitBtn) {
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = emailInput.value.trim().toLowerCase();
+      if (!email || !email.includes('@') || !email.includes('.')) {
+        if (window.toast) {
+          window.toast.show('Zəhmət olmasa düzgün email ünvanı qeyd edin.', 'error');
+        } else {
+          alert('Zəhmət olmasa düzgün email ünvanı qeyd edin.');
+        }
+        emailInput.focus();
+        return;
+      }
+
+      const originalBtnHtml = submitBtn.innerHTML;
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> <span>Göndərilir...</span>';
+
+      try {
+        const apiBase = window.API_URL || 'http://localhost:5000/api';
+        const res = await fetch(`${apiBase}/stores/pre-register`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ email })
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+          throw new Error(data.message || 'Müraciət göndərilərkən xəta baş verdi');
+        }
+
+        // Show success state
+        form.style.display = 'none';
+        if (successTargetEmail) successTargetEmail.textContent = email;
+        if (successBox) successBox.style.display = 'block';
+
+        if (window.toast) {
+          window.toast.show(data.message || 'Müraciətiniz qeydə alındı! Təsdiq bildirişi emailinizə göndərildi.', 'success');
+        }
+      } catch (err) {
+        console.error('Pre-registration error:', err);
+        if (window.toast) {
+          window.toast.show(err.message || 'Şəbəkə xətası baş verdi. Yenidən cəhd edin.', 'error');
+        } else {
+          alert(err.message || 'Şəbəkə xətası baş verdi. Yenidən cəhd edin.');
+        }
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = originalBtnHtml;
+      }
+    });
+  }
 }
 
 document.addEventListener('DOMContentLoaded', () => {

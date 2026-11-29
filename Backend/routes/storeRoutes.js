@@ -5,11 +5,13 @@ const { csrfProtection } = require('../middlewares/csrfProtection');
 const { validateObjectIdParam } = require('../utils/securityValidation');
 const {
     createStore, getStoreById, getStoreListings, getStores, getAllStores,
-    getMyStore, updateStore, addReview, getReviews, deleteStore
+    getMyStore, updateStore, addReview, getReviews, deleteStore,
+    preRegisterStore
 } = require('../controllers/storeController');
 
 // Public
 router.get('/', getStores);
+router.post('/pre-register', preRegisterStore);
 
 // Protected — must come before /:id
 router.get('/my',  protect, getMyStore);

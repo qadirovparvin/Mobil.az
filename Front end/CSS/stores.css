@@ -464,59 +464,141 @@
   margin: 0 0 24px;
 }
 
-.modal-contacts-list {
+/* --- Early Store Email Pre-Registration Form --- */
+.early-store-form {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
+  margin-bottom: 20px;
 }
 
-.modal-contact-item {
+.store-input-group {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 14px 18px;
-  border-radius: 14px;
-  text-decoration: none;
+  width: 100%;
+}
+
+.store-input-group .input-icon {
+  position: absolute;
+  left: 18px;
+  font-size: 16px;
+  color: var(--accent-color, #8b5cf6);
+  pointer-events: none;
+  transition: color 0.2s;
+}
+
+.store-input-group input {
+  width: 100%;
+  padding: 15px 18px 15px 48px;
   background: var(--bg-primary);
-  border: 1px solid var(--border-color);
-  transition: all 0.25s ease;
-  text-align: left;
-}
-
-.modal-contact-item i {
-  font-size: 22px;
-  width: 28px;
-  text-align: center;
-}
-
-.modal-contact-item.whatsapp i {
-  color: #25D366;
-}
-
-.modal-contact-item.email i {
-  color: #8b5cf6;
-}
-
-.modal-contact-item.packages i {
-  color: #f59e0b;
-}
-
-.modal-contact-item strong {
-  display: block;
-  font-size: 14px;
+  border: 1.5px solid var(--border-color);
+  border-radius: 14px;
   color: var(--text-primary);
-  margin-bottom: 2px;
+  font-size: 15px;
+  outline: none;
+  transition: all 0.25s ease;
+  box-sizing: border-box;
 }
 
-.modal-contact-item span {
+.store-input-group input:focus {
+  border-color: var(--accent-color, #8b5cf6);
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.2);
+  background: var(--bg-card, var(--bg-primary));
+}
+
+.btn-submit-early {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  padding: 15px 24px;
+  background: linear-gradient(135deg, #7c3aed 0%, #6366f1 100%);
+  color: #ffffff;
+  border: none;
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 6px 20px rgba(124, 58, 237, 0.35);
+}
+
+.btn-submit-early:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(124, 58, 237, 0.5);
+  filter: brightness(1.06);
+}
+
+.btn-submit-early:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Success Card Inside Modal */
+.pre-register-success-box {
+  background: rgba(16, 185, 129, 0.08);
+  border: 1.5px solid rgba(16, 185, 129, 0.35);
+  border-radius: 16px;
+  padding: 24px 20px;
+  margin-bottom: 20px;
+  animation: modalFadeIn 0.35s ease;
+}
+
+.pre-register-success-box .success-icon {
+  font-size: 44px;
+  color: #10b981;
+  margin-bottom: 12px;
+}
+
+.pre-register-success-box h3 {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0 0 8px;
+}
+
+.pre-register-success-box p {
+  font-size: 13.5px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  margin: 0 0 16px;
+}
+
+.pre-register-success-box strong {
+  color: var(--accent-color, #8b5cf6);
+  word-break: break-all;
+}
+
+.btn-success-close {
+  background: rgba(16, 185, 129, 0.15);
+  color: #10b981;
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  border-radius: 10px;
+  padding: 10px 20px;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-success-close:hover {
+  background: #10b981;
+  color: #ffffff;
+}
+
+.modal-footer-guarantee {
+  padding-top: 14px;
+  border-top: 1px solid var(--border-color);
   font-size: 12px;
   color: var(--text-secondary);
-}
-
-.modal-contact-item:hover {
-  transform: translateY(-2px);
-  border-color: rgba(139, 92, 246, 0.45);
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+  line-height: 1.45;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
 }
 
 /* --- Responsive Adjustments --- */

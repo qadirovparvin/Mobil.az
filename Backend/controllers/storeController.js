@@ -1,11 +1,14 @@
 const Store        = require('../models/Store');
+const StorePreRegistration = require('../models/StorePreRegistration');
 const Ad           = require('../models/Ad');
 const Review       = require('../models/Review');
 const Notification = require('../models/Notification');
 const { DELETED_AD_STATUS } = require('../utils/adLifecycle');
 const { pickAllowedFields, sanitizePlainText, sanitizeUrl } = require('../utils/sanitizers');
 const { deleteUploadFiles } = require('../utils/uploadCleanup');
+const sendEmail    = require('../utils/sendEmail');
 const {
+    normalizeEmail,
     readEnum,
     readNumber,
     readString,
@@ -413,6 +416,108 @@ const deleteStore = async (req, res, next) => {
     }
 };
 
+// @desc    Pre-register for store opening / early access
+// @route   POST /api/stores/pre-register
+// @access  Public
+const preRegisterStore = async (req, res, next) => {
+    try {
+        const rawEmail = req.body.email || '';
+        const email = normalizeEmail(rawEmail);
+
+        let record = await StorePreRegistration.findOne({ email });
+        let isFirstTime = false;
+
+        if (!record) {
+            record = await StorePreRegistration.create({
+                email,
+                userId: req.user?._id || null,
+                ip: req.ip || req.connection?.remoteAddress || '',
+                status: 'pending'
+            });
+            isFirstTime = true;
+        }
+
+        const mailSubject = 'Mobilim.az — Mağaza Açılışı üçün Müraciətiniz Qeydə Alındı! 🚀';
+        const mailHtml = `
+<!DOCTYPE html>
+<html lang="az">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mobilim.az — Mağaza Açılışı</title>
+</head>
+<body style="margin: 0; padding: 24px 12px; background-color: #0f1117; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1f2937;">
+    <div style="max-width: 580px; margin: 0 auto; background: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.25);">
+        <div style="background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%); padding: 36px 28px; text-align: center;">
+            <h1 style="color: #ffffff; margin: 0; font-size: 28px; font-weight: 800; letter-spacing: -0.5px;">Mobilim.az</h1>
+            <p style="color: #e0e7ff; margin: 6px 0 0 0; font-size: 14.5px; font-weight: 500;">Rəsmi Mağazalar Vitrini</p>
+        </div>
+        <div style="padding: 32px 28px; color: #1f2937; line-height: 1.65;">
+            <div style="text-align: center; margin-bottom: 24px;">
+                <span style="display: inline-block; background: #f5f3ff; color: #6d28d9; padding: 6px 16px; border-radius: 20px; font-weight: 700; font-size: 13px; border: 1px solid #ddd6fe;">
+                    ✓ MÜRACİƏTİNİZ QEYDƏ ALINDI
+                </span>
+            </div>
+            <h2 style="font-size: 21px; font-weight: 700; color: #111827; margin: 0 0 14px 0; text-align: center;">
+                Təşəkkür edirik! 🚀
+            </h2>
+            <p style="font-size: 15px; color: #4b5563; margin-bottom: 20px;">
+                Salam,<br><br>
+                <strong>Mobilim.az</strong> platformasında rəsmi mağaza açılışı üçün ilkin müraciətiniz qeydə alındı.
+            </p>
+            <div style="background: #f5f3ff; border: 1.5px solid #c4b5fd; border-radius: 12px; padding: 18px 20px; margin: 20px 0;">
+                <p style="margin: 0; color: #5b21b6; font-size: 14.5px; font-weight: 700;">
+                    📢 Mağazalar bölməmiz rəsmi istifadəyə verilən kimi:
+                </p>
+                <p style="margin: 8px 0 0 0; color: #4c1d95; font-size: 14px; line-height: 1.5;">
+                    Fərdi rəsmi mağazanızı dərhal aktivləşdirmək və yaratmaq üçün birbaşa qeydiyyat linki ilk olaraq bu email ünvanınıza (<strong>${email}</strong>) göndəriləcək.
+                </p>
+            </div>
+            <h3 style="font-size: 16px; font-weight: 700; color: #1f2937; margin: 22px 0 10px 0;">İlk Mağazalar üçün Üstünlüklər:</h3>
+            <ul style="color: #4b5563; font-size: 14px; padding-left: 20px; margin: 0 0 24px 0; line-height: 1.6;">
+                <li style="margin-bottom: 8px;"><strong>Xüsusi Açılış Güzəştləri:</strong> Açılış öncəsi ilkin qeydiyyatçılar üçün xüsusi endirimli və bonuslu tarif paketləri.</li>
+                <li style="margin-bottom: 8px;"><strong>Təsdiqlənmiş Mağaza (Verified) Nişanı:</strong> Alıcı etibarını artıran rəsmi mavi təsdiq nişanı.</li>
+                <li style="margin-bottom: 8px;"><strong>Prioritet Axtarış & Vitrin:</strong> VIP və PRO vitrinlərdə ilkin təşviqat üstünlüyü.</li>
+            </ul>
+            <div style="border-top: 1px solid #f3f4f6; padding-top: 20px; margin-top: 24px; font-size: 13.5px; color: #6b7280;">
+                <p style="margin: 0 0 6px 0;">Suallarınız və ya korporativ təklifləriniz üçün bizimlə əlaqə saxlaya bilərsiniz:</p>
+                <p style="margin: 0;">
+                    📧 Email: <a href="mailto:info@mobilim.az" style="color: #6d28d9; font-weight: 600; text-decoration: none;">info@mobilim.az</a> | 📱 Tel: <strong>+994 70 363 88 08</strong>
+                </p>
+            </div>
+        </div>
+        <div style="background: #f9fafb; padding: 18px 24px; text-align: center; border-top: 1px solid #f3f4f6; font-size: 12px; color: #9ca3af;">
+            © 2026 Mobilim.az — Bütün hüquqlar qorunur.<br>
+            Bu bildiriş Mobilim.az saytında mağaza açılışı üçün qeydiyyatdan keçdiyiniz üçün göndərilmişdir.
+        </div>
+    </div>
+</body>
+</html>
+`;
+
+        try {
+            await sendEmail({
+                email,
+                subject: mailSubject,
+                html: mailHtml,
+                message: `Salam! Mobilim.az platformasında rəsmi mağaza açılışı üçün ilkin müraciətiniz qeydə alındı. Mağazalar açılan kimi qeydiyyat linkiniz bu ünvana (${email}) göndəriləcək.`
+            });
+        } catch (emailErr) {
+            console.error('Pre-registration email dispatch warning:', emailErr?.message || emailErr);
+        }
+
+        res.status(200).json({
+            success: true,
+            message: isFirstTime
+                ? 'Müraciətiniz uğurla qeydə alındı! Təsdiq bildirişi emailinizə göndərildi. Mağazalar açılan kimi qeydiyyat linki emailinizə çatdırılacaq.'
+                : 'Email ünvanınız artıq ilkin qeydiyyatdan keçib. Təsdiq bildirişi yenidən göndərildi.',
+            email
+        });
+    } catch (err) {
+        next(err);
+    }
+};
+
 module.exports = {
     createStore,
     getStoreById,
@@ -423,5 +528,6 @@ module.exports = {
     updateStore,
     addReview,
     getReviews,
-    deleteStore
+    deleteStore,
+    preRegisterStore
 };
