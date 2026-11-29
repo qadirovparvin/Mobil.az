@@ -14,7 +14,9 @@ const {
     deleteAccount,
     updateAvatar,
     confirmEmailChange,
-    getPublicProfile
+    getPublicProfile,
+    connectSocialAccount,
+    disconnectSocialAccount
 } = require('../controllers/userController');
 
 router.route('/profile')
@@ -27,6 +29,9 @@ router.put('/security', protect, csrfProtection, accountChangeLimiter, updateSec
 router.post('/confirm-email-change', protect, csrfProtection, accountChangeLimiter, confirmEmailChange);
 router.put('/privacy', protect, csrfProtection, updatePrivacySettings);
 router.put('/notifications', protect, csrfProtection, updateNotificationSettings);
+
+router.post('/social-connect', protect, csrfProtection, accountChangeLimiter, connectSocialAccount);
+router.post('/social-disconnect', protect, csrfProtection, accountChangeLimiter, disconnectSocialAccount);
 
 router.post('/freeze', protect, csrfProtection, accountChangeLimiter, freezeAccount);
 router.delete('/delete', protect, csrfProtection, accountChangeLimiter, deleteAccount);

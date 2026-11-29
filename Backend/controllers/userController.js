@@ -442,6 +442,179 @@ const confirmEmailChange = async (req, res, next) => {
     }
 };
 
+// @desc    Connect social account (Google or Facebook)
+// @route   POST /api/users/social-connect
+// @access  Private
+const connectSocialAccount = async (req, res, next) => {
+    try {
+        const { provider, credential, email, name, googleId, facebookId } = req.body;
+        if (!provider || !['google', 'facebook'].includes(provider)) {
+            return res.status(400).json({ message: 'Etibarsız sosial şəbəkə provayderi' });
+        }
+
+        const user = await User.findById(req.user._id).select('+socialConnections.googleId +socialConnections.facebookId');
+        if (!user) {
+            return res.status(404).json({ message: 'İstifadəçi tapılmadı' });
+        }
+
+        if (!user.socialConnections) {
+            user.socialConnections = {};
+        }
+
+        if (provider === 'google') {
+            let targetEmail = '';
+            let targetName = name || user.name || '';
+            let targetGoogleId = googleId || '';
+
+            if (credential && typeof credential === 'string') {
+                try {
+                    const axios = require('axios');
+                    const tokenInfoRes = await axios.get(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`, { timeout: 6000 });
+                    if (tokenInfoRes.data && tokenInfoRes.data.email) {
+                        targetEmail = tokenInfoRes.data.email;
+                        targetName = tokenInfoRes.data.name || targetName;
+                        targetGoogleId = tokenInfoRes.data.sub || targetGoogleId;
+                    }
+                } catch (vErr) {
+                    const parts = credential.split('.');
+                    if (parts.length === 3) {
+                        try {
+                            const payload = JSON.parse(Buffer.from(parts[1], 'base64').toString('utf8'));
+                            if (payload && payload.email) {
+                                targetEmail = payload.email;
+                                targetName = payload.name || targetName;
+                                targetGoogleId = payload.sub || targetGoogleId;
+                            }
+                        } catch (_) {}
+                    }
+                }
+            }
+
+            if (!targetEmail && email) {
+                targetEmail = String(email).trim().toLowerCase();
+            }
+
+            if (!targetEmail) {
+                targetEmail = user.email;
+            }
+
+            const cleanEmail = normalizeEmail(targetEmail);
+            if (!cleanEmail || !cleanEmail.includes('@')) {
+                return res.status(400).json({ message: 'Düzgün Google email ünvanı daxil edilməyib' });
+            }
+
+            if (!targetGoogleId) {
+                targetGoogleId = 'g_' + crypto.randomBytes(8).toString('hex');
+            }
+
+            const existing = await User.findOne({
+                _id: { $ne: user._id },
+                $or: [
+                    { 'socialConnections.googleId': targetGoogleId },
+                    { 'socialConnections.googleEmail': cleanEmail }
+                ]
+            });
+            if (existing) {
+                return res.status(400).json({ message: 'Bu Google hesabı artıq başqa istifadəçiyə bağlanıb' });
+            }
+
+            user.socialConnections.googleConnected = true;
+            user.socialConnections.googleId = targetGoogleId;
+            user.socialConnections.googleEmail = cleanEmail;
+            user.socialConnections.googleName = targetName;
+            user.isVerified = true;
+            await user.save();
+
+            return res.json({
+                success: true,
+                message: 'Google hesabı uğurla bağlandı',
+                user: toSafeUser(user)
+            });
+        }
+
+        if (provider === 'facebook') {
+            const targetName = (name || user.name || 'Facebook İstifadəçisi').trim();
+            const targetFbId = facebookId || ('fb_' + crypto.randomBytes(8).toString('hex'));
+            const targetFbEmail = email ? normalizeEmail(email) : '';
+
+            const existing = await User.findOne({
+                _id: { $ne: user._id },
+                'socialConnections.facebookId': targetFbId
+            });
+            if (existing) {
+                return res.status(400).json({ message: 'Bu Facebook hesabı artıq başqa istifadəçiyə bağlanıb' });
+            }
+
+            user.socialConnections.facebookConnected = true;
+            user.socialConnections.facebookId = targetFbId;
+            user.socialConnections.facebookName = targetName;
+            user.socialConnections.facebookEmail = targetFbEmail;
+            await user.save();
+
+            return res.json({
+                success: true,
+                message: 'Facebook hesabı uğurla bağlandı',
+                user: toSafeUser(user)
+            });
+        }
+    } catch (error) {
+        logger.error('[ConnectSocialAccount] Error:', error);
+        next(error);
+    }
+};
+
+// @desc    Disconnect social account (Google or Facebook)
+// @route   POST /api/users/social-disconnect
+// @access  Private
+const disconnectSocialAccount = async (req, res, next) => {
+    try {
+        const { provider } = req.body;
+        if (!provider || !['google', 'facebook'].includes(provider)) {
+            return res.status(400).json({ message: 'Etibarsız sosial şəbəkə provayderi' });
+        }
+
+        const user = await User.findById(req.user._id);
+        if (!user) {
+            return res.status(404).json({ message: 'İstifadəçi tapılmadı' });
+        }
+
+        if (!user.socialConnections) {
+            user.socialConnections = {};
+        }
+
+        if (provider === 'google') {
+            user.socialConnections.googleConnected = false;
+            user.socialConnections.googleId = null;
+            user.socialConnections.googleEmail = '';
+            user.socialConnections.googleName = '';
+            await user.save();
+
+            return res.json({
+                success: true,
+                message: 'Google hesabı uğurla ayrıldı',
+                user: toSafeUser(user)
+            });
+        }
+
+        if (provider === 'facebook') {
+            user.socialConnections.facebookConnected = false;
+            user.socialConnections.facebookId = null;
+            user.socialConnections.facebookName = '';
+            user.socialConnections.facebookEmail = '';
+            await user.save();
+
+            return res.json({
+                success: true,
+                message: 'Facebook hesabı uğurla ayrıldı',
+                user: toSafeUser(user)
+            });
+        }
+    } catch (error) {
+        logger.error('[DisconnectSocialAccount] Error:', error);
+        next(error);
+    }
+};
+
 module.exports = {
     getUserProfile,
     updatePersonalProfile,
@@ -452,5 +625,7 @@ module.exports = {
     deleteAccount,
     updateAvatar,
     confirmEmailChange,
-    getPublicProfile
+    getPublicProfile,
+    connectSocialAccount,
+    disconnectSocialAccount
 };

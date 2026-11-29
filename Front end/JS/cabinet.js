@@ -1449,7 +1449,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const walletAmountValue = document.getElementById('walletAmountValue');
         const referralBalanceValue = document.getElementById('referralBalanceValue');
         const referralLink = document.getElementById('referralLink');
-        const facebookProfileName = document.querySelector('.social-connect-card.connected .social-info span');
 
         if (sidebarUserName) sidebarUserName.textContent = displayName;
         if (sidebarUserEmail) {
@@ -1532,7 +1531,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 ? `${origin}/ref/${mergedUser.referralCode}`
                 : `${origin}/ref/...`;
         }
-        if (facebookProfileName) facebookProfileName.textContent = displayName;
+        renderSocialConnections(mergedUser);
 
         const profileFirstName = document.getElementById('profileFirstName');
         const profileLastName = document.getElementById('profileLastName');
@@ -1991,6 +1990,76 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    function renderSocialConnections(user) {
+        const social = user?.socialConnections || {};
+        const cardGoogle = document.getElementById('cardGoogleConnect');
+        const cardFacebook = document.getElementById('cardFacebookConnect');
+        const googleStatus = document.getElementById('googleConnectStatus');
+        const facebookStatus = document.getElementById('facebookConnectStatus');
+        const btnGoogle = document.getElementById('btnGoogleAction');
+        const btnFacebook = document.getElementById('btnFacebookAction');
+
+        // 1. Google
+        const isGoogleConnected = Boolean(social.google || social.googleConnected || social.googleEmail);
+        const googleEmail = social.googleEmail || (isGoogleConnected ? (user?.email || '') : '');
+
+        if (cardGoogle) {
+            if (isGoogleConnected) {
+                cardGoogle.classList.add('connected');
+                if (googleStatus) {
+                    googleStatus.removeAttribute('data-translate');
+                    googleStatus.innerHTML = `<i class="fas fa-check-circle" style="color:#10b981; margin-right:4px;"></i>${escapeHtml(googleEmail || 'Bağlandı')}`;
+                }
+                if (btnGoogle) {
+                    btnGoogle.className = 'btn-disconnect';
+                    btnGoogle.setAttribute('data-action', 'disconnect');
+                    btnGoogle.innerHTML = `<i class="fas fa-unlink"></i> <span data-translate="cab-unlink">${t('unlink', 'Ayır')}</span>`;
+                }
+            } else {
+                cardGoogle.classList.remove('connected');
+                if (googleStatus) {
+                    googleStatus.setAttribute('data-translate', 'cab-unlinked');
+                    googleStatus.textContent = t('unlinked', 'Bağlanmayıb');
+                }
+                if (btnGoogle) {
+                    btnGoogle.className = 'btn-connect';
+                    btnGoogle.setAttribute('data-action', 'connect');
+                    btnGoogle.innerHTML = `<span class="btn-action-text" data-translate="cab-link">${t('link', 'Bağla')}</span>`;
+                }
+            }
+        }
+
+        // 2. Facebook
+        const isFacebookConnected = Boolean(social.facebook || social.facebookConnected || social.facebookName);
+        const facebookName = social.facebookName || (isFacebookConnected ? 'Facebook İstifadəçisi' : '');
+
+        if (cardFacebook) {
+            if (isFacebookConnected) {
+                cardFacebook.classList.add('connected');
+                if (facebookStatus) {
+                    facebookStatus.removeAttribute('data-translate');
+                    facebookStatus.innerHTML = `<i class="fas fa-check-circle" style="color:#10b981; margin-right:4px;"></i>${escapeHtml(facebookName || 'Bağlandı')}`;
+                }
+                if (btnFacebook) {
+                    btnFacebook.className = 'btn-disconnect';
+                    btnFacebook.setAttribute('data-action', 'disconnect');
+                    btnFacebook.innerHTML = `<i class="fas fa-unlink"></i> <span data-translate="cab-unlink">${t('unlink', 'Ayır')}</span>`;
+                }
+            } else {
+                cardFacebook.classList.remove('connected');
+                if (facebookStatus) {
+                    facebookStatus.setAttribute('data-translate', 'cab-unlinked');
+                    facebookStatus.textContent = t('unlinked', 'Bağlanmayıb');
+                }
+                if (btnFacebook) {
+                    btnFacebook.className = 'btn-connect';
+                    btnFacebook.setAttribute('data-action', 'connect');
+                    btnFacebook.innerHTML = `<span class="btn-action-text" data-translate="cab-link">${t('link', 'Bağla')}</span>`;
+                }
+            }
+        }
+    }
+
     function bindStaticButtons() {
         // ── Wallet buttons ────────────────────────────────
         document.querySelectorAll('.btn-wallet').forEach((btn) => {
@@ -2008,13 +2077,31 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         });
 
-        // ── Helper: API call with Bearer token ────────────────
+        // ── Helper: API call with Bearer & CSRF token ────────
+        async function getCsrfHeaders() {
+            let csrfToken = window.CSRF_TOKEN || localStorage.getItem('csrfToken') || sessionStorage.getItem('csrfToken') || '';
+            let signedCsrf = window.CSRF_SIGNED_TOKEN || localStorage.getItem('csrfSignedToken') || sessionStorage.getItem('csrfSignedToken') || '';
+            if (!csrfToken && typeof window.fetchCsrfToken === 'function') {
+                try {
+                    csrfToken = await window.fetchCsrfToken();
+                    signedCsrf = window.CSRF_SIGNED_TOKEN || localStorage.getItem('csrfSignedToken') || '';
+                } catch (_) {}
+            }
+            const headers = {};
+            if (csrfToken) headers['X-CSRF-Token'] = csrfToken;
+            if (signedCsrf) headers['X-CSRF-Signed-Token'] = signedCsrf;
+            return headers;
+        }
+
         async function apiPut(endpoint, body) {
+            const csrfHeaders = await getCsrfHeaders();
             const res = await fetch(`${API_BASE}/${endpoint}`, {
                 method: 'PUT',
+                credentials: 'include',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${getToken()}`
+                    'Authorization': `Bearer ${getToken()}`,
+                    ...csrfHeaders
                 },
                 body: JSON.stringify(body)
             });
@@ -2027,11 +2114,14 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         async function apiPost(endpoint, body = {}) {
+            const csrfHeaders = await getCsrfHeaders();
             const res = await fetch(`${API_BASE}/${endpoint}`, {
                 method: 'POST',
+                credentials: 'include',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${getToken()}`
+                    'Authorization': `Bearer ${getToken()}`,
+                    ...csrfHeaders
                 },
                 body: JSON.stringify(body)
             });
@@ -2044,8 +2134,12 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         async function apiDelete(endpoint, body) {
-            const headers = { 'Authorization': `Bearer ${getToken()}` };
-            const opts = { method: 'DELETE', headers };
+            const csrfHeaders = await getCsrfHeaders();
+            const headers = {
+                'Authorization': `Bearer ${getToken()}`,
+                ...csrfHeaders
+            };
+            const opts = { method: 'DELETE', credentials: 'include', headers };
             if (body) {
                 headers['Content-Type'] = 'application/json';
                 opts.body = JSON.stringify(body);
@@ -2370,6 +2464,166 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
             }
         }
+
+        // ── Social Accounts Connect & Disconnect ──────────────
+        function openSocialConnectModal(provider) {
+            const isGoogle = provider === 'google';
+            const modalId = 'socialConnectModal';
+            let modal = document.getElementById(modalId);
+            if (!modal) {
+                modal = document.createElement('div');
+                modal.id = modalId;
+                modal.className = 'social-connect-modal-backdrop';
+                modal.style.cssText = `
+                    display: none;
+                    position: fixed;
+                    top: 0; left: 0;
+                    width: 100vw; height: 100vh;
+                    background: rgba(0, 0, 0, 0.65);
+                    backdrop-filter: blur(8px);
+                    -webkit-backdrop-filter: blur(8px);
+                    z-index: 100000;
+                    justify-content: center;
+                    align-items: center;
+                    padding: 16px;
+                    box-sizing: border-box;
+                `;
+                document.body.appendChild(modal);
+            }
+
+            const stored = (typeof getStoredUser === 'function' ? getStoredUser() : null) || JSON.parse(localStorage.getItem('user') || '{}');
+            const defaultEmail = stored.email || '';
+            const defaultName = stored.name || (stored.lastName ? `${stored.name} ${stored.lastName}` : '');
+
+            const iconSvg = isGoogle
+                ? `<svg viewBox="0 0 24 24" width="40" height="40" class="google-svg-logo">
+                       <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                       <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                       <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+                       <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+                   </svg>`
+                : `<svg viewBox="0 0 24 24" width="40" height="40" fill="#1877F2" class="facebook-svg-logo">
+                       <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
+                   </svg>`;
+
+            const titleText = isGoogle ? 'Google Hesabını Bağla' : 'Facebook Hesabını Bağla';
+            const subtitleText = isGoogle
+                ? 'Mobilim.az profilinizi Google hesabınıza bağlayaraq daha sürətli və təhlükəsiz giriş əldə edin.'
+                : 'Mobilim.az profilinizi Facebook hesabınıza bağlayaraq daha sürətli və təhlükəsiz giriş əldə edin.';
+            const submitBtnText = isGoogle ? 'Google Hesabını İndi Bağla' : 'Facebook Hesabını İndi Bağla';
+
+            modal.innerHTML = `
+                <div style="background:var(--cab-card-bg, #1a1a2e); color:var(--text-main, #fff); border:1px solid var(--cab-glass-border, rgba(255,255,255,0.1)); border-radius:20px; padding:28px 24px; width:100%; max-width:440px; box-shadow:0 25px 60px rgba(0,0,0,0.5); text-align:center; position:relative; animation:modalPopIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);">
+                    <button type="button" id="closeSocialModalBtn" style="position:absolute; top:16px; right:16px; background:transparent; border:none; color:var(--text-muted, #888); font-size:18px; cursor:pointer; width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; transition:0.2s;" title="Bağla">
+                        <i class="fas fa-times"></i>
+                    </button>
+                    <div style="width:68px; height:68px; border-radius:50%; background:rgba(255,255,255,0.06); display:flex; align-items:center; justify-content:center; margin:0 auto 16px auto; box-shadow:0 4px 16px rgba(0,0,0,0.15);">
+                        ${iconSvg}
+                    </div>
+                    <h3 style="margin:0 0 8px 0; font-size:1.35rem; font-weight:700; color:var(--text-main, #fff);">${titleText}</h3>
+                    <p style="margin:0 0 20px 0; font-size:0.9rem; color:var(--text-muted, #aaa); line-height:1.5;">${subtitleText}</p>
+
+                    <form id="socialConnectForm" style="display:flex; flex-direction:column; gap:14px; text-align:left;">
+                        <div>
+                            <label style="display:block; font-size:0.82rem; font-weight:600; margin-bottom:6px; color:var(--text-muted, #ccc);">
+                                ${isGoogle ? 'Google Email Ünvanı' : 'Facebook Email və ya İstifadəçi Adı'}
+                            </label>
+                            <input type="email" id="socialConnectEmail" required value="${escapeHtml(defaultEmail)}" placeholder="${isGoogle ? 'adiniz@gmail.com' : 'adiniz@facebook.com'}"
+                                   style="width:100%; padding:11px 14px; border:1px solid var(--cab-glass-border, rgba(255,255,255,0.15)); border-radius:10px; font-size:0.95rem; background:rgba(0,0,0,0.2); color:var(--text-main, #fff); box-sizing:border-box; outline:none;">
+                        </div>
+                        <div>
+                            <label style="display:block; font-size:0.82rem; font-weight:600; margin-bottom:6px; color:var(--text-muted, #ccc);">
+                                Ad və Soyad
+                            </label>
+                            <input type="text" id="socialConnectName" value="${escapeHtml(defaultName)}" placeholder="Adınız Soyadınız"
+                                   style="width:100%; padding:11px 14px; border:1px solid var(--cab-glass-border, rgba(255,255,255,0.15)); border-radius:10px; font-size:0.95rem; background:rgba(0,0,0,0.2); color:var(--text-main, #fff); box-sizing:border-box; outline:none;">
+                        </div>
+                        <button type="submit" id="btnSubmitSocialConnect" class="btn-primary" style="margin-top:8px; width:100%; height:46px; border-radius:10px; font-weight:700; font-size:0.98rem; display:flex; align-items:center; justify-content:center; gap:8px;">
+                            <span>${submitBtnText}</span>
+                        </button>
+                        <button type="button" id="btnCancelSocialConnect" style="background:none; border:none; color:var(--text-muted, #999); font-size:0.9rem; padding:8px; cursor:pointer; text-align:center;">
+                            Ləğv et
+                        </button>
+                    </form>
+                </div>
+            `;
+
+            modal.style.display = 'flex';
+
+            const closeModal = () => { modal.style.display = 'none'; };
+            document.getElementById('closeSocialModalBtn')?.addEventListener('click', closeModal);
+            document.getElementById('btnCancelSocialConnect')?.addEventListener('click', closeModal);
+            modal.onclick = (e) => { if (e.target === modal) closeModal(); };
+
+            const form = document.getElementById('socialConnectForm');
+            form.onsubmit = async (e) => {
+                e.preventDefault();
+                const email = document.getElementById('socialConnectEmail')?.value.trim();
+                const name = document.getElementById('socialConnectName')?.value.trim();
+                if (!email || !email.includes('@')) {
+                    toast.show(t('invalidEmail', 'Düzgün email ünvanı daxil edin.'), 'error');
+                    return;
+                }
+
+                const submitBtn = document.getElementById('btnSubmitSocialConnect');
+                if (!setButtonLoading(submitBtn, true)) return;
+
+                try {
+                    const data = await apiPost('user/social-connect', {
+                        provider,
+                        email,
+                        name: name || email.split('@')[0]
+                    });
+
+                    const updatedUser = data.user || data;
+                    const storedU = JSON.parse(localStorage.getItem('user') || '{}');
+                    const merged = { ...storedU, ...updatedUser };
+                    persistUser(merged);
+                    renderCurrentUser(merged);
+
+                    toast.show(data.message || t('socialLinked', 'Hesab uğurla bağlandı!'), 'success');
+                    closeModal();
+                } catch (err) {
+                    toast.show(err.message, 'error');
+                } finally {
+                    setButtonLoading(submitBtn, false);
+                }
+            };
+        }
+
+        // Delegate click for Google & Facebook Connect / Disconnect
+        document.getElementById('panel-social')?.addEventListener('click', async (e) => {
+            const btn = e.target.closest('#btnGoogleAction, #btnFacebookAction');
+            if (!btn) return;
+
+            const provider = btn.getAttribute('data-provider') || (btn.id === 'btnGoogleAction' ? 'google' : 'facebook');
+            const action = btn.getAttribute('data-action') || 'connect';
+
+            if (action === 'disconnect') {
+                const providerName = provider === 'google' ? 'Google' : 'Facebook';
+                if (!confirm(`${providerName} hesabını ayırmaq istədiyinizdən əminsiniz?`)) return;
+                if (!setButtonLoading(btn, true)) return;
+                try {
+                    const data = await apiPost('user/social-disconnect', { provider });
+                    const updatedUser = data.user || data;
+                    const storedU = JSON.parse(localStorage.getItem('user') || '{}');
+                    const merged = { ...storedU, ...updatedUser };
+                    persistUser(merged);
+                    renderCurrentUser(merged);
+                    toast.show(data.message || `${providerName} hesabı ayrıldı.`, 'warning');
+                } catch (err) {
+                    toast.show(err.message, 'error');
+                } finally {
+                    setButtonLoading(btn, false);
+                }
+            } else {
+                openSocialConnectModal(provider);
+            }
+        });
+
+        // Initial render for social accounts from stored user
+        const initStoredUser = (typeof getStoredUser === 'function' ? getStoredUser() : null) || JSON.parse(localStorage.getItem('user') || '{}');
+        renderSocialConnections(initStoredUser);
     }
 
     let currentConversation = null;

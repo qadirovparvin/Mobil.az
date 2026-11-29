@@ -104,7 +104,13 @@ const userSchema = new mongoose.Schema({
     // ── Social Logins ─────────────────────────────────────
     socialConnections: {
         googleId: { type: String, default: null, select: false },
+        googleEmail: { type: String, default: '' },
+        googleName: { type: String, default: '' },
+        googleConnected: { type: Boolean, default: false },
         facebookId: { type: String, default: null, select: false },
+        facebookName: { type: String, default: '' },
+        facebookEmail: { type: String, default: '' },
+        facebookConnected: { type: Boolean, default: false },
         appleId: { type: String, default: null, select: false }
     }
 

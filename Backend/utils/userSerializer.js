@@ -54,6 +54,14 @@ const toSafeUser = (user) => {
         billingExpiresAt: object.packageExpiresAt,
         privacySettings: object.privacySettings,
         notificationSettings: object.notificationSettings,
+        socialConnections: {
+            google: Boolean(object.socialConnections?.googleConnected || object.socialConnections?.googleId || object.socialConnections?.googleEmail),
+            googleEmail: object.socialConnections?.googleEmail || (object.socialConnections?.googleConnected ? (object.email || '') : ''),
+            googleName: object.socialConnections?.googleName || '',
+            facebook: Boolean(object.socialConnections?.facebookConnected || object.socialConnections?.facebookId || object.socialConnections?.facebookName),
+            facebookName: object.socialConnections?.facebookName || '',
+            facebookEmail: object.socialConnections?.facebookEmail || ''
+        },
         rating: object.rating,
         reviewCount: object.reviewCount,
         createdAt: object.createdAt,

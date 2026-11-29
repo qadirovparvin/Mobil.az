@@ -1599,11 +1599,40 @@ input:checked+.slider:before {
 }
 
 .social-icon.google {
-    color: #ea4335;
+    background: #ffffff;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    border: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+[data-theme="dark"] body .social-icon.google {
+    background: #1e1e2d;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+}
+
+.google-svg-logo,
+.facebook-svg-logo {
+    display: block;
+    width: 26px;
+    height: 26px;
+    transition: transform 0.25s ease;
+}
+
+.social-connect-card:hover .google-svg-logo,
+.social-connect-card:hover .facebook-svg-logo {
+    transform: scale(1.08);
 }
 
 .social-icon.facebook {
-    color: #1877f2;
+    background: #ffffff;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    border: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+[data-theme="dark"] body .social-icon.facebook {
+    background: #1e1e2d;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
 }
 
 .social-icon.apple {
@@ -1629,9 +1658,17 @@ input:checked+.slider:before {
     color: var(--text-muted);
 }
 
+.social-connect-card.connected {
+    border-color: rgba(16, 185, 129, 0.35);
+}
+
 .social-connect-card.connected .social-info span {
-    color: var(--cab-primary);
+    color: #10b981;
     font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    word-break: break-all;
 }
 
 .btn-connect {
@@ -1653,11 +1690,28 @@ input:checked+.slider:before {
 }
 
 .btn-disconnect {
-    background: rgba(239, 68, 68, 0.1);
-    border: 1px solid rgba(239, 68, 68, 0.2);
+    background: rgba(239, 68, 68, 0.08);
+    border: 1px solid rgba(239, 68, 68, 0.25);
     color: #ef4444;
     padding: 8px 16px;
     border-radius: 8px;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    width: 100%;
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+}
+
+.btn-disconnect:hover {
+    background: #ef4444;
+    color: white;
+    border-color: #ef4444;
+    box-shadow: 0 4px 12px rgba(239, 68, 68, 0.25);
+}
     font-weight: 600;
     cursor: pointer;
     transition: 0.3s;

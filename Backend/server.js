@@ -401,6 +401,7 @@ app.use('/photo', express.static(path.join(__dirname, '../Front end/Photo')));
 // ── API Routes ────────────────────────────────────────────
 app.use('/api/auth', authLimiter, require('./routes/authRoutes'));
 app.use('/api/user', require('./routes/userRoutes'));
+app.use('/api/users', require('./routes/userRoutes'));
 const adRoutes = require('./routes/adRoutes');
 app.use('/api/ads', adRoutes);
 app.use('/api/listings', adRoutes);
