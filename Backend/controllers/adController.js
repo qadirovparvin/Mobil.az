@@ -474,7 +474,10 @@ const createAd = async (req, res, next) => {
                 maxActiveAds = 99999;
             } else if (userDoc.activePackage && userDoc.packageExpiresAt && new Date(userDoc.packageExpiresAt) > new Date()) {
                 const pkg = String(userDoc.activePackage).toUpperCase();
-                if (pkg === 'PRO') maxActiveAds = 25;
+                if (pkg === 'MINI' || pkg === 'SELLER_MINI') maxActiveAds = 15;
+                else if (pkg === 'PLUS' || pkg === 'SELLER_PLUS') maxActiveAds = 40;
+                else if (pkg === 'MAX' || pkg === 'SELLER_MAX') maxActiveAds = 90;
+                else if (pkg === 'PRO') maxActiveAds = 25;
                 else if (pkg === 'VIP') maxActiveAds = 10;
             }
         }
@@ -1327,4 +1330,70 @@ const useAdBonus = async (req, res, next) => {
     }
 };
 
-module.exports = { getAds, getAdById, createAd, updateAd, deleteAd, getMyAds, boostAd, toggleFavorite, getFavoriteAds, requestAdPromotion, useAdBonus };
+// @desc    Activate an inactive/expired/archived ad (owner only or admin)
+// @route   POST /api/ads/:id/activate
+// @access  Private
+const activateAd = async (req, res, next) => {
+    try {
+        const ad = await Ad.findOne({ _id: req.params.id, status: { $ne: DELETED_AD_STATUS } });
+        if (!ad) return res.status(404).json({ message: 'Elan tapılmadı' });
+
+        if (ad.author.toString() !== req.user._id.toString() && req.user.role !== 'admin') {
+            return res.status(403).json({ message: 'İcazəniz yoxdur' });
+        }
+
+        const User = require('../models/User');
+        const userDoc = await User.findById(req.user._id).select('activePackage packageExpiresAt role');
+        let maxActiveAds = 2;
+        if (userDoc) {
+            if (userDoc.role === 'admin') {
+                maxActiveAds = 99999;
+            } else if (userDoc.activePackage && userDoc.packageExpiresAt && new Date(userDoc.packageExpiresAt) > new Date()) {
+                const pkg = String(userDoc.activePackage).toUpperCase();
+                if (pkg === 'MINI' || pkg === 'SELLER_MINI') maxActiveAds = 15;
+                else if (pkg === 'PLUS' || pkg === 'SELLER_PLUS') maxActiveAds = 40;
+                else if (pkg === 'MAX' || pkg === 'SELLER_MAX') maxActiveAds = 90;
+                else if (pkg === 'PRO') maxActiveAds = 25;
+                else if (pkg === 'VIP') maxActiveAds = 10;
+            }
+        }
+
+        const currentActiveCount = await Ad.countDocuments({
+            author: req.user._id,
+            status: { $in: ['active', 'pending'] },
+            _id: { $ne: ad._id }
+        });
+
+        if (currentActiveCount >= maxActiveAds) {
+            return res.status(400).json({
+                message: `Mövcud paketiniz üzrə eyni anda maksimum ${maxActiveAds} aktiv elan yerləşdirə bilərsiniz. Daha çox elan üçün paketinizi yüksəldin.`
+            });
+        }
+
+        const now = new Date();
+        ad.status = 'active';
+        ad.publishedAt = now;
+        ad.expiresAt = new Date(now.getTime() + Number(process.env.NORMAL_LISTING_LIFETIME_DAYS || 30) * 24 * 60 * 60 * 1000);
+        ad.expiredAt = null;
+        ad.deletedAt = null;
+        ad.deletedBy = null;
+
+        await ad.save();
+
+        await invalidateCache('ads:*');
+        await invalidateCache('ads:VIP:cache:*');
+        await invalidateCache('ads:PRO:cache:*');
+        await invalidateCache('ads:cache:*');
+        await invalidateCache('ads:search:*');
+
+        res.json({
+            success: true,
+            message: 'Elan uğurla aktivləşdirildi və 30 gün müddətinə dərc olundu.',
+            data: ad
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+module.exports = { getAds, getAdById, createAd, updateAd, deleteAd, getMyAds, boostAd, toggleFavorite, getFavoriteAds, requestAdPromotion, useAdBonus, activateAd };

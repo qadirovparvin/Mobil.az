@@ -1842,6 +1842,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     </div>
                 </a>
                 <div class="my-ad-controls">
+                    ${(!['active', 'pending'].includes(String(ad.status || '').toLowerCase())) ? `
+                        <button type="button" class="btn-action activate-action" data-id="${escapeHtml(ad._id)}" title="Elanı yenidən aktiv et" style="background: rgba(16, 185, 129, 0.15); border: 1px solid #10b981; color: #10b981; border-radius: 8px; padding: 7px 12px; font-size: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
+                            <i class="fas fa-play"></i> <span>Aktiv et</span>
+                        </button>
+                    ` : ''}
                     ${(userReferralBumps > 0 && (ad.status === 'active' || ad.status === 'approved')) ? `
                         <button type="button" class="btn-action btn-quick-bump" data-id="${escapeHtml(ad._id)}" title="Elanı 1 'İrəli çək' bonusu ilə ən ön sıraya çək" style="background: rgba(16, 185, 129, 0.15); border: 1px solid #10b981; color: #10b981; border-radius: 8px; padding: 7px 11px; font-size: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
                             <i class="fas fa-rocket"></i> <span>İrəli çək (${userReferralBumps})</span>
@@ -1956,6 +1961,39 @@ document.addEventListener('DOMContentLoaded', () => {
             const editBtn = e.target.closest('.edit-action');
             const boostBtn = e.target.closest('.btn-boost');
             const quickBumpBtn = e.target.closest('.btn-quick-bump');
+            const activateBtn = e.target.closest('.activate-action');
+
+            if (activateBtn) {
+                const adId = activateBtn.getAttribute('data-id') || activateBtn.closest('.my-ad-item')?.getAttribute('data-id');
+                if (!adId) return;
+                try {
+                    activateBtn.disabled = true;
+                    activateBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> <span>Aktiv edilir...</span>';
+                    let csrfToken = window.CSRF_TOKEN || localStorage.getItem('csrfToken') || sessionStorage.getItem('csrfToken') || '';
+                    if (!csrfToken && typeof window.fetchCsrfToken === 'function') {
+                        try { csrfToken = await window.fetchCsrfToken(); } catch (_) {}
+                    }
+                    const headers = {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${getToken()}`,
+                        ...(csrfToken ? { 'X-CSRF-Token': csrfToken } : {})
+                    };
+                    const res = await fetch(`${API_BASE}/ads/${encodeURIComponent(adId)}/activate`, {
+                        method: 'POST',
+                        credentials: 'include',
+                        headers
+                    });
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.message || 'Elan aktivləşdirilə bilmədi');
+                    toast.show(data.message || 'Elan uğurla aktivləşdirildi!', 'success');
+                    await loadMyAds();
+                } catch (err) {
+                    toast.show(err.message, 'error');
+                    activateBtn.disabled = false;
+                    activateBtn.innerHTML = '<i class="fas fa-play"></i> <span>Aktiv et</span>';
+                }
+                return;
+            }
 
             if (quickBumpBtn) {
                 const adId = quickBumpBtn.getAttribute('data-id') || quickBumpBtn.closest('.my-ad-item')?.getAttribute('data-id');

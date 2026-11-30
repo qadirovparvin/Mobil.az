@@ -236,19 +236,39 @@ nav ul li:hover {
   padding: 14px 18px;
   border-radius: 14px;
   box-shadow: 0 14px 35px rgba(0, 0, 0, 0.12), 0 0 20px rgba(124, 58, 237, 0.1);
-  width: 260px;
+  width: 310px;
+  max-width: calc(100vw - 32px);
+  white-space: normal;
+  word-break: normal;
+  overflow-wrap: break-word;
   opacity: 0;
   visibility: hidden;
   transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   z-index: 9999;
   text-align: left;
-  pointer-events: none;
+  pointer-events: auto;
+  cursor: pointer;
 }
 
-.Stores.nav-stores-item:hover .nav-stores-tooltip {
-  opacity: 1;
-  visibility: visible;
-  transform: translateX(-50%) translateY(0);
+/* Hover bridge so mouse movement across gap keeps popup open */
+.nav-stores-tooltip::after {
+  content: '';
+  position: absolute;
+  top: -18px;
+  left: 0;
+  right: 0;
+  height: 18px;
+  background: transparent;
+  pointer-events: auto;
+}
+
+.Stores.nav-stores-item:hover .nav-stores-tooltip,
+.nav-stores-item:hover .nav-stores-tooltip,
+.nav-stores-tooltip:hover {
+  opacity: 1 !important;
+  visibility: visible !important;
+  transform: translateX(-50%) translateY(0) !important;
+  pointer-events: auto !important;
 }
 
 .nav-stores-tooltip .tooltip-header {
@@ -258,23 +278,43 @@ nav ul li:hover {
   font-size: 13px;
   font-weight: 700;
   color: #7c3aed;
-  margin-bottom: 5px;
+  margin-bottom: 6px;
 }
 
 .nav-stores-tooltip .tooltip-desc {
   font-size: 12px;
-  line-height: 1.5;
+  line-height: 1.55;
   color: #4b5563;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
+  white-space: normal;
+  word-break: normal;
 }
 
 .nav-stores-tooltip .tooltip-cta {
-  font-size: 11px;
-  font-weight: 600;
+  font-size: 11.5px;
+  font-weight: 700;
   color: #7c3aed;
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 0.2s ease, transform 0.2s ease;
+  pointer-events: auto;
+}
+
+.nav-stores-tooltip .tooltip-cta:hover {
+  color: #5b21b6;
+  text-decoration: underline;
+  transform: translateX(3px);
+}
+
+.nav-stores-tooltip .tooltip-cta i {
+  transition: transform 0.2s ease;
+}
+
+.nav-stores-tooltip .tooltip-cta:hover i {
+  transform: translateX(2px);
 }
 
 .nav-stores-tooltip::before {
@@ -288,6 +328,7 @@ nav ul li:hover {
   background: #ffffff;
   border-top: 1px solid rgba(124, 58, 237, 0.25);
   border-left: 1px solid rgba(124, 58, 237, 0.25);
+  z-index: 1;
 }
 
 [data-theme="dark"] .nav-stores-tooltip {
@@ -311,6 +352,10 @@ nav ul li:hover {
 
 [data-theme="dark"] .nav-stores-tooltip .tooltip-cta {
   color: #a78bfa;
+}
+
+[data-theme="dark"] .nav-stores-tooltip .tooltip-cta:hover {
+  color: #c4b5fd;
 }
 
 @media (max-width: 768px) {

@@ -268,7 +268,10 @@ document.addEventListener('DOMContentLoaded', () => {
     async function apiFetch(url, opts = {}) {
         const fetchFn = window.fetch;
         const token = TOKEN();
-        const csrf = window.CSRF_TOKEN || localStorage.getItem('csrfToken') || sessionStorage.getItem('csrfToken');
+        let csrf = window.CSRF_TOKEN || localStorage.getItem('csrfToken') || sessionStorage.getItem('csrfToken');
+        if (!csrf && typeof window.fetchCsrfToken === 'function') {
+            try { csrf = await window.fetchCsrfToken(); } catch (_) {}
+        }
         const headers = {
             'Content-Type': 'application/json',
             ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
@@ -1213,6 +1216,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (a) a.status = 'active';
                     renderAds(cachedAds);
                     renderRecentAds(cachedAds);
+                    if (typeof window.updateAdCountBadges === 'function') window.updateAdCountBadges(cachedAds);
                     toast(`"${title}" təsdiqləndi.`, 'success');
                 } catch(err) { toast(err.message, 'error'); }
             }
@@ -1224,6 +1228,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (a) a.status = 'rejected';
                     renderAds(cachedAds);
                     renderRecentAds(cachedAds);
+                    if (typeof window.updateAdCountBadges === 'function') window.updateAdCountBadges(cachedAds);
                     toast(`"${title}" rədd edildi.`, 'info');
                 } catch(err) { toast(err.message, 'error'); }
             }
@@ -1236,6 +1241,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     cachedAds = cachedAds.filter(a => a._id !== id);
                     renderAds(cachedAds);
                     renderRecentAds(cachedAds);
+                    if (typeof window.updateAdCountBadges === 'function') window.updateAdCountBadges(cachedAds);
                     toast(`"${title}" silindi.`, 'success');
                 } catch(err) { toast(err.message, 'error'); }
             }

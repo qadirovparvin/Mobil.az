@@ -390,7 +390,7 @@ const updateAdStatus = async (req, res, next) => {
         }
 
         const previousStatus = ad.status;
-        if (previousStatus === cleanStatus) {
+        if (previousStatus === cleanStatus && cleanStatus !== 'active') {
             return res.json({
                 success: true,
                 data: ad
@@ -401,9 +401,11 @@ const updateAdStatus = async (req, res, next) => {
         ad.deletedAt = null;
         ad.deletedBy = null;
 
-        if (cleanStatus === 'active' && !ad.publishedAt) {
-            ad.publishedAt = new Date();
-            ad.expiresAt = new Date(ad.publishedAt.getTime() + 30 * 24 * 60 * 60 * 1000); // 30 days
+        if (cleanStatus === 'active') {
+            const now = new Date();
+            ad.publishedAt = now;
+            ad.expiresAt = new Date(now.getTime() + Number(process.env.NORMAL_LISTING_LIFETIME_DAYS || 30) * 24 * 60 * 60 * 1000); // 30 days
+            ad.expiredAt = null;
         }
 
         await ad.save();
@@ -442,7 +444,11 @@ const updateAdStatus = async (req, res, next) => {
             });
         }
 
+        await invalidateCache('ads:*');
         await invalidateCache('ads:VIP:cache:*');
+        await invalidateCache('ads:PRO:cache:*');
+        await invalidateCache('ads:cache:*');
+        await invalidateCache('ads:search:*');
         res.json({
             success: true,
             data: ad
