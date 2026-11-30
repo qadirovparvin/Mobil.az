@@ -38,8 +38,9 @@ const userSchema = new mongoose.Schema({
     reviewCount: { type: Number, default: 0 },
 
     // ── Active Promotion Package ──────────────────────────
-    activePackage: { type: String, enum: ['none', 'VIP', 'PRO'], default: 'none' },
+    activePackage: { type: String, enum: ['none', 'VIP', 'PRO', 'MINI', 'PLUS', 'MAX'], default: 'none' },
     packageExpiresAt: { type: Date, default: null },
+    adCredits: { type: Number, default: 0, min: 0 },
 
     // ── Referral System ───────────────────────────────────
     referralCode: { type: String, unique: true, sparse: true },

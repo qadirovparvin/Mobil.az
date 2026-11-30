@@ -3,8 +3,9 @@ const Package = require('../models/Package');
 const { createValidationError } = require('./securityValidation');
 
 const DEFAULT_PACKAGES = [
-    { productId: 'vip-30', code: 'VIP', name: 'VIP 30 gün', durationDays: 30, currency: 'AZN', priceAmount: 9.90 },
-    { productId: 'pro-30', code: 'PRO', name: 'PRO 30 gün', durationDays: 30, currency: 'AZN', priceAmount: 19.90 }
+    { productId: 'mini-30', code: 'MINI', name: 'Satıcı Mini 30 gün', durationDays: 30, currency: 'AZN', priceAmount: 15.90 },
+    { productId: 'plus-30', code: 'PLUS', name: 'Satıcı Plus 30 gün', durationDays: 30, currency: 'AZN', priceAmount: 26.90 },
+    { productId: 'max-30', code: 'MAX', name: 'Satıcı Max 30 gün', durationDays: 30, currency: 'AZN', priceAmount: 49.90 }
 ];
 
 const normalizeMoney = (amount) => Math.round(Number(amount) * 100) / 100;
@@ -77,9 +78,9 @@ const ensureDefaultPackages = async () => {
             { upsert: true }
         );
     }
-    // Deactivate obsolete 90-day packages
+    // Deactivate obsolete packages
     await Package.updateMany(
-        { productId: { $in: ['vip-90', 'pro-90'] } },
+        { productId: { $in: ['vip-30', 'pro-30', 'vip-90', 'pro-90'] } },
         { $set: { active: false } }
     );
 };

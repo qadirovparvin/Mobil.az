@@ -426,10 +426,20 @@ const completePackagePayment = async ({ payment, useWalletBalance, session, allo
     }
 
     const expiresAt = calculatePackageExpiry(currentUser, payment.priceSnapshot.durationDays);
+    const packageCreditsMap = {
+        'MINI': 12,
+        'PLUS': 30,
+        'MAX': 70,
+        'VIP': 30,
+        'PRO': 70
+    };
+    const creditsToAward = packageCreditsMap[payment.priceSnapshot.packageCode] || 0;
+
     const update = {
         $set: {
             activePackage: payment.priceSnapshot.packageCode,
-            packageExpiresAt: expiresAt
+            packageExpiresAt: expiresAt,
+            adCredits: creditsToAward
         }
     };
     if (useWalletBalance) {
@@ -442,7 +452,7 @@ const completePackagePayment = async ({ payment, useWalletBalance, session, allo
             : { _id: payment.user },
         update,
         { new: true }
-    ).select('walletBalance activePackage packageExpiresAt');
+    ).select('walletBalance activePackage packageExpiresAt adCredits');
     if (session) userQuery.session(session);
     const user = await userQuery;
 

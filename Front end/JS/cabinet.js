@@ -203,8 +203,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const BILLING_COPY = {
         AZ: {
-            billingHeading: 'Paketlər və ödənişlər',
-            subtitle: 'Hesabınıza uyğun paketi seçin, ödənişi tamamlayın və üstünlükləri dərhal aktivləşdirin.',
+            billingHeading: 'Satıcı paketləri və ödənişlər',
+            subtitle: 'Hesabınıza uyğun satıcı paketini seçin, reklam kreditləri ilə satışlarınızı sürətləndirin.',
             topUpBalance: 'Balansı artır',
             currentPackage: 'Cari paket',
             historyTitle: 'Ödəniş tarixçəsi',
@@ -212,17 +212,16 @@ document.addEventListener('DOMContentLoaded', () => {
             selectedDuration: 'Müddət',
             nextPayment: 'Növbəti ödəniş',
             whyUpgrade: 'Niyə yüksəldəsiniz?',
-            highlightTitle: 'Daha çox görünürlük, daha rahat ödəniş axını',
+            highlightTitle: 'Daha çox görünürlük, çevik reklam kreditləri',
             highlightFastTitle: 'Sürətli seçim',
             highlightFastText: 'Paket, müddət və ödəniş üsulu bir yerdə aydın göstərilir.',
             highlightGrowthTitle: 'Aydın üstünlüklər',
-            highlightGrowthText: 'Hər paket üzrə elan limiti və görünürlük fərqi əvvəlcədən görünür.',
+            highlightGrowthText: 'Hər paket üzrə aktiv elan sayı və reklam kreditləri əvvəlcədən görünür.',
             highlightTrustTitle: 'Etibarlı ödəniş',
             highlightTrustText: 'Ödənişdən əvvəl yekun məbləğ və seçilmiş üsul dəqiq göstərilir.',
-            choosePackage: 'Paket seçin',
-            choosePackageHint: 'Elan sayınıza və satış həcminizə uyğun paketi seçin.',
+            choosePackage: 'Satıcı paketi seçin',
+            choosePackageHint: 'Elan sayınıza və satış həcminizə uyğun satıcı paketini seçin.',
             duration30: '30 gün',
-            duration90: '90 gün',
             paymentMethod: 'Ödəniş üsulu',
             paymentMethodHint: 'Ödənişi tamamlamaq üçün uyğun üsulu seçin.',
             orderSummary: 'Sifariş xülasəsi',
@@ -237,7 +236,7 @@ document.addEventListener('DOMContentLoaded', () => {
             currentPlan: 'Cari plan',
             freePlan: 'Pulsuz',
             featuredPopular: 'Ən çox seçilən',
-            featuredMax: 'Ən güclü',
+            featuredMax: 'Maksimum güc',
             methodWallet: 'Daxili balans',
             methodWalletDesc: 'Balans kifayət edirsə, paket dərhal aktivləşir.',
             methodCard: 'Bank kartı',
@@ -250,9 +249,12 @@ document.addEventListener('DOMContentLoaded', () => {
             secure: 'Təhlükəsiz',
             pendingLabel: 'Gözləyir',
             inactiveStatus: 'Aktiv deyil',
-            currentPackageNoteStandard: 'Hazırda standart hesabdan istifadə edirsiniz. Daha çox görünürlük üçün paket seçin.',
-            currentPackageNoteVip: 'VIP paket elanlarınıza daha çox diqqət gətirir və görünürlüğü artırır.',
-            currentPackageNotePro: 'PRO paket maksimum görünürlük, prioritet yerləşdirmə və güclü üstünlüklər verir.',
+            currentPackageNoteStandard: 'Hazırda standart hesabdan istifadə edirsiniz. Satıcı paketləri ilə elanlarınızı önə çıxarın.',
+            currentPackageNoteMini: 'Satıcı Mini paketi: 15 aktiv elan və 12 reklam krediti ilə dərhal satışa başlayın.',
+            currentPackageNotePlus: 'Satıcı Plus paketi: 40 aktiv elan, 30 reklam krediti və hədəfli saat rejimləri aktivdir.',
+            currentPackageNoteMax: 'Satıcı Max paketi: 90 aktiv elan, 70 reklam krediti, saat sınağı və dərin analitika aktivdir.',
+            currentPackageNoteVip: 'Satıcı Plus paketi aktivdir.',
+            currentPackageNotePro: 'Satıcı Max paketi aktivdir.',
             nextPaymentNone: 'Planlaşdırılmayıb',
             daysRemaining: '{{count}} gün qalıb',
             activeDurationNone: 'Aktiv deyil',
@@ -266,40 +268,44 @@ document.addEventListener('DOMContentLoaded', () => {
             historyPackage: 'paketi',
             historyActivated: 'aktiv edildi',
             historyMethod: 'Üsul',
-            package30DaysNotice: 'Bütün paketlər alış tarixindən başlayaraq 30 gün qüvvədədir',
-            standardDescription: 'Fərdi istifadəçilər üçün ödənişsiz sadə başlanğıc paketi.',
-            vipDescription: 'Daha çox elan və güclü görünürlük istəyən fəal satıcılar üçün.',
-            proDescription: 'Maksimum satış və prioritet görünürlük əldə etmək istəyənlər üçün tam paket həlli.',
-            standardFeature1: '2 aktiv elan',
-            standardFeature2: 'Elana baxış və elan kartına klik sayı',
-            vipFeature1: '10 aktiv elan',
-            vipFeature2: 'Baxışlar, kart klikləri, əlaqə klikləri və seçilmişlərə əlavə edilmə statistikası',
-            vipFeature3: '5 fərqli elanın hər birini VIP bölməsində 3 gün göstərmək',
-            vipFeature4: '5 ədəd 3 günlük irəli çəkmə kampaniyası (gündə 1 dəfə, cəmi 3 irəli çəkmə)',
-            vipFeature5: 'VIP nişanı, incə rəngli çərçivə və 7 günlük statistika qrafiki',
-            proFeature1: '25 aktiv elan',
-            proFeature2: 'VIP-dəki bütün statistika, 30 günlük qrafik, elanların nəticələrini müqayisə və aylıq xülasə',
-            proFeature3: '5 fərqli elanın hər birini VIP bölməsində 7 gün göstərmək',
-            proFeature4: '9 ədəd 3 günlük irəli çəkmə kampaniyası (hər kampaniyada gündə 1 dəfə)',
-            proFeature5: 'İrəli çəkmə üçün tarix və saat planlaşdırması',
-            proFeature6: 'Bütün aktiv elanlarda PRO nişanı, incə gradient çərçivə və yumşaq kölgə (yanıb-sönməyən)',
+            package30DaysNotice: 'Bütün paketlər alış tarixindən başlayaraq 30 gün qüvvədədir (90 günlük seçim yoxdur)',
+            miniDescription: 'Başlanğıc və fərdi satıcılar üçün optimal seçim.',
+            plusDescription: 'Aktiv satış edən və reklamını planlaşdırmaq istəyən satıcılar üçün.',
+            maxDescription: 'Yüksək dövriyyə və dərin analitika istəyən peşəkar satıcılar üçün.',
+            miniFeature1: '15 aktiv elan limiti',
+            miniFeature2: '12 reklam krediti (aylıq)',
+            miniFeature3: 'Reklam dərhal başlayır',
+            miniFeature4: 'Statistika: baxış sayı, elan kartına klik və telefon/WhatsApp klikləri',
+            plusFeature1: '40 aktiv elan limiti',
+            plusFeature2: '30 reklam krediti (aylıq)',
+            plusFeature3: 'Hazır saat rejimləri: Səhər (07:00–10:00), Nahar (12:00–14:00), Axşam (19:00–23:00), Həftə sonu',
+            plusFeature4: 'Növbəti 7 gün üçün reklam planlaşdırma',
+            plusFeature5: 'Maraq xəritəsi (baxış gün və saatları; məlumat azdırsa “Məlumat azdır” bildirişi)',
+            plusFeature6: 'Elan sağlamlığı tövsiyələri (şəkil sayı, təsvir uzunluğu, əlaqə nisbəti)',
+            maxFeature1: '90 aktiv elan limiti',
+            maxFeature2: '70 reklam krediti (aylıq)',
+            maxFeature3: 'Plus-dakı bütün saat rejimləri və aylıq reklam təqvimi',
+            maxFeature4: 'Saat sınağı (A/B Test: Səhər, nahar, axşam baxış müqayisəsi)',
+            maxFeature5: 'Reklam effekti (eyni müddət üzrə əvvəl/sonra baxış və əlaqə kliklərinin müqayisəsi — "reklam dövründə rəqəmlər belə dəyişdi")',
+            maxFeature6: 'Aylıq xülasə (ən çox baxılan elan, ən çox əlaqə klikli elan, kredit istifadəsi)',
+            maxFeature7: 'Excel / CSV ilə kütləvi elan yükləmə',
             packageRulesTitle: 'Paket qaydaları və şərtlər',
             ruleLimitTitle: 'Elan limiti:',
-            ruleLimitDesc: 'Eyni anda aktiv olan elanların sayını ifadə edir (Standart: 2, VIP: 10, PRO: 25).',
-            ruleRotationTitle: 'Növbəli VIP nümayiş:',
-            ruleRotationDesc: 'VIP bölməsində elanlar növbəli göstərilir; daimi ilk yer vədi verilmir.',
-            rulePeriodTitle: 'Dövrün başa çatması:',
-            rulePeriodDesc: 'Dövr bitəndə istifadə olunmamış reklam hüquqları sıfırlanır və aktiv paket reklamları dayanır.',
-            ruleWarningTitle: 'Tam müddət xəbərdarlığı:',
-            ruleWarningDesc: 'Tam reklam müddəti qalmadıqda kampaniyaya başlamazdan əvvəl xəbərdarlıq göstərilir.',
-            ruleDowngradeTitle: 'Standarta keçid:',
-            ruleDowngradeDesc: 'Paket yenilənməzsə hesab Standarta keçir; istifadəçi 2 aktiv elan seçir, qalanları silinmədən dayandırılır.',
-            ruleDataTitle: 'Məlumatların qorunması:',
-            ruleDataDesc: 'Elanlar və keçmiş statistika silinmir; yeni dövrün göstəriciləri ayrıca hesablanır.',
+            ruleLimitDesc: 'Eyni anda aktiv olan elanların sayını ifadə edir (Mini: 15, Plus: 40, Max: 90).',
+            ruleCreditsTitle: 'Reklam kreditləri:',
+            ruleCreditsDesc: '3 günlük irəli çəkmə — 1 kredit (start, +24s, +48s qaldırılır), 3 günlük VIP — 2 kredit, 7 günlük VIP — 4 kredit, 3 günlük Təcili satış — 1 kredit. Kreditlər 30 gün sonra sıfırlanır və növbəti dövrə keçmir.',
+            ruleSingleCampaignTitle: 'Tək kampaniya qaydası:',
+            ruleSingleCampaignDesc: 'Eyni elanda eyni anda yalnız bir irəli çəkmə kampaniyası işləyə bilər.',
+            ruleRotationTitle: 'VIP “Seçilmiş telefonlar” vitrini:',
+            ruleRotationDesc: 'Eyni anda 8–12 elan növbəli dəyişir. Eyni satıcı maksimum 3 yer tuta bilər. Elan satıldıqda blokdan çıxarılır. Yetərli VIP elan olmadıqda yalnız mövcud olanlar göstərilir. VIP nişanı “təsdiqlənmiş satıcı” mənası vermir.',
+            rulePeriodTitle: 'Dövrün başa çatması və elanlar:',
+            rulePeriodDesc: 'Paket bitəndə elanlar silinmir; limitdən artıq elanlar dayandırılır. Reklam bitməzdən 12 saat əvvəl satıcıya bildiriş göndərilir.',
+            ruleRefundTitle: 'Kompensasiya (24 saat):',
+            ruleRefundDesc: 'Elan reklamın ilk 24 saatında satılsa, istifadə olunmamış reklam kreditinin yarısı (50%) bir dəfə geri qaytarıla bilər.',
             ruleClicksTitle: 'Əlaqə statistikası:',
-            ruleClicksDesc: 'Əlaqə düyməsinə klik zəng və ya mesajın baş tutması kimi göstərilmir (yalnız klik sayı əks olunur).',
-            ruleTransparencyTitle: 'Dəqiq xidmət:',
-            ruleTransparencyDesc: 'Hazır olmayan heç bir funksiya aktiv və işlək kimi təqdim edilmir.',
+            ruleClicksDesc: 'Əlaqə kliki zəng və ya mesajın baş tutması kimi göstərilmir; bu yalnız əlaqə düyməsinə klik sayıdır.',
+            ruleTransparencyTitle: 'Obyektiv təqdimat & Dəqiqlik:',
+            ruleTransparencyDesc: 'Reklam effekti göstəricisi “reklam səbəb oldu” kimi yox, “reklam dövründə rəqəmlər belə dəyişdi” kimi təqdim olunur. Hazır olmayan heç bir funksiya aktiv kimi göstərilmir.',
             balanceShortfall: 'Balansınızda {{amount}} AZN çatışmır',
             topUpMissingBtn: 'Balansı artır (+{{amount}} AZN)',
             selectNow: 'Seç',
@@ -521,33 +527,36 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const BILLING_PACKAGES = [
         {
-            id: 'standard',
-            names: { AZ: 'Standart', ENG: 'Standard', RUS: 'Стандарт' },
-            icon: 'fa-layer-group',
-            descriptionKey: 'standardDescription',
-            featureKeys: ['standardFeature1', 'standardFeature2'],
-            prices: { 30: 0 },
-            activeLimit: 2
+            id: 'mini',
+            names: { AZ: 'Satıcı Mini', ENG: 'Seller Mini', RUS: 'Продавец Мини' },
+            icon: 'fa-box',
+            descriptionKey: 'miniDescription',
+            featureKeys: ['miniFeature1', 'miniFeature2', 'miniFeature3', 'miniFeature4'],
+            prices: { 30: 15.90 },
+            activeLimit: 15,
+            adCredits: 12
         },
         {
-            id: 'vip',
-            names: { AZ: 'VIP', ENG: 'VIP', RUS: 'VIP' },
-            icon: 'fa-crown',
-            descriptionKey: 'vipDescription',
-            featureKeys: ['vipFeature1', 'vipFeature2', 'vipFeature3', 'vipFeature4', 'vipFeature5'],
-            prices: { 30: 9.90 },
-            featuredLabelKey: 'featuredPopular',
-            activeLimit: 10
-        },
-        {
-            id: 'pro',
-            names: { AZ: 'PRO', ENG: 'PRO', RUS: 'PRO' },
+            id: 'plus',
+            names: { AZ: 'Satıcı Plus', ENG: 'Seller Plus', RUS: 'Продавец Плюс' },
             icon: 'fa-bolt',
-            descriptionKey: 'proDescription',
-            featureKeys: ['proFeature1', 'proFeature2', 'proFeature3', 'proFeature4', 'proFeature5', 'proFeature6'],
-            prices: { 30: 19.90 },
+            descriptionKey: 'plusDescription',
+            featureKeys: ['plusFeature1', 'plusFeature2', 'plusFeature3', 'plusFeature4', 'plusFeature5', 'plusFeature6'],
+            prices: { 30: 26.90 },
+            featuredLabelKey: 'featuredPopular',
+            activeLimit: 40,
+            adCredits: 30
+        },
+        {
+            id: 'max',
+            names: { AZ: 'Satıcı Max', ENG: 'Seller Max', RUS: 'Продавец Макс' },
+            icon: 'fa-crown',
+            descriptionKey: 'maxDescription',
+            featureKeys: ['maxFeature1', 'maxFeature2', 'maxFeature3', 'maxFeature4', 'maxFeature5', 'maxFeature6', 'maxFeature7'],
+            prices: { 30: 49.90 },
             featuredLabelKey: 'featuredMax',
-            activeLimit: 25
+            activeLimit: 90,
+            adCredits: 70
         }
     ];
 
@@ -559,7 +568,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const BILLING_HISTORY_PREFIX = 'mobilaz_billing_history_';
     const billingState = {
-        packageId: 'vip',
+        packageId: 'plus',
         duration: 30,
         method: 'wallet',
         initialized: false
@@ -580,11 +589,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function resolveCurrentPackageId(user) {
         const activePackage = String(user?.activePackage || '').toLowerCase();
-        if (activePackage === 'vip' || activePackage === 'pro') {
+        if (activePackage === 'mini' || activePackage === 'plus' || activePackage === 'max') {
             return activePackage;
         }
-
-        return 'standard';
+        if (activePackage === 'vip') return 'plus';
+        if (activePackage === 'pro') return 'max';
+        return null;
     }
 
     function getBillingPackageName(packageId) {
@@ -598,7 +608,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function isBillingPurchasable(packageId = billingState.packageId) {
-        return packageId !== 'standard';
+        return Boolean(packageId);
     }
 
     function getBillingHistoryKey(user) {
@@ -692,7 +702,7 @@ document.addEventListener('DOMContentLoaded', () => {
         packageGrid.innerHTML = BILLING_PACKAGES.map((pkg) => {
             const price = getBillingPrice(pkg.id, 30);
             const isSelected = billingState.packageId === pkg.id;
-            const isPopular = pkg.id === 'vip';
+            const isPopular = pkg.id === 'plus';
             const isCurrent = currentPackageId === pkg.id;
 
             let badgeHtml = '';
@@ -1023,12 +1033,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const currentPackageId = resolveCurrentPackageId(user);
         if (!billingState.initialized) {
-            billingState.packageId = currentPackageId === 'standard' ? 'vip' : currentPackageId;
+            billingState.packageId = currentPackageId || 'plus';
             billingState.initialized = true;
         }
 
         if (!getBillingPackage(billingState.packageId)) {
-            billingState.packageId = 'vip';
+            billingState.packageId = 'plus';
         }
 
         renderBillingCurrentCard(user || {});

@@ -9,7 +9,7 @@ const discountSchema = new mongoose.Schema({
 
 const packageSchema = new mongoose.Schema({
     productId: { type: String, required: true, unique: true, trim: true, lowercase: true },
-    code: { type: String, enum: ['VIP', 'PRO'], required: true },
+    code: { type: String, enum: ['VIP', 'PRO', 'MINI', 'PLUS', 'MAX'], required: true },
     name: { type: String, required: true },
     durationDays: { type: Number, required: true, min: 1, max: 366 },
     currency: { type: String, enum: ['AZN'], default: 'AZN' },
