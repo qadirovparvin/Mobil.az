@@ -16,6 +16,8 @@ document.addEventListener("DOMContentLoaded", async function () {
     const API_ORIGIN = API_BASE.replace(/\/api\/?$/, "");
     const DEFAULT_AD_IMAGE = "/assets/images/default-ad.svg";
 
+    let currentLoadedAds = [];
+
     // Update title uniformly
     const titleEl = document.querySelector(".all-ads-title");
     if (titleEl) {
@@ -252,6 +254,7 @@ document.addEventListener("DOMContentLoaded", async function () {
             }
 
             if (nextAds.length > 0) {
+                currentLoadedAds = currentLoadedAds.concat(nextAds);
                 const newHtml = nextAds.map(createCardMarkup).join('');
                 container.insertAdjacentHTML('beforeend', newHtml);
 
@@ -318,6 +321,7 @@ document.addEventListener("DOMContentLoaded", async function () {
 
         // Apply numeric sort client-side as well
         ads = sortAds(ads, activeSort);
+        currentLoadedAds = ads;
 
         container.style.display = 'grid';
         container.innerHTML = ads.map(createCardMarkup).join('');
@@ -341,6 +345,7 @@ document.addEventListener("DOMContentLoaded", async function () {
                     window.sortAds(chosen);
                 } else {
                     ads = sortAds(ads, chosen);
+                    currentLoadedAds = ads;
                     container.innerHTML = ads.map(createCardMarkup).join('');
                 }
             });
@@ -370,8 +375,8 @@ document.addEventListener("DOMContentLoaded", async function () {
     }
 
     document.addEventListener('mobilaz:languagechange', () => {
-        if (Array.isArray(ads) && ads.length > 0 && container) {
-            container.innerHTML = ads.map(createCardMarkup).join('');
+        if (Array.isArray(currentLoadedAds) && currentLoadedAds.length > 0 && container) {
+            container.innerHTML = currentLoadedAds.map(createCardMarkup).join('');
             if (typeof window.initializeFavoriteButtons === 'function') {
                 window.initializeFavoriteButtons();
             } else if (typeof window.syncFavoritesUI === 'function') {

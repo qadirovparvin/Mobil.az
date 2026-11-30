@@ -12,6 +12,32 @@ document.addEventListener("DOMContentLoaded", function () {
             "search-btn": "Axtar",
             "search-placeholder": "Telefon axtar...",
             "language-selector": "AZ",
+            "packages-title": "Satıcı Paketləri - Mobilim.az",
+            "pkg-hero-chip": "Satıcı Paketləri",
+            "pkg-hero-title": "Mobilim.az Satıcı Paketləri",
+            "pkg-hero-desc": "Mağazalar bölməsi hazırda aktiv olmadığı üçün bütün üstünlüklər və reklam xidmətləri Satıcı Paketləri çərçivəsində təqdim olunur. Elanlarınızı önə çıxarın və çevik reklam kreditləri ilə satışlarınızı sürətləndirin.",
+            "pkg-badge-30days": "30 Günlük Qüvvədəlik",
+            "pkg-badge-credits": "Reklam Krediti Sistemi",
+            "pkg-badge-slots": "Hazır Saat Rejimləri",
+            "pkg-badge-analytics": "Dəqiq və Şəffaf Analitika",
+            "pkg-sec-tag": "Aktiv Paketlər",
+            "pkg-sec-title": "Fəaliyyətinizə Uyğun Satıcı Paketini Seçin",
+            "pkg-sec-desc": "Bütün paketlər alış tarixindən başlayaraq 30 gün qüvvədə qalır. 90 günlük seçim yoxdur.",
+            "pkg-choose-mini": "Satıcı Mini Seç",
+            "pkg-choose-plus": "Satıcı Plus Seç",
+            "pkg-choose-max": "Satıcı Max Seç",
+            "pkg-credit-title": "Reklam Krediti Sistemi Necə İşləyir?",
+            "pkg-vip-title": "VIP Bölməsi — “Seçilmiş Telefonlar” Vitrininin Qaydaları",
+            "pkg-rules-title": "Paket və Reklam Xidməti Qaydaları",
+            "stores-badge": "ÇOX YAXINDA • TEZLİKLƏ",
+            "stores-title": "Rəsmi Mağazalar Vitrini Tezliklə Xidmətinizdə!",
+            "stores-desc": "Mobil cihazlar, aksesuarlar və texnologiya brendləri üçün vahid rəsmi satış vitrini və korporativ mağaza profilləri hazırlanır.",
+            "stores-search-placeholder": "Axtarış sistemi mağazaların rəsmi açılışı ilə aktiv olacaq...",
+            "stores-search-pill": "Axtarış Tezliklə",
+            "stores-early-btn": "Mağaza Açılışı üçün İlkin Müraciət",
+            "stores-early-badge": "Tezliklə",
+            "stores-features-badge": "NƏLƏR GÖZLƏNİLİR?",
+            "stores-features-heading": "Mobilim.az Mağazalar Platformasının Üstünlükləri",
             "catalog-button": "Kataloq",
             phone: "Telefonlar",
             tablet: "Planşetlər",
@@ -338,6 +364,32 @@ document.addEventListener("DOMContentLoaded", function () {
             "search-btn": "Search",
             "search-placeholder": "Search phones...",
             "language-selector": "ENG",
+            "packages-title": "Seller Packages - Mobilim.az",
+            "pkg-hero-chip": "Seller Packages",
+            "pkg-hero-title": "Mobilim.az Seller Packages",
+            "pkg-hero-desc": "Since the stores section is currently not active, all privileges and advertising services are provided within Seller Packages. Boost your listings and accelerate sales with flexible ad credits.",
+            "pkg-badge-30days": "30-Day Validity",
+            "pkg-badge-credits": "Ad Credits System",
+            "pkg-badge-slots": "Ready Time Slots",
+            "pkg-badge-analytics": "Transparent Analytics",
+            "pkg-sec-tag": "Active Packages",
+            "pkg-sec-title": "Choose the Seller Package That Fits Your Business",
+            "pkg-sec-desc": "All packages are valid for 30 days from purchase. 90-day option is not available.",
+            "pkg-choose-mini": "Choose Mini",
+            "pkg-choose-plus": "Choose Plus",
+            "pkg-choose-max": "Choose Max",
+            "pkg-credit-title": "How Does the Ad Credits System Work?",
+            "pkg-vip-title": "VIP Showcase — Rules for 'Featured Phones'",
+            "pkg-rules-title": "Package & Advertising Rules",
+            "stores-badge": "COMING VERY SOON",
+            "stores-title": "Official Stores Showcase Coming Soon!",
+            "stores-desc": "A unified official showcase and corporate store profiles for mobile devices, accessories, and tech brands are being prepared.",
+            "stores-search-placeholder": "Search will be activated with the official store launch...",
+            "stores-search-pill": "Search Coming Soon",
+            "stores-early-btn": "Early Application for Store Opening",
+            "stores-early-badge": "Soon",
+            "stores-features-badge": "WHAT TO EXPECT?",
+            "stores-features-heading": "Advantages of the Mobilim.az Stores Platform",
             "catalog-button": "Catalog",
             phone: "Phones",
             tablet: "Tablets",
@@ -664,6 +716,32 @@ document.addEventListener("DOMContentLoaded", function () {
             "search-btn": "Поиск",
             "search-placeholder": "Поиск телефона...",
             "language-selector": "РУС",
+            "packages-title": "Пакеты продавца - Mobilim.az",
+            "pkg-hero-chip": "Пакеты продавца",
+            "pkg-hero-title": "Пакеты продавца Mobilim.az",
+            "pkg-hero-desc": "Поскольку раздел магазинов пока не активен, все преимущества и рекламные услуги предоставляются в рамках Пакетов продавца. Продвигайте объявления и ускоряйте продажи с гибкими рекламными кредитами.",
+            "pkg-badge-30days": "Срок действия 30 дней",
+            "pkg-badge-credits": "Система рекламных кредитов",
+            "pkg-badge-slots": "Готовые временные слоты",
+            "pkg-badge-analytics": "Прозрачная аналитика",
+            "pkg-sec-tag": "Активные пакеты",
+            "pkg-sec-title": "Выберите подходящий пакет продавца",
+            "pkg-sec-desc": "Все пакеты действуют 30 дней с момента покупки. Выбор на 90 дней отсутствует.",
+            "pkg-choose-mini": "Выбрать Mini",
+            "pkg-choose-plus": "Выбрать Plus",
+            "pkg-choose-max": "Выбрать Max",
+            "pkg-credit-title": "Как работает система рекламных кредитов?",
+            "pkg-vip-title": "VIP Раздел — Правила витрины «Избранные телефоны»",
+            "pkg-rules-title": "Правила пакетов и рекламы",
+            "stores-badge": "ОЧЕНЬ СКОРО",
+            "stores-title": "Официальная витрина магазинов скоро будет доступна!",
+            "stores-desc": "Готовится единая официальная витрина и корпоративные профили магазинов для мобильных устройств, аксессуаров и брендов технологий.",
+            "stores-search-placeholder": "Поиск активируется с официальным открытием магазинов...",
+            "stores-search-pill": "Поиск скоро",
+            "stores-early-btn": "Предварительная заявка на открытие магазина",
+            "stores-early-badge": "Скоро",
+            "stores-features-badge": "ЧТО ОЖИДАЕТСЯ?",
+            "stores-features-heading": "Преимущества платформы магазинов Mobilim.az",
             "catalog-button": "Каталог",
             phone: "Телефоны",
             tablet: "Планшеты",
@@ -1225,6 +1303,11 @@ document.addEventListener("DOMContentLoaded", function () {
                 currentLang = "RUS";
             let newLang = currentLang === "AZ" ? "ENG" : currentLang === "ENG" ? "RUS" : "AZ";
 
+            if (typeof window.setAppLanguage === "function") {
+                window.setAppLanguage(newLang);
+                return;
+            }
+
             if (translations[newLang] && translations[newLang]["language-selector"]) {
                 currentLangElem.innerText = translations[newLang]["language-selector"];
             }
@@ -1616,9 +1699,16 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // ─── DARK MODE / LIGHT MODE THEME INITIALIZER ────────────────────────────
     function initTheme() {
+        if (typeof window.initThemeToggle === "function") {
+            window.initThemeToggle();
+            return;
+        }
         const savedTheme = localStorage.getItem("mobilaz_theme");
         if (savedTheme === "dark") {
             document.documentElement.setAttribute("data-theme", "dark");
+        }
+        if (typeof window.updateThemeIcon === "function") {
+            window.updateThemeIcon(savedTheme === "dark");
         }
         // Theme toggle button logic
         const themeToggleBtn = document.getElementById("themeToggle");
@@ -1635,6 +1725,11 @@ document.addEventListener("DOMContentLoaded", function () {
                     document.documentElement.removeAttribute("data-theme");
                 }
                 localStorage.setItem("mobilaz_theme", newTheme);
+                if (typeof window.updateThemeIcon === "function") {
+                    window.updateThemeIcon(newTheme === "dark");
+                }
+                document.dispatchEvent(new CustomEvent("mobilaz:themechange", { detail: { theme: newTheme } }));
+                window.dispatchEvent(new CustomEvent("themeChanged", { detail: { theme: newTheme } }));
             });
         }
     }

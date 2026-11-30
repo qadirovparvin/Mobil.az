@@ -134,6 +134,331 @@ function setupContactNavigation() {
   });
 }
 
+/* ═══════════════════════════════════════════════
+   Universal Header & Component I18N Dictionary
+═══════════════════════════════════════════════ */
+const COMPONENT_I18N = {
+  AZ: {
+    "language-selector": "AZ",
+    "Contact": "Əlaqə",
+    "About": "Haqqımızda",
+    "Stores": "Mağazalar",
+    "StoresSoon": "tezliklə",
+    "Favorite": "Seçimlər",
+    "login-btn": "Giriş",
+    "register-btn": "Qeydiyyat",
+    "admin-panel": "Admin Panel",
+    "useful-links": "Faydalı Linklər",
+    "faq": "Tez-tez verilən suallar",
+    "rules-safety": "Qaydalar və Təhlükəsizlik",
+    "posting-rules": "Elan yerləşdirmə qaydaları",
+    "privacy-policy": "Məxfilik siyasəti",
+    "contact": "Əlaqə",
+    "stores-tooltip-title": "Tezliklə Xidmətinizdə",
+    "stores-tooltip-desc": "Rəsmi mağaza profilləri və korporativ vitrinlər tezliklə istifadəyə veriləcək.",
+    "stores-tooltip-cta": "Ətraflı məlumat üçün klikləyin",
+    "theme-toggle-dark": "Qaranlıq rejimə keç",
+    "theme-toggle-light": "İşıqlı rejimə keç",
+    "packages-title": "Satıcı Paketləri - Mobilim.az",
+    "pkg-hero-chip": "Satıcı Paketləri",
+    "pkg-hero-title": "Mobilim.az Satıcı Paketləri",
+    "pkg-hero-desc": "Mağazalar bölməsi hazırda aktiv olmadığı üçün bütün üstünlüklər və reklam xidmətləri Satıcı Paketləri çərçivəsində təqdim olunur. Elanlarınızı önə çıxarın və çevik reklam kreditləri ilə satışlarınızı sürətləndirin.",
+    "pkg-badge-30days": "30 Günlük Qüvvədəlik",
+    "pkg-badge-credits": "Reklam Krediti Sistemi",
+    "pkg-badge-slots": "Hazır Saat Rejimləri",
+    "pkg-badge-analytics": "Dəqiq və Şəffaf Analitika",
+    "pkg-sec-tag": "Aktiv Paketlər",
+    "pkg-sec-title": "Fəaliyyətinizə Uyğun Satıcı Paketini Seçin",
+    "pkg-sec-desc": "Bütün paketlər alış tarixindən başlayaraq 30 gün qüvvədə qalır. 90 günlük seçim yoxdur.",
+    "pkg-choose-mini": "Satıcı Mini Seç",
+    "pkg-choose-plus": "Satıcı Plus Seç",
+    "pkg-choose-max": "Satıcı Max Seç",
+    "pkg-credit-title": "Reklam Krediti Sistemi Necə İşləyir?",
+    "pkg-vip-title": "VIP Bölməsi — “Seçilmiş Telefonlar” Vitrininin Qaydaları",
+    "pkg-rules-title": "Paket və Reklam Xidməti Qaydaları",
+    "stores-badge": "ÇOX YAXINDA • TEZLİKLƏ",
+    "stores-title": "Rəsmi Mağazalar Vitrini Tezliklə Xidmətinizdə!",
+    "stores-desc": "Mobil cihazlar, aksesuarlar və texnologiya brendləri üçün vahid rəsmi satış vitrini və korporativ mağaza profilləri hazırlanır.",
+    "stores-search-placeholder": "Axtarış sistemi mağazaların rəsmi açılışı ilə aktiv olacaq...",
+    "stores-search-pill": "Axtarış Tezliklə",
+    "stores-early-btn": "Mağaza Açılışı üçün İlkin Müraciət",
+    "stores-early-badge": "Tezliklə",
+    "stores-features-badge": "NƏLƏR GÖZLƏNİLİR?",
+    "stores-features-heading": "Mobilim.az Mağazalar Platformasının Üstünlükləri"
+  },
+  ENG: {
+    "language-selector": "ENG",
+    "Contact": "Contact",
+    "About": "About",
+    "Stores": "Stores",
+    "StoresSoon": "soon",
+    "Favorite": "Favorites",
+    "login-btn": "Sign In",
+    "register-btn": "Register",
+    "admin-panel": "Admin Panel",
+    "useful-links": "Useful Links",
+    "faq": "FAQ",
+    "rules-safety": "Rules & Safety",
+    "posting-rules": "Posting Rules",
+    "privacy-policy": "Privacy Policy",
+    "contact": "Contact",
+    "stores-tooltip-title": "Coming Soon",
+    "stores-tooltip-desc": "Official store profiles and corporate showcases will be available soon.",
+    "stores-tooltip-cta": "Click for more details",
+    "theme-toggle-dark": "Switch to Dark Mode",
+    "theme-toggle-light": "Switch to Light Mode",
+    "packages-title": "Seller Packages - Mobilim.az",
+    "pkg-hero-chip": "Seller Packages",
+    "pkg-hero-title": "Mobilim.az Seller Packages",
+    "pkg-hero-desc": "Since the stores section is currently not active, all privileges and advertising services are provided within Seller Packages. Boost your listings and accelerate sales with flexible ad credits.",
+    "pkg-badge-30days": "30-Day Validity",
+    "pkg-badge-credits": "Ad Credits System",
+    "pkg-badge-slots": "Ready Time Slots",
+    "pkg-badge-analytics": "Transparent Analytics",
+    "pkg-sec-tag": "Active Packages",
+    "pkg-sec-title": "Choose the Seller Package That Fits Your Business",
+    "pkg-sec-desc": "All packages are valid for 30 days from purchase. 90-day option is not available.",
+    "pkg-choose-mini": "Choose Mini",
+    "pkg-choose-plus": "Choose Plus",
+    "pkg-choose-max": "Choose Max",
+    "pkg-credit-title": "How Does the Ad Credits System Work?",
+    "pkg-vip-title": "VIP Showcase — Rules for 'Featured Phones'",
+    "pkg-rules-title": "Package & Advertising Rules",
+    "stores-badge": "COMING VERY SOON",
+    "stores-title": "Official Stores Showcase Coming Soon!",
+    "stores-desc": "A unified official showcase and corporate store profiles for mobile devices, accessories, and tech brands are being prepared.",
+    "stores-search-placeholder": "Search will be activated with the official store launch...",
+    "stores-search-pill": "Search Coming Soon",
+    "stores-early-btn": "Early Application for Store Opening",
+    "stores-early-badge": "Soon",
+    "stores-features-badge": "WHAT TO EXPECT?",
+    "stores-features-heading": "Advantages of the Mobilim.az Stores Platform"
+  },
+  RUS: {
+    "language-selector": "РУС",
+    "Contact": "Контакты",
+    "About": "О нас",
+    "Stores": "Магазины",
+    "StoresSoon": "скоро",
+    "Favorite": "Избранное",
+    "login-btn": "Вход",
+    "register-btn": "Регистрация",
+    "admin-panel": "Панель администратора",
+    "useful-links": "Полезные ссылки",
+    "faq": "Часто задаваемые вопросы",
+    "rules-safety": "Правила и безопасность",
+    "posting-rules": "Правила публикации",
+    "privacy-policy": "Политика конфиденциальности",
+    "contact": "Контакты",
+    "stores-tooltip-title": "Скоро откроется",
+    "stores-tooltip-desc": "Официальные профили магазинов и корпоративные витрины скоро будут доступны.",
+    "stores-tooltip-cta": "Нажмите для подробностей",
+    "theme-toggle-dark": "Включить темную тему",
+    "theme-toggle-light": "Включить светлую тему",
+    "packages-title": "Пакеты продавца - Mobilim.az",
+    "pkg-hero-chip": "Пакеты продавца",
+    "pkg-hero-title": "Пакеты продавца Mobilim.az",
+    "pkg-hero-desc": "Поскольку раздел магазинов пока не активен, все преимущества и рекламные услуги предоставляются в рамках Пакетов продавца. Продвигайте объявления и ускоряйте продажи с гибкими рекламными кредитами.",
+    "pkg-badge-30days": "Срок действия 30 дней",
+    "pkg-badge-credits": "Система рекламных кредитов",
+    "pkg-badge-slots": "Готовые временные слоты",
+    "pkg-badge-analytics": "Прозрачная аналитика",
+    "pkg-sec-tag": "Активные пакеты",
+    "pkg-sec-title": "Выберите подходящий пакет продавца",
+    "pkg-sec-desc": "Все пакеты действуют 30 дней с момента покупки. Выбор на 90 дней отсутствует.",
+    "pkg-choose-mini": "Выбрать Mini",
+    "pkg-choose-plus": "Выбрать Plus",
+    "pkg-choose-max": "Выбрать Max",
+    "pkg-credit-title": "Как работает система рекламных кредитов?",
+    "pkg-vip-title": "VIP Раздел — Правила витрины «Избранные телефоны»",
+    "pkg-rules-title": "Правила пакетов и рекламы",
+    "stores-badge": "ОЧЕНЬ СКОРО",
+    "stores-title": "Официальная витрина магазинов скоро будет доступна!",
+    "stores-desc": "Готовится единая официальная витрина и корпоративные профили магазинов для мобильных устройств, аксессуаров и брендов технологий.",
+    "stores-search-placeholder": "Поиск активируется с официальным открытием магазинов...",
+    "stores-search-pill": "Поиск скоро",
+    "stores-early-btn": "Предварительная заявка на открытие магазина",
+    "stores-early-badge": "Скоро",
+    "stores-features-badge": "ЧТО ОЖИДАЕТСЯ?",
+    "stores-features-heading": "Преимущества платформы магазинов Mobilim.az"
+  }
+};
+
+function updateThemeIcon(isDark) {
+  const themeToggle = document.getElementById('themeToggle');
+  if (!themeToggle) return;
+  const icon = themeToggle.querySelector('i');
+  const lang = (localStorage.getItem('lang') || 'AZ').toUpperCase();
+  const i18n = COMPONENT_I18N[lang] || COMPONENT_I18N.AZ;
+  if (icon) {
+    if (isDark) {
+      icon.className = 'fas fa-sun';
+      themeToggle.setAttribute('title', i18n['theme-toggle-light'] || 'İşıqlı rejimə keç');
+      themeToggle.setAttribute('aria-label', 'Toggle Light Mode');
+    } else {
+      icon.className = 'fas fa-moon';
+      themeToggle.setAttribute('title', i18n['theme-toggle-dark'] || 'Qaranlıq rejimə keç');
+      themeToggle.setAttribute('aria-label', 'Toggle Dark Mode');
+    }
+  }
+}
+
+function initThemeToggle() {
+  const savedTheme = localStorage.getItem('mobilaz_theme');
+  const isDark = savedTheme === 'dark';
+  if (isDark) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  } else if (savedTheme === 'light') {
+    document.documentElement.removeAttribute('data-theme');
+  }
+  updateThemeIcon(isDark);
+
+  const themeToggle = document.getElementById('themeToggle');
+  if (themeToggle && !themeToggle.dataset.themeListenerAttached) {
+    themeToggle.dataset.themeListenerAttached = 'true';
+    themeToggle.addEventListener('click', (e) => {
+      e.preventDefault();
+      const currentTheme = document.documentElement.getAttribute('data-theme');
+      const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+      if (newTheme === 'dark') {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      } else {
+        document.documentElement.removeAttribute('data-theme');
+      }
+      localStorage.setItem('mobilaz_theme', newTheme);
+      updateThemeIcon(newTheme === 'dark');
+      document.dispatchEvent(new CustomEvent('mobilaz:themechange', { detail: { theme: newTheme } }));
+      window.dispatchEvent(new CustomEvent('themeChanged', { detail: { theme: newTheme } }));
+    });
+  }
+}
+
+function applyAppLanguage(lang) {
+  let normalizedLang = (lang || 'AZ').toUpperCase().trim();
+  if (normalizedLang === 'РУС' || normalizedLang === 'RU') normalizedLang = 'RUS';
+  if (normalizedLang === 'EN') normalizedLang = 'ENG';
+  if (!['AZ', 'ENG', 'RUS'].includes(normalizedLang)) normalizedLang = 'AZ';
+
+  localStorage.setItem('lang', normalizedLang);
+  document.documentElement.lang = normalizedLang === 'ENG' ? 'en' : (normalizedLang === 'RUS' ? 'ru' : 'az');
+
+  const currentLangEl = document.getElementById('current-lang');
+  if (currentLangEl) {
+    const label = normalizedLang === 'RUS' ? 'РУС' : normalizedLang;
+    currentLangEl.textContent = label;
+  }
+
+  // Combine dictionaries: component i18n + window.translations
+  const dict = Object.assign(
+    {},
+    COMPONENT_I18N[normalizedLang] || {},
+    (window.translations && window.translations[normalizedLang]) || {}
+  );
+
+  // Update elements with [data-translate]
+  document.querySelectorAll('[data-translate]').forEach(el => {
+    const key = el.getAttribute('data-translate');
+    if (!key || !dict[key]) return;
+    const val = dict[key];
+
+    if (el.tagName === 'LI') {
+      const storesTitle = el.querySelector('.nav-stores-title');
+      if (storesTitle && (key === 'Stores' || key === 'stores')) {
+        storesTitle.textContent = val;
+        const soonBadge = el.querySelector('.nav-soon-text');
+        if (soonBadge && dict['StoresSoon']) {
+          soonBadge.textContent = dict['StoresSoon'];
+        }
+        return;
+      }
+      const link = el.querySelector('a');
+      if (link) {
+        const icon = link.querySelector('i');
+        link.innerHTML = icon ? `${icon.outerHTML} ${val}` : val;
+      }
+    } else if (el.classList.contains('login-btn') || el.classList.contains('register-btn')) {
+      const icon = el.querySelector('i');
+      el.innerHTML = icon ? `${icon.outerHTML} ${val}` : val;
+    } else if (el.classList.contains('theme-toggle')) {
+      // Don't overwrite theme toggle icon
+    } else {
+      if (val.includes('<') && val.includes('>')) {
+        el.innerHTML = val;
+      } else {
+        el.textContent = val;
+      }
+    }
+  });
+
+  // Update stores tooltip
+  const tooltipHeader = document.querySelector('.nav-stores-tooltip .tooltip-header');
+  if (tooltipHeader && dict['stores-tooltip-title']) {
+    tooltipHeader.innerHTML = `<i class="fas fa-clock"></i> ${dict['stores-tooltip-title']}`;
+  }
+  const tooltipDesc = document.querySelector('.nav-stores-tooltip .tooltip-desc');
+  if (tooltipDesc && dict['stores-tooltip-desc']) {
+    tooltipDesc.textContent = dict['stores-tooltip-desc'];
+  }
+  const tooltipCta = document.querySelector('.nav-stores-tooltip .tooltip-cta');
+  if (tooltipCta && dict['stores-tooltip-cta']) {
+    tooltipCta.innerHTML = `${dict['stores-tooltip-cta']} <i class="fas fa-arrow-right"></i>`;
+  }
+
+  // Update search input placeholder if present
+  const searchInput = document.querySelector('.search-options input') || document.getElementById('searchInput');
+  if (searchInput && dict['search-placeholder']) {
+    searchInput.placeholder = dict['search-placeholder'];
+  }
+
+  // Update placeholders
+  document.querySelectorAll('[data-translate-placeholder]').forEach(el => {
+    const key = el.getAttribute('data-translate-placeholder');
+    if (key && dict[key]) {
+      el.placeholder = dict[key];
+    }
+  });
+
+  // Update document.title
+  document.querySelectorAll('[data-translate-title]').forEach(el => {
+    const key = el.getAttribute('data-translate-title');
+    if (key && dict[key]) {
+      document.title = dict[key];
+    }
+  });
+
+  // Update theme toggle tooltip according to current language
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  updateThemeIcon(isDark);
+
+  document.dispatchEvent(new CustomEvent('mobilaz:languagechange', { detail: { lang: normalizedLang } }));
+}
+
+function initLanguageSwitcher() {
+  window.setAppLanguage = applyAppLanguage;
+
+  const langSwitcher = document.querySelector('.language-selector');
+  if (langSwitcher && !langSwitcher.dataset.langListenerAttached) {
+    langSwitcher.dataset.langListenerAttached = 'true';
+    langSwitcher.addEventListener('click', (e) => {
+      e.preventDefault();
+      const current = (localStorage.getItem('lang') || 'AZ').toUpperCase();
+      let next = 'AZ';
+      if (current === 'AZ') next = 'ENG';
+      else if (current === 'ENG') next = 'RUS';
+      else next = 'AZ';
+      applyAppLanguage(next);
+    });
+  }
+
+  const savedLang = localStorage.getItem('lang') || 'AZ';
+  applyAppLanguage(savedLang);
+}
+
+function initHeaderThemeAndLanguage() {
+  initThemeToggle();
+  initLanguageSwitcher();
+}
+
 function loadHeader() {
   const placeholder = document.getElementById('header-placeholder');
   if (placeholder) {
@@ -142,6 +467,7 @@ function loadHeader() {
       window.updateHeader();
     }
     setupContactNavigation();
+    initHeaderThemeAndLanguage();
 
     // Hamburger toggle
     const hamburger = document.getElementById('hamburgerBtn');
@@ -161,6 +487,9 @@ function loadHeader() {
         });
       });
     }
+  } else {
+    // Header might already be in static DOM (e.g. custom page)
+    initHeaderThemeAndLanguage();
   }
 }
 
@@ -539,12 +868,17 @@ function initExternalLinkConfirmations() {
 
 window.openExternalConfirmModal = openExternalConfirmModal;
 window.initExternalLinkConfirmations = initExternalLinkConfirmations;
+window.initHeaderThemeAndLanguage = initHeaderThemeAndLanguage;
+window.initThemeToggle = initThemeToggle;
+window.updateThemeIcon = updateThemeIcon;
+window.setAppLanguage = applyAppLanguage;
 
 document.addEventListener('DOMContentLoaded', () => {
   loadHeader();
   loadFooter();
   setupContactNavigation();
   initExternalLinkConfirmations();
+  initHeaderThemeAndLanguage();
   if (typeof window.updateHeader === 'function') {
     window.updateHeader();
   }
