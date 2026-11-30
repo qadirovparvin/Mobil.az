@@ -165,15 +165,15 @@ document.addEventListener("DOMContentLoaded", async function () {
                     const badgeStyle = conditionText === "Yeni" ? "" : ' style="background:#e67e22;"';
                     
                     return `
-                        <a href="${detailUrl}" class="ad-card">
-                            <div class="ad-image">
+                        <a href="${detailUrl}" class="listing-card elan-card product-card">
+                            <div class="listing-image elan-image product-image">
                                 <img src="${escapeHtml(imageUrl)}" alt="${title}">
-                                <span class="ad-badge"${badgeStyle}>${escapeHtml(conditionText)}</span>
+                                <span class="elan-badge product-badge"${badgeStyle}>${escapeHtml(conditionText)}</span>
                             </div>
-                            <div class="ad-info">
-                                <div class="ad-price">${formatPrice(ad.price)}</div>
-                                <div class="ad-title">${title}</div>
-                                <div class="ad-location">
+                            <div class="listing-info elan-info product-info">
+                                <div class="listing-price elan-price product-price">${formatPrice(ad.price)}</div>
+                                <div class="listing-title elan-title product-title">${title}</div>
+                                <div class="listing-location elan-location product-location">
                                     <span><i class="fas fa-map-marker-alt"></i> ${adCity}</span>
                                     <span>${escapeHtml(formatDateLabel(ad.createdAt))}</span>
                                 </div>

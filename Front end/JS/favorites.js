@@ -90,7 +90,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function initFavoriteButtons() {
-        document.querySelectorAll('.elan-card, .product-card, .item-card, .ad-card').forEach(card => {
+        document.querySelectorAll('.listing-card, .elan-card, .product-card, .item-card, .ad-card').forEach(card => {
             const btn = card.querySelector('.favorite-btn');
             if (!btn) return;
             

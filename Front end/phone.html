@@ -410,12 +410,12 @@
           </div><!-- /filter-body -->
     </div><!-- /second-container -->
     <div class="third-container">
-      <section class="all-ads-section catalog-section">
+      <section class="all-listings-section catalog-section">
         <div id="search-results-info" style="padding:12px; background:#f3f4f6; border-radius:8px; margin:16px 0; display:none;"></div>
-        <div class="all-ads-header">
-          <h2 class="all-ads-title" data-translate="phone-h2">Telefon modelləri</h2>
+        <div class="all-listings-header all-ads-header">
+          <h2 class="all-listings-title all-ads-title" data-translate="phone-h2">Telefon modelləri</h2>
           <div class="sorting-dropdown">
-            <select id="sortingOptions">
+            <select id="sortingOptions" aria-label="Sıralama seçimləri">
               <option value="date" data-translate="sort-by-date">Tarixə görə</option>
               <option value="price-high" data-translate="sort-price-high">Bahadan ucuza</option>
               <option value="price-low" data-translate="sort-price-low">Ucuzdan bahaya</option>
@@ -423,7 +423,7 @@
           </div>
         </div>
 
-        <div id="phone-ads-container" class="all-ads-container phone-grid"></div>
+        <div id="phone-ads-container" class="all-listings-container phone-grid listings-grid"></div>
         <div id="load-more-container" class="load-more-container" style="text-align: center; margin: 32px 0; display: none;">
           <button id="loadMoreBtn" class="load-more-btn" style="padding: 12px 32px; font-size: 15px; font-weight: 600; border-radius: 12px; background: var(--accent, #6366f1); color: #fff; border: none; cursor: pointer; transition: all 0.2s ease;">
             <i class="fas fa-spinner fa-spin" style="display:none; margin-right: 8px;"></i>

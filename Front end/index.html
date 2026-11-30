@@ -474,12 +474,12 @@
     </div><!-- /second-container -->
 
     <section class="third-container">
-      <section class="vip-ads-section vip-section">
+      <section class="featured-listings-section vip-section">
         <div class="vip-title">
           <i class="fa-solid fa-crown"></i> <span class="vip-announcement" data-translate="vip-announcement">VİP
             ELANLAR</span>
         </div>
-        <div id="adsContainer" class="vip-ads-container vip-ads-grid"></div>
+        <div id="vipAdsContainer" class="featured-listings-container listings-grid phone-grid"></div>
         <div class="show-all-button show-all-vip">
           <button class="all-view show-all-btn" id="show-all-vip" data-translate="all-view">Hamısını göstər</button>
         </div>
@@ -487,23 +487,22 @@
     </section>
 
     <section class="fourth-container">
-      <section class="all-ads-section catalog-section">
+      <section class="all-listings-section catalog-section">
         <div id="search-results-info" style="padding:12px; background:#f3f4f6; border-radius:8px; margin:16px 0; display:none;"></div>
-        <div class="all-ads-header">
-          <h2 class="all-ads-title"><span class="-all-announcement" data-translate="all-announcement">BÜTÜN
+        <div class="all-listings-header all-ads-header">
+          <h2 class="all-listings-title all-ads-title"><span class="-all-announcement" data-translate="all-announcement">BÜTÜN
               ELANLAR</span>
           </h2>
           <div class="sorting-dropdown">
-            <select id="sortingOptions">
+            <select id="sortingOptions" aria-label="Sıralama seçimləri">
               <option value="date" data-translate="sort-by-date">Tarixə görə</option>
               <option value="price-high" data-translate="sort-price-high">Bahadan ucuza</option>
               <option value="price-low" data-translate="sort-price-low">Ucuzdan bahaya</option>
             </select>
           </div>
         </div>
-        <div class="separator-line"></div>
 
-        <div id="catalog" class="all-ads-container"></div>
+        <div id="catalog" class="all-listings-container listings-grid phone-grid"></div>
       </section>
     </section>
   </main>
@@ -555,7 +554,7 @@
   <script src="JS/components.js"></script>
   <script src="JS/filters.js"></script>
   <script src="JS/favorites.js"></script>
-  <script src="JS/home-ads.js"></script>
+  <script src="JS/home-listings.js?v=20261130_v2"></script>
 
   <!-- ── Load user-submitted ads from localStorage ── -->
   <script>
@@ -563,7 +562,7 @@
       const ads = [];
       if (!ads.length) return;
 
-      const container = document.querySelector('.all-ads-container');
+      const container = document.getElementById('catalog') || document.querySelector('.all-listings-container') || document.querySelector('.all-ads-container');
       if (!container) return;
 
       // Gradient placeholder when no image uploaded
@@ -585,7 +584,7 @@
            </div>`;
 
         const card = document.createElement('div');
-        card.className = 'ad-card user-submitted-ad';
+        card.className = 'listing-card elan-card product-card item-card user-submitted-ad';
         card.setAttribute('data-brand', ad.brand);
         card.setAttribute('data-category', ad.category);
         card.setAttribute('data-price', ad.priceRaw);

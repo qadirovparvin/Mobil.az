@@ -148,8 +148,8 @@ document.addEventListener("DOMContentLoaded", async function () {
         const promoClass = isVip ? " is-vip" : (isPro ? " is-pro" : "");
 
         return `
-            <a href="${detailUrl}" style="text-decoration:none;color:inherit">
-                <div class="ad-card elan-card product-card item-card${promoClass}"
+            <a href="${detailUrl}" class="listing-link" style="text-decoration:none;color:inherit">
+                <div class="listing-card elan-card product-card item-card${promoClass}"
                     data-id="${escapeHtml(ad._id)}"
                     data-date="${escapeHtml(ad.createdAt || "")}"
                     data-brand="${escapeHtml(ad.brand || "")}"
@@ -169,20 +169,20 @@ document.addEventListener("DOMContentLoaded", async function () {
                     data-waterproof="${ad.specs?.features?.waterproof ? "yes" : "no"}"
                     data-expandable="${ad.specs?.features?.expandable ? "yes" : "no"}"
                     data-delivery="${ad.specs?.features?.delivery ? "yes" : "no"}">
-                    <div class="ad-image elan-image product-image">
+                    <div class="listing-image elan-image product-image">
                         <img src="${escapeHtml(imageUrl)}" alt="${escapeHtml(altText)}" onerror="this.onerror=null;this.src='${DEFAULT_AD_IMAGE}';">
                         ${getBadgeHtml(ad)}
                         <button class="favorite-btn" aria-label="Sevimlilərə əlavə et"><i class="far fa-heart"></i></button>
                     </div>
-                    <div class="ad-info elan-info product-info">
-                        <div class="ad-price elan-price product-price">${formatPrice(ad.price)}</div>
-                        <div class="ad-title elan-title product-title">${title}</div>
-                        <div class="ad-location elan-location product-location">
+                    <div class="listing-info elan-info product-info">
+                        <div class="listing-price elan-price product-price">${formatPrice(ad.price)}</div>
+                        <div class="listing-title elan-title product-title">${title}</div>
+                        <div class="listing-location elan-location product-location">
                             <span class="elan-city-box">
                                 <i class="fas fa-map-marker-alt"></i>
                                 <span class="elan-city-label">${city}</span>
                             </span>
-                            <span class="ad-date elan-date product-date">${escapeHtml(formatDateLabel(ad.createdAt))}</span>
+                            <span class="listing-date elan-date product-date">${escapeHtml(formatDateLabel(ad.createdAt))}</span>
                         </div>
                     </div>
                 </div>
