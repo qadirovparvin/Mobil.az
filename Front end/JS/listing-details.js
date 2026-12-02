@@ -277,6 +277,9 @@ document.addEventListener('DOMContentLoaded', async () => {
                 battery: 'Batareya',
                 color: 'Rəng',
                 condition: 'Vəziyyəti',
+                cityLabel: 'Şəhər:',
+                conditionLabel: 'Vəziyyəti:',
+                deliveryLabel: 'Çatdırılma:',
                 material: 'Material',
                 glassType: 'Qoruyucu növü',
                 connectionType: 'Qoşulma növü',
@@ -369,6 +372,9 @@ document.addEventListener('DOMContentLoaded', async () => {
                 battery: 'Battery',
                 color: 'Color',
                 condition: 'Condition',
+                cityLabel: 'City:',
+                conditionLabel: 'Condition:',
+                deliveryLabel: 'Delivery:',
                 material: 'Material',
                 glassType: 'Protection Type',
                 connectionType: 'Connection Type',
@@ -461,6 +467,9 @@ document.addEventListener('DOMContentLoaded', async () => {
                 battery: 'Аккумулятор',
                 color: 'Цвет',
                 condition: 'Состояние',
+                cityLabel: 'Город:',
+                conditionLabel: 'Состояние:',
+                deliveryLabel: 'Доставка:',
                 material: 'Материал',
                 glassType: 'Тип покрытия',
                 connectionType: 'Тип подключения',
@@ -1073,10 +1082,49 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (viewsEl) viewsEl.innerHTML = `<i class="fas fa-eye"></i> ${ad.views || 0} ${t.views}`;
 
             // ── C. Location & Condition rows ──
-            const locationRows = document.querySelectorAll('.location-item strong');
-            if (locationRows[0]) locationRows[0].textContent = formatCity(ad.city || 'Bakı');
-            if (locationRows[1]) locationRows[1].textContent = formatCondition(ad.condition || 'Yeni');
-            if (locationRows[2]) locationRows[2].textContent = ad.specs?.features?.delivery ? t.hasDelivery : t.noDelivery;
+            const locationItems = document.querySelectorAll('.location-item');
+            if (locationItems[0]) {
+                const strong = locationItems[0].querySelector('strong');
+                const cityVal = formatCity(ad.city || 'Bakı');
+                if (strong) strong.textContent = cityVal;
+                const label = t.cityLabel || (getCurrentLang() === 'ENG' ? 'City:' : (getCurrentLang() === 'RUS' ? 'Город:' : 'Şəhər:'));
+                const dt = locationItems[0].querySelector('[data-translate="det-city-label"]');
+                if (dt) dt.textContent = label;
+                else {
+                    const span = locationItems[0].querySelector('span');
+                    if (span && strong) {
+                        span.innerHTML = `<span data-translate="det-city-label">${escapeHtml(label)}</span> <strong>${escapeHtml(cityVal)}</strong>`;
+                    }
+                }
+            }
+            if (locationItems[1]) {
+                const strong = locationItems[1].querySelector('strong');
+                const condVal = formatCondition(ad.condition || 'Yeni');
+                if (strong) strong.textContent = condVal;
+                const label = t.conditionLabel || (getCurrentLang() === 'ENG' ? 'Condition:' : (getCurrentLang() === 'RUS' ? 'Состояние:' : 'Vəziyyəti:'));
+                const dt = locationItems[1].querySelector('[data-translate="det-condition-label"]');
+                if (dt) dt.textContent = label;
+                else {
+                    const span = locationItems[1].querySelector('span');
+                    if (span && strong) {
+                        span.innerHTML = `<span data-translate="det-condition-label">${escapeHtml(label)}</span> <strong>${escapeHtml(condVal)}</strong>`;
+                    }
+                }
+            }
+            if (locationItems[2]) {
+                const strong = locationItems[2].querySelector('strong');
+                const delivVal = ad.specs?.features?.delivery ? t.hasDelivery : t.noDelivery;
+                if (strong) strong.textContent = delivVal;
+                const label = t.deliveryLabel || (getCurrentLang() === 'ENG' ? 'Delivery:' : (getCurrentLang() === 'RUS' ? 'Доставка:' : 'Çatdırılma:'));
+                const dt = locationItems[2].querySelector('[data-translate="det-delivery-label"]');
+                if (dt) dt.textContent = label;
+                else {
+                    const span = locationItems[2].querySelector('span');
+                    if (span && strong) {
+                        span.innerHTML = `<span data-translate="det-delivery-label">${escapeHtml(label)}</span> <strong>${escapeHtml(delivVal)}</strong>`;
+                    }
+                }
+            }
 
             // ── D. Quick Spec Chips ──
             const quickSpecsEl = document.querySelector('.quick-specs');

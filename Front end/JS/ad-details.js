@@ -277,6 +277,9 @@ document.addEventListener('DOMContentLoaded', async () => {
                 battery: 'Batareya',
                 color: 'Rəng',
                 condition: 'Vəziyyəti',
+                cityLabel: 'Şəhər:',
+                conditionLabel: 'Vəziyyəti:',
+                deliveryLabel: 'Çatdırılma:',
                 material: 'Material',
                 glassType: 'Qoruyucu növü',
                 connectionType: 'Qoşulma növü',
@@ -369,6 +372,9 @@ document.addEventListener('DOMContentLoaded', async () => {
                 battery: 'Battery',
                 color: 'Color',
                 condition: 'Condition',
+                cityLabel: 'City:',
+                conditionLabel: 'Condition:',
+                deliveryLabel: 'Delivery:',
                 material: 'Material',
                 glassType: 'Protection Type',
                 connectionType: 'Connection Type',
@@ -461,6 +467,9 @@ document.addEventListener('DOMContentLoaded', async () => {
                 battery: 'Аккумулятор',
                 color: 'Цвет',
                 condition: 'Состояние',
+                cityLabel: 'Город:',
+                conditionLabel: 'Состояние:',
+                deliveryLabel: 'Доставка:',
                 material: 'Материал',
                 glassType: 'Тип покрытия',
                 connectionType: 'Тип подключения',
@@ -1073,10 +1082,49 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (viewsEl) viewsEl.innerHTML = `<i class="fas fa-eye"></i> ${ad.views || 0} ${t.views}`;
 
             // ── C. Location & Condition rows ──
-            const locationRows = document.querySelectorAll('.location-item strong');
-            if (locationRows[0]) locationRows[0].textContent = formatCity(ad.city || 'Bakı');
-            if (locationRows[1]) locationRows[1].textContent = formatCondition(ad.condition || 'Yeni');
-            if (locationRows[2]) locationRows[2].textContent = ad.specs?.features?.delivery ? t.hasDelivery : t.noDelivery;
+            const locationItems = document.querySelectorAll('.location-item');
+            if (locationItems[0]) {
+                const strong = locationItems[0].querySelector('strong');
+                const cityVal = formatCity(ad.city || 'Bakı');
+                if (strong) strong.textContent = cityVal;
+                const label = t.cityLabel || (getCurrentLang() === 'ENG' ? 'City:' : (getCurrentLang() === 'RUS' ? 'Город:' : 'Şəhər:'));
+                const dt = locationItems[0].querySelector('[data-translate="det-city-label"]');
+                if (dt) dt.textContent = label;
+                else {
+                    const span = locationItems[0].querySelector('span');
+                    if (span && strong) {
+                        span.innerHTML = `<span data-translate="det-city-label">${escapeHtml(label)}</span> <strong>${escapeHtml(cityVal)}</strong>`;
+                    }
+                }
+            }
+            if (locationItems[1]) {
+                const strong = locationItems[1].querySelector('strong');
+                const condVal = formatCondition(ad.condition || 'Yeni');
+                if (strong) strong.textContent = condVal;
+                const label = t.conditionLabel || (getCurrentLang() === 'ENG' ? 'Condition:' : (getCurrentLang() === 'RUS' ? 'Состояние:' : 'Vəziyyəti:'));
+                const dt = locationItems[1].querySelector('[data-translate="det-condition-label"]');
+                if (dt) dt.textContent = label;
+                else {
+                    const span = locationItems[1].querySelector('span');
+                    if (span && strong) {
+                        span.innerHTML = `<span data-translate="det-condition-label">${escapeHtml(label)}</span> <strong>${escapeHtml(condVal)}</strong>`;
+                    }
+                }
+            }
+            if (locationItems[2]) {
+                const strong = locationItems[2].querySelector('strong');
+                const delivVal = ad.specs?.features?.delivery ? t.hasDelivery : t.noDelivery;
+                if (strong) strong.textContent = delivVal;
+                const label = t.deliveryLabel || (getCurrentLang() === 'ENG' ? 'Delivery:' : (getCurrentLang() === 'RUS' ? 'Доставка:' : 'Çatdırılma:'));
+                const dt = locationItems[2].querySelector('[data-translate="det-delivery-label"]');
+                if (dt) dt.textContent = label;
+                else {
+                    const span = locationItems[2].querySelector('span');
+                    if (span && strong) {
+                        span.innerHTML = `<span data-translate="det-delivery-label">${escapeHtml(label)}</span> <strong>${escapeHtml(delivVal)}</strong>`;
+                    }
+                }
+            }
 
             // ── D. Quick Spec Chips ──
             const quickSpecsEl = document.querySelector('.quick-specs');
@@ -1495,20 +1543,30 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (isAuthor) {
             const contactBtnGroup = document.querySelector('.contact-btn-group');
             if (contactBtnGroup) {
+                const ti = getI18n();
                 contactBtnGroup.innerHTML = `
                     <button class="btn-call-reveal" style="background:var(--airy-primary);margin-bottom:10px;" id="editAdBtn">
-                        <i class="fas fa-edit"></i> Düzəliş Et
+                        <i class="fas fa-edit"></i> <span>${escapeHtml(ti.editAd)}</span>
                     </button>
                     <button class="btn-message" style="color:#dc3545;border-color:#dc3545;" id="deleteAdBtn">
-                        <i class="fas fa-trash-alt"></i> Elanı Sil
+                        <i class="fas fa-trash-alt"></i> <span>${escapeHtml(ti.deleteAd)}</span>
                     </button>`;
+
+                document.addEventListener('mobilaz:languagechange', () => {
+                    const lt = getI18n();
+                    const eBtn = document.querySelector('#editAdBtn span');
+                    const dBtn = document.querySelector('#deleteAdBtn span');
+                    if (eBtn) eBtn.textContent = lt.editAd;
+                    if (dBtn) dBtn.textContent = lt.deleteAd;
+                });
 
                 document.getElementById('editAdBtn')?.addEventListener('click', () => {
                     window.location.href = `elan-yerlesdir.html?edit=${ad._id}`;
                 });
 
                 document.getElementById('deleteAdBtn')?.addEventListener('click', async () => {
-                    if (!confirm('Bu elanı silmək istədiyinizə əminsiniz?')) return;
+                    const lt = getI18n();
+                    if (!confirm(lt.deleteConfirm)) return;
                     try {
                         const token = (typeof window !== "undefined" && window.getAuthToken)
                             ? window.getAuthToken()
@@ -1518,14 +1576,14 @@ document.addEventListener('DOMContentLoaded', async () => {
                             headers: { Authorization: `Bearer ${token}` }
                         });
                         if (delRes.ok) {
-                            showToast('Elan silindi!');
+                            showToast(getI18n().deleteSuccess);
                             setTimeout(() => window.location.href = 'cabinet.html', 1500);
                         } else {
                             const errData = await delRes.json().catch(() => ({}));
-                            showToast(errData.message || 'Silinmə zamanı xəta oldu.');
+                            showToast(errData.message || getI18n().deleteError);
                         }
                     } catch (e) {
-                        showToast('Şəbəkə xətası baş verdi.');
+                        showToast(getI18n().networkError);
                     }
                 });
             }
@@ -1581,7 +1639,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                         ? window.getAuthToken()
                         : (sessionStorage.getItem("token") || sessionStorage.getItem("adminToken") || "");
                     if (!token) {
-                        showToast('Mesaj yazmaq üçün sistemə daxil olun!');
+                        showToast(getI18n().loginToMessage);
                         setTimeout(() => window.location.href = 'login.html', 1500);
                         return;
                     }
@@ -1604,7 +1662,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     const realRatingEl = document.getElementById('realRating');
                     if (realRatingEl) {
                         realRatingEl.className = 'no-reviews-title';
-                        realRatingEl.textContent = 'Bu satıcı üçün hələ rəy yoxdur. İlk rəyi siz yazın!';
+                        realRatingEl.textContent = getI18n().noReviewsTitle;
                     }
                 }
             };
@@ -1633,18 +1691,19 @@ document.addEventListener('DOMContentLoaded', async () => {
                     if (!submitBtn) return;
 
                     submitBtn.addEventListener('click', async () => {
+                        const lt = getI18n();
                         const token = (typeof window !== "undefined" && window.getAuthToken)
                             ? window.getAuthToken()
                             : (sessionStorage.getItem("token") || sessionStorage.getItem("adminToken") || "");
-                        if (!token) { showToast('Rəy yazmaq üçün daxil olun!'); return; }
-                        if (!currentRating) { showToast('Zəhmət olmasa reytinq seçin (ulduz)'); return; }
+                        if (!token) { showToast(lt.loginToReview); return; }
+                        if (!currentRating) { showToast(lt.selectRating); return; }
 
                         const textElId = type === 'main' ? 'mainReviewText' : 'sideReviewText';
                         const textEl   = document.getElementById(textElId);
                         const text     = textEl?.value.trim() || '';
 
                         const btnText  = submitBtn.innerHTML;
-                        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Göndərilir...';
+                        submitBtn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> ${escapeHtml(lt.sending)}`;
 
                         try {
                             const postRes = await fetch(`${API_BASE}/reviews`, {
@@ -1654,14 +1713,14 @@ document.addEventListener('DOMContentLoaded', async () => {
                             });
                             const data = await postRes.json();
                             if (postRes.ok) {
-                                showToast('Rəy uğurla əlavə edildi!');
+                                showToast(getI18n().reviewSuccess);
                                 if (textEl) textEl.value = '';
                                 fetchAndRenderReviews();
                             } else {
-                                showToast(data.message || 'Xəta baş verdi');
+                                showToast(data.message || getI18n().reviewError);
                             }
                         } catch (e) {
-                            showToast('Şəbəkə xətası baş verdi.');
+                            showToast(getI18n().networkError);
                             renderReviews([]);
                         } finally {
                             submitBtn.innerHTML = btnText;
