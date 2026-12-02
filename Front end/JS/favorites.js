@@ -102,12 +102,12 @@ document.addEventListener("DOMContentLoaded", () => {
             
             if (isFavorited) {
                 icon.className = 'fas fa-heart';
-                icon.style.color = '#e74c3c';
-                btn.classList.add('favorited');
+                icon.style.color = '#fff';
+                btn.classList.add('favorited', 'active');
             } else {
                 icon.className = 'far fa-heart';
                 icon.style.color = '';
-                btn.classList.remove('favorited');
+                btn.classList.remove('favorited', 'active');
             }
             
             // Remove existing listeners by replacing the button
@@ -118,44 +118,60 @@ document.addEventListener("DOMContentLoaded", () => {
                 e.preventDefault();
                 e.stopPropagation();
                 if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
-                
-                if (!getToken()) {
-                    newBtn.classList.remove('favorited');
-                    const updatedIcon = newBtn.querySelector('i');
-                    if (updatedIcon) {
-                        updatedIcon.className = 'far fa-heart';
-                        updatedIcon.style.color = '';
+
+                const iconEl = newBtn.querySelector('i');
+
+                // Ürəyin özünə dərhal vizual feedback ver
+                const paintHeart = (isOn) => {
+                    newBtn.classList.toggle('favorited', isOn);
+                    newBtn.classList.toggle('active', isOn);
+                    if (iconEl) {
+                        iconEl.className = isOn ? 'fas fa-heart' : 'far fa-heart';
+                        iconEl.style.color = isOn ? '#fff' : '';
                     }
+                    newBtn.classList.remove('fav-pop');
+                    void newBtn.offsetWidth; // animasiyanı yenidən başlat
+                    newBtn.classList.add('fav-pop');
+                };
+
+                const currentIsFavorited = newBtn.classList.contains('favorited');
+
+                if (!getToken()) {
+                    paintHeart(false);
                     if(window.toast) window.toast.show('Seçilmişlərə əlavə etmək üçün daxil olun', 'error');
                     else alert('Seçilmişlərə əlavə etmək üçün daxil olun');
                     return;
                 }
-                
-                const currentIsFavorited = newBtn.classList.contains('favorited');
+
+                // Optimist feedback: klik anında dəyiş
+                paintHeart(!currentIsFavorited);
+
                 const newFavorites = await toggleFavoriteAPI(id);
-                
-                if (newFavorites !== null) {
-                    userFavorites = newFavorites; // Update local state
-                    const updatedIcon = newBtn.querySelector('i');
-                    
-                    if (!currentIsFavorited) {
-                        newBtn.classList.add('favorited'); 
-                        updatedIcon.className = 'fas fa-heart';
-                        updatedIcon.style.color = '#e74c3c';
-                        if(window.toast) window.toast.show('Seçilmişlərə əlavə edildi!', 'success');
-                    } else {
-                        newBtn.classList.remove('favorited');
-                        updatedIcon.className = 'far fa-heart';
-                        updatedIcon.style.color = '';
-                        if(window.toast) window.toast.show('Seçilmişlərdən çıxarıldı!', 'info');
-                        
-                        // If we are on the favorites page, remove the card dynamically
-                        if (document.getElementById('favorites-grid')) {
-                            card.closest('a') ? card.closest('a').remove() : card.remove();
-                            updateFavoritesPageCount(userFavorites.length);
-                            if (userFavorites.length === 0) {
-                                showEmptyFavorites();
-                            }
+
+                if (newFavorites === null) {
+                    // Xəta oldu: əvvəlki vəziyyətə qaytar
+                    paintHeart(currentIsFavorited);
+                    return;
+                }
+
+                userFavorites = newFavorites; // Update local state
+                const isNowFavorited = Array.isArray(newFavorites) && newFavorites.map(String).includes(String(id))
+                    ? true
+                    : !currentIsFavorited;
+
+                paintHeart(isNowFavorited);
+
+                if (isNowFavorited) {
+                    if(window.toast) window.toast.show('Seçilmişlərə əlavə edildi!', 'success');
+                } else {
+                    if(window.toast) window.toast.show('Seçilmişlərdən çıxarıldı!', 'info');
+
+                    // If we are on the favorites page, remove the card dynamically
+                    if (document.getElementById('favorites-grid')) {
+                        card.closest('a') ? card.closest('a').remove() : card.remove();
+                        updateFavoritesPageCount(userFavorites.length);
+                        if (userFavorites.length === 0) {
+                            showEmptyFavorites();
                         }
                     }
                 }

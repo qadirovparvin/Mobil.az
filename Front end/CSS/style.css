@@ -1525,6 +1525,33 @@ main {
   color: #ef4444;
 }
 
+/* Seçilmiş vəziyyəti: dolu qırmızı ürək */
+.favorite-btn.favorited,
+.favorite-btn.active,
+.favorite-btn.favorited:hover,
+.favorite-btn.active:hover {
+  background: #ef4444;
+  border-color: #ef4444;
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(239, 68, 68, 0.45);
+}
+
+.favorite-btn.favorited i,
+.favorite-btn.active i {
+  color: #ffffff !important;
+  fill: currentColor;
+}
+
+/* Klik anında 150ms pop: scale(1.1) -> scale(1) */
+.favorite-btn.fav-pop {
+  animation: favoriteHeartPop 150ms ease-out;
+}
+
+@keyframes favoriteHeartPop {
+  0% { transform: scale(1.1); }
+  100% { transform: scale(1); }
+}
+
 .listing-info,
 .elan-info,
 .product-info,

@@ -1656,6 +1656,12 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
+    function popFavoriteHeart(btn) {
+        btn.classList.remove("fav-pop");
+        void btn.offsetWidth; // animasiyanı yenidən başlat
+        btn.classList.add("fav-pop");
+    }
+
     document.addEventListener("click", function (e) {
         const favBtn = e.target.closest(".favorite-btn");
         if (!favBtn) return;
@@ -1690,6 +1696,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 }
             }
         }
+        popFavoriteHeart(favBtn);
     });
 
     updateFavoriteButtons();
