@@ -1,6 +1,8 @@
 const Ad = require('../models/Ad');
+const AdView = require('../models/AdView');
 const logger = require('../utils/logger');
 const mongoose = require('mongoose');
+const crypto = require('crypto');
 const User = require('../models/User');
 const Store = require('../models/Store');
 const Transaction = require('../models/Transaction');
@@ -363,16 +365,9 @@ const getAdById = async (req, res, next) => {
         ad.images = Array.isArray(ad.images) ? ad.images.filter(Boolean) : (ad.images ? [ad.images] : []);
         ad.specs = ad.specs || {};
 
-        // 5. Increment view count (if viewing someone else's ad or as guest)
-        try {
-            const authorId = ad.author?._id || ad.author;
-            if (!req.user || (authorId && authorId.toString() !== req.user._id.toString())) {
-                await Ad.updateOne({ _id: ad._id }, { $inc: { views: 1 } });
-                ad.views = (ad.views || 0) + 1;
-            }
-        } catch (viewErr) {
-            console.error('[adController] Failed to increment view count:', viewErr.message);
-        }
+        // 5. Baxış sayğacı GET-də artırılmır — real izləmə üçün
+        //    frontend POST /api/ads/:id/view çağırır (24 saatda bir dəfə,
+        //    IP/istifadəçi deduplikasiyası ilə → trackAdView)
 
         if (!hasActiveVip(ad) && ad.promotionType === 'VIP') {
             ad.promotionType = 'none';
@@ -383,6 +378,59 @@ const getAdById = async (req, res, next) => {
     } catch (error) {
         console.error('[adController] getAdById error:', error);
         return res.status(500).json({ message: 'Server xətası baş verdi' });
+    }
+};
+
+// @desc    Real baxış sayğacı: hər IP/istifadəçi üçün 24 saatda bir dəfə artır
+// @route   POST /api/ads/:id/view
+// @access  Public (optional auth — sahibin öz elanına baxışı sayılmır)
+const trackAdView = async (req, res, next) => {
+    try {
+        const ad = await Ad.findById(req.params.id).select('author views').lean();
+        if (!ad) {
+            return res.status(404).json({ success: false, message: 'Elan tapılmadı' });
+        }
+
+        const authorId = ad.author ? ad.author.toString() : null;
+        const userId = req.user && req.user._id ? req.user._id.toString() : null;
+
+        // Sahəbin öz elanına baxışı sayılmır (self-view qorunması)
+        if (userId && authorId && userId === authorId) {
+            return res.status(200).json({ success: true, counted: false, views: ad.views || 0, reason: 'owner' });
+        }
+
+        // Baxan açarı müəyyənləşdir: girişli istifadəçi üçün user ID, qonaq üçün IP hash
+        const ipRaw = String((req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.ip || 'unknown');
+        const viewerKey = userId
+            ? `u:${userId}`
+            : `ip:${crypto.createHash('sha256').update(ipRaw).digest('hex')}`;
+
+        // Unikal indeks + upsert: sənəd mövcuddursa qaytarır, yoxdursa yaradır.
+        // TTL 24 saatdan sonra sənədi silir → eyni baxan növbəti gündə yenidən sayılır.
+        const existing = await AdView.findOneAndUpdate(
+            { ad: ad._id, viewerKey },
+            { $setOnInsert: { ad: ad._id, viewerKey, createdAt: new Date() } },
+            { upsert: true, new: false, setDefaultsOnInsert: true }
+        ).lean();
+
+        if (existing) {
+            // 24 saat içində artıq baxıb — sayğac dəyişmir
+            return res.status(200).json({ success: true, counted: false, views: ad.views || 0, reason: 'duplicate' });
+        }
+
+        // Yeni baxış — atomik olaraq +1
+        const updated = await Ad.findByIdAndUpdate(ad._id, { $inc: { views: 1 } }, { new: true }).select('views').lean();
+        return res.status(200).json({ success: true, counted: true, views: updated ? updated.views : (ad.views || 0) + 1 });
+    } catch (error) {
+        // E11000 — paralel sorğu yarımçatmış duplikat: duplicate kimi qəbul edirik
+        if (error && error.code === 11000) {
+            try {
+                const fresh = await Ad.findById(req.params.id).select('views').lean();
+                return res.status(200).json({ success: true, counted: false, views: (fresh && fresh.views) || 0, reason: 'duplicate' });
+            } catch (_) { /* aşağıda ümumi xəta */ }
+        }
+        logger.error(`[adController] trackAdView error: ${error.message}`);
+        return next(error);
     }
 };
 
@@ -1396,4 +1444,4 @@ const activateAd = async (req, res, next) => {
     }
 };
 
-module.exports = { getAds, getAdById, createAd, updateAd, deleteAd, getMyAds, boostAd, toggleFavorite, getFavoriteAds, requestAdPromotion, useAdBonus, activateAd };
+module.exports = { getAds, getAdById, trackAdView, createAd, updateAd, deleteAd, getMyAds, boostAd, toggleFavorite, getFavoriteAds, requestAdPromotion, useAdBonus, activateAd };

@@ -927,6 +927,48 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (dateEl)  dateEl.innerHTML  = `<i class="fas fa-clock"></i> ${formatCreatedDate(ad.createdAt)}`;
         if (viewsEl) viewsEl.innerHTML = `<i class="fas fa-eye"></i> ${ad.views || 0} ${getI18n().views}`;
 
+        // ── 4b. Real baxış sayğacı ─────────────────────────────────
+        // Elan açılanda POST /api/ads/:id/view çağırılır:
+        //   • 24 saatda bir dəfə (localStorage + server tərəfli deduplikasiya)
+        //   • sahibin öz elanına baxışı sayılmır
+        //   • server real sayı qaytarır → UI dərhal yenilənir
+        const trackAdView = async () => {
+            try {
+                const authorId = ad.author && ad.author._id ? ad.author._id : ad.author;
+                let currentUserId = null;
+                try {
+                    const stored = JSON.parse(localStorage.getItem('user') || localStorage.getItem('mobilaz_current_user') || 'null');
+                    currentUserId = (stored && (stored.id || stored._id)) || null;
+                } catch (_) { /* ignore */ }
+                if (currentUserId && authorId && String(currentUserId) === String(authorId)) return; // öz elanı
+
+                const viewKey = `mobilaz_ad_view_${ad._id}`;
+                const lastViewed = Number(localStorage.getItem(viewKey) || 0);
+                const DAY_MS = 24 * 60 * 60 * 1000;
+                if (lastViewed && (Date.now() - lastViewed) < DAY_MS) return; // 24 saatda bir dəfə
+
+                const token = (typeof window !== 'undefined' && window.getAuthToken)
+                    ? window.getAuthToken()
+                    : (sessionStorage.getItem('token') || sessionStorage.getItem('accessToken') || '');
+                const res = await fetch(`${API_BASE}/ads/${ad._id}/view`, {
+                    method: 'POST',
+                    headers: token ? { Authorization: `Bearer ${token}` } : {}
+                });
+                if (!res.ok) return;
+                const data = await res.json();
+                if (data && data.success) {
+                    localStorage.setItem(viewKey, String(Date.now()));
+                    if (data.counted) {
+                        const liveViewsEl = document.querySelector('.elan-date-views span:nth-child(2), .ad-date-views span:nth-child(2)') || document.getElementById('ad-views-count');
+                        if (liveViewsEl) liveViewsEl.innerHTML = `<i class="fas fa-eye"></i> ${data.views} ${getI18n().views}`;
+                    }
+                }
+            } catch (e) {
+                console.warn('View tracking failed:', e.message);
+            }
+        };
+        trackAdView();
+
         // ── 5. Image Gallery ───────────────────────────────────────
         const mainImg        = document.getElementById('mainImage');
         const thumbsContainer= document.getElementById('galleryThumbs');
