@@ -8,7 +8,7 @@
   <meta name="description" content="Samsung Galaxy S24 Ultra 512GB, Titan Qara, yeni vəziyyətdə, 2 200 AZN, Bakı — LeadTech Mobile mağazası">
   <link rel="stylesheet" href="CSS/general.css">
   <link rel="stylesheet" href="CSS/style.css">
-  <link rel="stylesheet" href="CSS/elan-detail.css?v=20261202_v1">
+  <link rel="stylesheet" href="CSS/elan-detail.css?v=20261202_v2">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap">
@@ -630,6 +630,9 @@
             <i class="far fa-heart"></i>
           </button>
 
+          <!-- Watermark -->
+          <span class="gallery-watermark">Mobilim.az</span>
+
           <button class="gallery-arrow prev" id="prevBtn" aria-label="Əvvəlki şəkil">
             <i class="fas fa-chevron-left"></i>
           </button>
@@ -820,8 +823,7 @@ Mağazamız: Bakı, 28 May metrosu yaxınlığı, B blokunun 2-ci mərtəbəsi.<
             <span class="star" data-val="4">★</span>
             <span class="star" data-val="5">★</span>
           </div>
-          <input type="text" class="review-name-input" id="mainReviewName" placeholder="Adınız (məs. Əli M.)">
-          <textarea class="review-textarea" id="mainReviewText" placeholder="Bu mağaza ilə təcrübənizi paylaşın..."></textarea>
+          <textarea class="review-textarea" id="mainReviewText" placeholder="Rəyinizi yazın..."></textarea>
           <button class="btn-submit-review" onclick="submitMainReview()">
             <i class="fas fa-paper-plane"></i> Rəy Göndər
           </button>
@@ -914,23 +916,7 @@ Mağazamız: Bakı, 28 May metrosu yaxınlığı, B blokunun 2-ci mərtəbəsi.<
             </button>
           </div>
 
-          <!-- Write review (sidebar) -->
-          <div class="store-write-review">
-            <h5><i class="fas fa-star"></i> Mağazaya rəy yazın</h5>
-            <div class="star-selector" id="sideStarSelect">
-              <span class="star" data-val="1">★</span>
-              <span class="star" data-val="2">★</span>
-              <span class="star" data-val="3">★</span>
-              <span class="star" data-val="4">★</span>
-              <span class="star" data-val="5">★</span>
-            </div>
-            <textarea class="review-textarea" id="sideReviewText"
-              style="min-height:75px; margin-top:8px"
-              placeholder="Bu mağaza haqqında rəyiniz..."></textarea>
-            <button class="btn-submit-review" onclick="submitSideReview()">
-              <i class="fas fa-paper-plane"></i> Rəy Göndər
-            </button>
-          </div>
+          <!-- Yazma forması yalnız əsas bölmədədir — burada dublikat yoxdur -->
 
           <!-- View full store -->
           <a href="magaza-profil.html" class="view-store-link">
@@ -1139,7 +1125,6 @@ Mağazamız: Bakı, 28 May metrosu yaxınlığı, B blokunun 2-ci mərtəbəsi.<
     }
 
     initStars('mainStarSelect');
-    initStars('sideStarSelect');
 
     // ── Reviews ────────────────────────────────────
     function submitMainReview() {
@@ -1149,20 +1134,8 @@ Mağazamız: Bakı, 28 May metrosu yaxınlığı, B blokunun 2-ci mərtəbəsi.<
       if (!text) { showToast('Rəy mətni daxil edin!'); return; }
       showToast('Rəyiniz göndərildi! Təşəkkür edirik 🎉');
       document.getElementById('mainReviewText').value = '';
-      document.getElementById('mainReviewName').value = '';
       document.getElementById('mainStarSelect').querySelectorAll('.star').forEach(s => s.classList.remove('selected'));
       delete document.getElementById('mainStarSelect').dataset.rating;
-    }
-
-    function submitSideReview() {
-      const text = document.getElementById('sideReviewText').value.trim();
-      const rating = parseInt(document.getElementById('sideStarSelect').dataset.rating || '0');
-      if (!rating) { showToast('Zəhmət olmasa ulduz seçin!'); return; }
-      if (!text) { showToast('Rəy mətni daxil edin!'); return; }
-      showToast('Rəyiniz göndərildi! Təşəkkür edirik 🎉');
-      document.getElementById('sideReviewText').value = '';
-      document.getElementById('sideStarSelect').querySelectorAll('.star').forEach(s => s.classList.remove('selected'));
-      delete document.getElementById('sideStarSelect').dataset.rating;
     }
 
     // ── Share & Report ─────────────────────────────

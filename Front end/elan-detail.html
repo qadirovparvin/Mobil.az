@@ -9,7 +9,7 @@
   <meta name="description" content="Mobilim.az — Elan detalları">
   <link rel="stylesheet" href="CSS/general.css?v=20261117_v6">
   <link rel="stylesheet" href="CSS/style.css?v=20261202_v1">
-  <link rel="stylesheet" href="CSS/elan-detail.css?v=20261202_v1">
+  <link rel="stylesheet" href="CSS/elan-detail.css?v=20261202_v2">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" integrity="sha512-z3gLpd7yknf1YoNbCzqRKc4qyor8gaKU1qmn+CShxbuBusANI9QpRohGBreCFkKxLhei6S9CQXFEbbKuqLg0DA==" crossorigin="anonymous" referrerpolicy="no-referrer">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap">
@@ -1074,8 +1074,7 @@
             <span class="star" data-val="4">★</span>
             <span class="star" data-val="5">★</span>
           </div>
-          <input type="text" class="review-name-input" id="mainReviewName" data-translate-placeholder="det-review-name-ph" placeholder="Adınız (məs. Əli M.)">
-          <textarea class="review-textarea" id="mainReviewText" data-translate-placeholder="det-review-text-ph" placeholder="Satıcı ilə təcrübənizi paylaşın..."></textarea>
+          <textarea class="review-textarea" id="mainReviewText" placeholder="Rəyinizi yazın..."></textarea>
           <button class="btn-submit-review">
             <i class="fas fa-paper-plane"></i> <span data-translate="det-review-submit">Rəy Göndər</span>
           </button>
@@ -1143,24 +1142,8 @@
           </p>
         </div>
 
-        <!-- Write a review (sidebar) -->
+        <!-- Write a review (sidebar) — yalnız son rəylər göstərilir, yazma formu əsas bölmədədir -->
         <div class="write-review-card">
-          <h4><i class="fas fa-star"></i> <span data-translate="det-sidebar-review-title">Müsbət rəy yazın</span></h4>
-
-          <div class="star-selector" id="sideStarSelect">
-            <span class="star" data-val="1">★</span>
-            <span class="star" data-val="2">★</span>
-            <span class="star" data-val="3">★</span>
-            <span class="star" data-val="4">★</span>
-            <span class="star" data-val="5">★</span>
-          </div>
-
-          <textarea class="review-textarea" id="sideReviewText" data-translate-placeholder="det-sidebar-review-ph" placeholder="Bu satıcı haqqında rəyiniz..."></textarea>
-
-          <button class="btn-submit-review">
-            <i class="fas fa-paper-plane"></i> <span data-translate="det-review-submit">Rəy Göndər</span>
-          </button>
-
           <!-- Mini reviews -->
           <div class="mini-reviews">
             <div class="no-reviews-empty empty-state" style="padding: 12px; text-align: center; color: #9ca3af; font-size: 13px;"><span class="no-reviews-title" style="font-size: 13px; color: #9ca3af; font-weight: 400;">Bu satıcı üçün hələ rəy yoxdur. İlk rəyi siz yazın!</span></div>
@@ -1313,7 +1296,6 @@
       }
 
       initStars('mainStarSelect');
-      initStars('sideStarSelect');
       initStars('storeStarSelect');
     });
   </script>
