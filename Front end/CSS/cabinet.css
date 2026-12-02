@@ -3276,3 +3276,129 @@ input:checked+.slider:before {
 [data-theme="dark"] .billing-rules-list li strong {
     color: #ffffff !important;
 }
+
+/* ==========================================================================
+   Mesajlar səhifəsi – responsiv layout (planşet / telefon)
+   ========================================================================== */
+
+/* Planşet: kabinet sidebar-ı üstə yığılır ki, söhbət paneli sıxılmasın */
+@media (max-width: 1024px) {
+    .cabinet-wrapper {
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .cabinet-sidebar {
+        width: 100%;
+        position: static;
+        padding: 20px;
+    }
+
+    #tab-messages {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+    }
+
+    #tab-messages .chat-container {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        height: min(680px, calc(100vh - 180px));
+    }
+
+    #tab-messages .chat-sidebar {
+        width: 100%;
+        min-width: 0;
+        border-right: none;
+    }
+
+    #tab-messages .chat-main {
+        width: 100%;
+        min-width: 0;
+    }
+}
+
+/* Telefon: tam en, yan boşluq yoxdur, heç nə kəsilmir */
+@media (max-width: 768px) {
+    #tab-messages {
+        width: calc(100% + 40px);
+        max-width: none;
+        margin-left: -20px;
+        margin-right: -20px;
+    }
+
+    #tab-messages .cabinet-header {
+        width: 100%;
+        margin: 0 0 10px 0 !important;
+        border-radius: 0 !important;
+        padding: 16px !important;
+    }
+
+    #tab-messages .chat-container {
+        display: flex !important;
+        flex-direction: column !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        height: calc(100vh - 150px) !important;
+        height: calc(100dvh - 150px) !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        border-radius: 0 !important;
+        border-left: 0 !important;
+        border-right: 0 !important;
+        box-shadow: none !important;
+        overflow: visible !important;
+    }
+
+    #tab-messages .chat-sidebar,
+    #tab-messages .chat-main {
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        overflow: visible !important;
+    }
+
+    /* Axtarış inputu tam en */
+    #tab-messages .chat-search {
+        width: 100% !important;
+        padding: 12px !important;
+    }
+
+    #tab-messages .chat-search-wrap,
+    #tab-messages .chat-search input {
+        width: 100% !important;
+    }
+
+    /* Header tam en */
+    #tab-messages .chat-header {
+        width: 100% !important;
+        min-width: 0 !important;
+        padding: 10px 12px !important;
+    }
+
+    #tab-messages .chat-header-ad-widget {
+        max-width: 42%;
+    }
+
+    /* Mesajlar: tam en, üfüqi kəsmə yoxdur */
+    #tab-messages .chat-messages {
+        width: 100% !important;
+        padding: 12px !important;
+        overflow-x: hidden !important;
+    }
+
+    #tab-messages .message {
+        max-width: 86%;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+    }
+
+    #tab-messages .chat-input {
+        width: 100% !important;
+        padding: 10px !important;
+    }
+}
