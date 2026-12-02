@@ -902,12 +902,14 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (brandBreadcrumb) {
                 brandBreadcrumb.textContent = ad.brand;
                 brandBreadcrumb.href = `phone.html?brand=${encodeURIComponent(ad.brand)}`;
+                brandBreadcrumb.title = ad.brand; // hover-də tam marka adı
                 brandBreadcrumb.style.display = '';
             }
             if (brandSep) brandSep.style.display = '';
         }
         if (currentBreadcrumb) {
             currentBreadcrumb.textContent = adTitle;
+            currentBreadcrumb.title = adTitle; // hover-də tam elan adı
         }
         if (modelSep) modelSep.style.display = '';
 

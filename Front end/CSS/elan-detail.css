@@ -6,29 +6,72 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
 
 /* ── Breadcrumb ─────────────────────────────────────────────── */
+/* Mobilde sətirə bölünmür: üfüqi scroll + son element kəsilib göstərilir */
 .breadcrumb {
-  padding: 18px 0 0;
+  padding: 18px 24px 0;
   max-width: 1280px;
   margin: 0 auto;
-  padding-left: 24px;
-  padding-right: 24px;
+  width: 100%;
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 13px;
+  gap: 6px;
+  /* Sətir bölünməsinin qarşısı — artıq hissə üfüqi sürüşdürülür */
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  /* Scrollbar gizli (scrollbar-hide) */
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  /* text-xs (mobil) */
+  font-size: 12px;
+  /* text-gray-400 ekvivalenti (mövzuya uyğun) */
   color: var(--text-secondary);
 }
 
+.breadcrumb::-webkit-scrollbar {
+  display: none;
+}
+
+.breadcrumb a,
+.breadcrumb .sep,
+.breadcrumb > i,
+.breadcrumb a > i {
+  /* Ayırıcılar və ikonlar yığılmır (flex-shrink-0) */
+  flex-shrink: 0;
+}
+
 .breadcrumb a {
-  color: var(--airy-primary);
+  color: var(--text-secondary);
   font-weight: 500;
 }
 
-.breadcrumb a:hover { text-decoration: underline; }
+.breadcrumb a:hover {
+  color: var(--airy-primary);
+  text-decoration: none;
+}
 
 .breadcrumb .sep { color: var(--border-color); }
 
-.breadcrumb .current { color: var(--text-primary); font-weight: 500; }
+/* Son element (elan adı): aktiv — dark mövzuda ağ (text-white) */
+.breadcrumb .current {
+  color: var(--text-primary);
+  font-weight: 600;
+  /* Uzun ad kəsilib göstərilir (truncate) */
+  flex-shrink: 1;
+  min-width: 0;
+  max-width: 160px;   /* mobil üçün */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (min-width: 641px) {
+  /* sm:text-sm */
+  .breadcrumb { font-size: 13.5px; }
+  .breadcrumb .current { max-width: 340px; }
+}
 
 /* ── Main Layout ────────────────────────────────────────────── */
 .detail-wrapper {
