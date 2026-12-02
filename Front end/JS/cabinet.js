@@ -2,6 +2,25 @@ const resolveCabinetApi = () => window.API_URL || window.API_BASE || (typeof win
 let API_BASE = resolveCabinetApi();
 let userReferralBumps = 0;
 let userReferralVips = 0;
+let currentReferralLink = '';
+// Referal link bazası: sayt mobilim.az domenində işlədikdə kanonik domen istifadə olunur;
+// digər mühitlərdə (onrender / lokal test) real işləyən ünvan saxlanılır.
+const REFERRAL_CANONICAL_BASE = 'https://mobilim.az';
+function getReferralBaseUrl() {
+    try {
+        const host = (window.location && window.location.hostname) || '';
+        if (host === 'mobilim.az' || host === 'www.mobilim.az') return REFERRAL_CANONICAL_BASE;
+        return (window.location && window.location.origin) || REFERRAL_CANONICAL_BASE;
+    } catch (_) {
+        return REFERRAL_CANONICAL_BASE;
+    }
+}
+// Yeni referal kodunu UI-a yazır və kopyalamaq üçün yaddaşda saxlayır
+function setReferralLink(code) {
+    currentReferralLink = code ? `${getReferralBaseUrl()}/ref/${code}` : '';
+    const input = document.getElementById('referralLink');
+    if (input) input.value = currentReferralLink;
+}
 
 document.addEventListener('DOMContentLoaded', () => {
     if (typeof setupPhoneInputMask === 'function') {
@@ -40,7 +59,7 @@ document.addEventListener('DOMContentLoaded', () => {
             deleteConfirmTwo: 'Son təsdiq: Bu əməliyyat GERİ QAYTARILA BİLMƏZ. Silmək istəyirsiniz?',
             accountDeleted: 'Hesabınız silindi. Yönləndirilirsiniz...',
             promoNotReady: 'Elan tanıtımı hissəsi hələ backend-ə qoşulmayıb.',
-            copySuccess: 'Referal linki kopyalandı!'
+            copySuccess: 'Link kopyalandı!'
         },
         ENG: {
             userFallback: 'user',
@@ -1536,10 +1555,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         userReferralBalance = Number(mergedUser.referralCredits || 0);
         if (referralLink) {
-            const origin = (window.location && window.location.origin) ? window.location.origin : 'https://mobilim.az';
-            referralLink.value = mergedUser.referralCode
-                ? `${origin}/ref/${mergedUser.referralCode}`
-                : `${origin}/ref/...`;
+            setReferralLink(mergedUser.referralCode);
         }
         renderSocialConnections(mergedUser);
 
@@ -1610,9 +1626,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 userReferralBumps = Number(data.referralBumps || 0);
                 userReferralVips  = Number(data.referralVips || 0);
 
-                if (data.referralCode && referralLink) {
-                    const origin = (window.location && window.location.origin) ? window.location.origin : 'https://mobilim.az';
-                    referralLink.value = `${origin}/ref/${data.referralCode}`;
+                if (data.referralCode) {
+                    setReferralLink(data.referralCode);
                 }
 
                 const campaignCounter = document.getElementById('referralCampaignCounter');
@@ -1705,6 +1720,10 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!merged.phone && existing.phone) merged.phone = existing.phone;
             persistUser(merged);
             renderCurrentUser(merged);
+            // Referal kodu saxlanmış istifadəçidə yoxdursa, statistika API-dan yükləyirik
+            if (!currentReferralLink) {
+                fetchReferralStats();
+            }
         } catch (error) {
             console.warn('Cabinet user hydrate failed:', error);
         }
@@ -3888,15 +3907,29 @@ window.confirmPromotion = async function () {
     }
 };
 
-window.copyReferralLink = function () {
+// Referal linkini kopyalayır (müasir Clipboard API + köhnə brauzerlər üçün fallback)
+window.copyReferralLink = async function () {
     const linkInput = document.getElementById('referralLink');
-    if (!linkInput || !linkInput.value) return;
+    const link = (linkInput && linkInput.value) || currentReferralLink;
+    const tErr = window.toast || { show: (m) => alert(m) };
+    if (!link || link.endsWith('/ref/...')) {
+        tErr.show('Link hələ yüklənməyib, bir az sonra yenidən cəhd edin.', 'error');
+        return;
+    }
 
-    linkInput.select();
-    linkInput.setSelectionRange(0, 99999);
     try {
-        navigator.clipboard.writeText(linkInput.value);
+        if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(link);
+        } else {
+            linkInput.focus();
+            linkInput.select();
+            linkInput.setSelectionRange(0, 999999);
+            document.execCommand('copy');
+        }
     } catch (_) {
+        linkInput.focus();
+        linkInput.select();
+        linkInput.setSelectionRange(0, 999999);
         document.execCommand('copy');
     }
 
@@ -3913,5 +3946,32 @@ window.copyReferralLink = function () {
 
     const t = window.toast || { show: (message) => alert(message) };
     const translate = window.cabinetT || ((key, fallback) => fallback);
-    t.show(translate('copySuccess', 'Referal linki kopyalandı!'), 'success');
+    t.show(translate('copySuccess', 'Link kopyalandı!'), 'success');
+};
+
+// Linkə klikləyəndə yeni tabda açılır
+window.openReferralLink = function () {
+    const link = currentReferralLink || (document.getElementById('referralLink') || {}).value;
+    if (!link || link.endsWith('/ref/...')) return;
+    window.open(link, '_blank', 'noopener');
+};
+
+// WhatsApp / Telegram vasitəsilə paylaşma
+window.shareReferral = function (platform) {
+    const link = currentReferralLink || (document.getElementById('referralLink') || {}).value;
+    const tErr = window.toast || { show: (m) => alert(m) };
+    if (!link || link.endsWith('/ref/...')) {
+        tErr.show('Link hələ yüklənməyib, bir az sonra yenidən cəhd edin.', 'error');
+        return;
+    }
+    const text = 'Mobilim.az-da elan yerləşdir, dəvət linki ilə bonus qazan!';
+    let url;
+    if (platform === 'whatsapp') {
+        url = `https://wa.me/?text=${encodeURIComponent(`${text} ${link}`)}`;
+    } else if (platform === 'telegram') {
+        url = `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(text)}`;
+    } else {
+        return;
+    }
+    window.open(url, '_blank', 'noopener');
 };
