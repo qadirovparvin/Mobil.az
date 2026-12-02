@@ -50,13 +50,13 @@ async function runTests() {
             newUser.referralRewardGranted = true;
             await newUser.save();
 
-            referrer.referralBumps = (referrer.referralBumps || 0) + 3;
+            referrer.referralBumps = (referrer.referralBumps || 0) + 1;
 
             await Notification.create({
                 user:  referrer._id,
                 type:  'referral',
                 title: 'Dostunu gətir bonusu! 🎁',
-                body:  `${newUser.name || 'Dostunuz'} sizin dəvətinizlə qeydiyyatdan keçdi! Hesabınıza 3 ədəd pulsuz "İrəli çək" bonusu əlavə edildi.`,
+                body:  `${newUser.name || 'Dostunuz'} sizin dəvətinizlə qeydiyyatdan keçdi! Hesabınıza 1 ədəd 1 günlük "İrəli çəkmə" bonusu hədiyyə olundu.`,
                 link:  '/cabinet.html#ads'
             });
 
@@ -94,15 +94,15 @@ async function runTests() {
         await grantReferralReward(userB._id);
 
         let refreshedA = await User.findById(userA._id);
-        assert.strictEqual(refreshedA.referralBumps, 3, 'User A should have earned 3 referralBumps');
+        assert.strictEqual(refreshedA.referralBumps, 1, 'User A should have earned 1 referralBump');
         assert.strictEqual(refreshedA.referralVips, 0, 'User A should still have 0 VIPs (only 1 friend)');
-        console.log('✓ Test 3 Passed: 1st friend earned 3 bumps (total: 3 bumps, 0 VIPs)');
+        console.log('✓ Test 3 Passed: 1st friend earned 1 bump (total: 1 bump, 0 VIPs)');
 
         // Test double-crediting prevention
         const duplicateReward = await grantReferralReward(userB._id);
         assert.strictEqual(duplicateReward, null, 'Duplicate grantReferralReward should return null');
         refreshedA = await User.findById(userA._id);
-        assert.strictEqual(refreshedA.referralBumps, 3, 'Bumps must not duplicate');
+        assert.strictEqual(refreshedA.referralBumps, 1, 'Bumps must not duplicate');
         console.log('✓ Test 4 Passed: Duplicate grant prevented');
 
         // 3. User C registers under User A (2nd friend)
@@ -115,9 +115,9 @@ async function runTests() {
         });
         await grantReferralReward(userC._id);
         refreshedA = await User.findById(userA._id);
-        assert.strictEqual(refreshedA.referralBumps, 6, 'User A should have 6 bumps after 2nd friend');
+        assert.strictEqual(refreshedA.referralBumps, 2, 'User A should have 2 bumps after 2nd friend');
         assert.strictEqual(refreshedA.referralVips, 0, 'User A should still have 0 VIPs (2 friends)');
-        console.log('✓ Test 5 Passed: 2nd friend earned 3 more bumps (total: 6 bumps, 0 VIPs)');
+        console.log('✓ Test 5 Passed: 2nd friend earned 1 more bump (total: 2 bumps, 0 VIPs)');
 
         // 4. User D registers under User A (3rd friend - Milestone!)
         const userD = await User.create({
@@ -129,9 +129,9 @@ async function runTests() {
         });
         await grantReferralReward(userD._id);
         refreshedA = await User.findById(userA._id);
-        assert.strictEqual(refreshedA.referralBumps, 9, 'User A should have 9 bumps after 3rd friend');
+        assert.strictEqual(refreshedA.referralBumps, 3, 'User A should have 3 bumps after 3rd friend');
         assert.strictEqual(refreshedA.referralVips, 2, 'User A should earn 2 VIP bonuses for 3 friends milestone!');
-        console.log('✓ Test 6 Passed: 3rd friend completed milestone! Earned +3 bumps and +2 VIP bonuses (total: 9 bumps, 2 VIPs)');
+        console.log('✓ Test 6 Passed: 3rd friend completed milestone! Earned +1 bump and +2 VIP bonuses (total: 3 bumps, 2 VIPs)');
 
         // 5. Test using bonus on Ad
         const testAd = await Ad.create({
@@ -161,12 +161,12 @@ async function runTests() {
 
         await adController.useAdBonus(mockReqBump, mockResBump, (err) => { if (err) throw err; });
         assert(bumpResult && bumpResult.success, 'useAdBonus bump should succeed');
-        assert.strictEqual(bumpResult.referralBumps, 8, 'Remaining bumps should be 8');
+        assert.strictEqual(bumpResult.referralBumps, 2, 'Remaining bumps should be 2');
 
         const bumpedAd = await Ad.findById(testAd._id);
         assert.strictEqual(bumpedAd.promotionType, 'BumpUp', 'Ad promotionType should be BumpUp');
         assert.strictEqual(bumpedAd.isBoosted, true, 'Ad isBoosted should be true');
-        console.log('✓ Test 7 Passed: Successfully used 1 "İrəli çək" bonus to bump ad (remaining bumps: 8)');
+        console.log('✓ Test 7 Passed: Successfully used 1 "İrəli çək" bonus to bump ad (remaining bumps: 2)');
 
         // VIP the ad using 1 VIP bonus
         const mockReqVip = {
@@ -199,7 +199,7 @@ async function runTests() {
         };
         await referralController.getReferralStats(mockReqStats, mockResStats, (err) => { if (err) throw err; });
         assert.strictEqual(statsResult.totalReferrals, 3, 'totalReferrals should be 3');
-        assert.strictEqual(statsResult.referralBumps, 8, 'referralBumps in stats should be 8');
+        assert.strictEqual(statsResult.referralBumps, 2, 'referralBumps in stats should be 2');
         assert.strictEqual(statsResult.referralVips, 1, 'referralVips in stats should be 1');
         assert.strictEqual(statsResult.campaign.completedCycles, 1, 'completedCycles should be 1');
         console.log('✓ Test 9 Passed: getReferralStats returns correct metrics & campaign progress');

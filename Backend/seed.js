@@ -294,7 +294,7 @@ const seedDatabase = async () => {
         Notification.create({
             user: seller._id, type: 'referral',
             title: 'Referral bonusu! 🎁',
-            body: 'Yeni istifadəçi dəvət linkinizlə qeydiyyatdan keçdi. +5 AZN.',
+            body: 'Yeni istifadəçi dəvət linkinizlə qeydiyyatdan keçdi. +1 günlük "İrəli çəkmə" bonusu.',
             link: '/cabinet.html#wallet', isRead: false, createdAt: daysAgo(1)
         }),
         Notification.create({

@@ -254,7 +254,7 @@ const createWelcomeNotification = async (userId) => {
     });
 };
 
-// ─── Helper: grant referral bonuses (3 bumps per friend + 2x 1-week VIP for every 3 friends) ──
+// ─── Helper: referral mükafatı (hər dost üçün 1 günlük "İrəli çəkmə" bonusu + hər 3 dost üçün 2x 1 həftəlik VIP) ──
 const grantReferralReward = async (newUserId) => {
     if (!newUserId) return null;
     const newUser = await User.findById(newUserId);
@@ -267,18 +267,18 @@ const grantReferralReward = async (newUserId) => {
         return null;
     }
 
-    // Mark reward granted to avoid duplicate awards
+    // Mükafatın iki dəfə verilməsinin qarşısını alırıq
     newUser.referralRewardGranted = true;
     await newUser.save();
 
-    // 1. Every invited friend gives 3 free "İrəli çək" (BumpUp) boosts
-    referrer.referralBumps = (referrer.referralBumps || 0) + 3;
+    // 1. Hər dəvət olunan dost üçün 1 ədəd 1 günlük "İrəli çəkmə" bonusu (balansa AZN yazılmır)
+    referrer.referralBumps = (referrer.referralBumps || 0) + 1;
 
     await Notification.create({
         user:  referrer._id,
         type:  'referral',
         title: 'Dostunu gətir bonusu! 🎁',
-        body:  `${newUser.name || 'Dostunuz'} sizin dəvətinizlə qeydiyyatdan keçdi! Hesabınıza 3 ədəd pulsuz "İrəli çək" bonusu əlavə edildi.`,
+        body:  `${newUser.name || 'Dostunuz'} sizin dəvətinizlə qeydiyyatdan keçdi! Hesabınıza 1 ədəd 1 günlük "İrəli çəkmə" bonusu hədiyyə olundu.`,
         link:  '/cabinet.html#ads'
     });
 
