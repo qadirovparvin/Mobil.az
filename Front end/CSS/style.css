@@ -2207,3 +2207,125 @@ main {
     z-index: 500 !important;
   }
 }
+
+/* =========================================
+   Filter Modalı — oxunaqlılıq düzəlişi
+   Panel hər cihazda #121212 tünd fonda işləyir,
+   bütün mətnlər işıq rəngdə oxunaqlıdır.
+   ========================================= */
+
+/* 1. Panel özü: hər mövzuda və hər cihazda tünd fon */
+.filter-body,
+.filter-panel {
+  background: #121212 !important;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #e5e7eb;
+}
+
+/* 2. Kateqoriya başlıqları: gray-300, semibold, uppercase, tracking-wide */
+.filter-label {
+  color: #d1d5db;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+}
+
+/* İkonlar: 70% görünmə, tünd fonda aydın */
+.filter-label i {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+/* 3. Qruplar arası ayırıcı xətt */
+.filter-group {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* 4. Seçim düymələri: seçilməmiş #2a2a2a / gray-300, seçilmiş #6c5bff / ağ */
+.filter-pill {
+  background: #2a2a2a;
+  color: #d1d5db;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.filter-pill:hover {
+  background: #343434;
+  color: #ffffff;
+}
+
+.filter-pill.active,
+.filter-pill.active:hover {
+  background: #6c5bff !important;
+  color: #ffffff !important;
+  box-shadow: 0 3px 10px rgba(108, 91, 255, 0.4);
+}
+
+/* Rəng düymələri: öz inline fonunu saxlayır, seçiləndə #6c5bff halqa */
+.color-button.active {
+  outline: 3px solid #6c5bff;
+  outline-offset: 2px;
+}
+
+/* 5. Select və qiymət inputları panel fonunda oxunaqlı */
+.filter-select,
+.price-input {
+  background-color: #1e1e1e;
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #e5e7eb;
+}
+
+.filter-select:focus,
+.price-input:focus {
+  border-color: #6c5bff;
+  box-shadow: 0 0 0 3px rgba(108, 91, 255, 0.18);
+}
+
+.price-input-group span {
+  color: #9ca3af;
+}
+
+/* 6. Aksiyalar, aktiv filterlər və çiplər */
+.filter-actions {
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.active-filters {
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.btn-reset {
+  color: #d1d5db;
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+.active-filters-title {
+  color: #a5b4fc;
+}
+
+.filter-chip {
+  background: rgba(108, 91, 255, 0.16);
+  border-color: rgba(108, 91, 255, 0.4);
+  color: #c7d2fe;
+}
+
+/* 7. Panel başlığı (Daha ətraflı axtar) */
+.filter-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.filter-panel-heading {
+  margin: 0;
+  color: #f3f4f6;
+  font-size: 16px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.filter-panel-heading i {
+  color: rgba(255, 255, 255, 0.7);
+}
