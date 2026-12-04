@@ -338,6 +338,11 @@ const safeChannel = async (name, fn) => {
 const dispatchStoreWaitlistNotifications = async ({ email, phone, ip, requestedChannels = [] }) => {
     const requested = new Set(requestedChannels.map((c) => String(c).toLowerCase()));
 
+    // SMTP açarları yoxdursa — AYDIN log (Render Env-də əskikliyi dərhal görünür)
+    if (requested.has('email') && !isSmtpConfigured()) {
+        console.warn('[store-waitlist] ⚠️ SMTP_HOST/SMTP_USER/SMTP_PASS tam deyil (Render Env-i yoxla) — email SIMULYASIYA olunacaq');
+    }
+
     const userSmsText = 'Mobilim.az: Magaza acilisi qeydiyyatiniz alindi! Link aktiv olan kimi gonderilecek.';
     const userWaText = '👋 Mobilim.az\n\nMağaza açılışı qeydiyyatınız alındı! 🎉\nMağazalar aktiv olan kimi açılış linki və ilkin güzəştlər çatdırılacaq.\n\nTeşekkürler! 🚀';
     const smsText = `Mobilim.az: Yeni magaza qeydiyyati: ${email || phone || 'naməlum'}`;

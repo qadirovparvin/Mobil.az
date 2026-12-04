@@ -41,8 +41,16 @@ const sendEmail = async (options) => {
         socketTimeout: 20000
     });
 
+    // Gmail SMTP: From ünvanı authenticated hesabla eyni olmalıdır (alias qurulmadıqca
+    // Gmail sorğunu 553 ilə rədd edir). SMTP_FROM fərqlidirsə avtomatik SMTP_USER-a qaytarırıq.
+    let effectiveFrom = from;
+    if (/gmail\.com|googlemail\.com/i.test(host) && user && !from.toLowerCase().endsWith(user.toLowerCase())) {
+        console.warn(`[sendEmail] Gmail üçün SMTP_FROM="${from}" istifadə oluna bilməz — "${user}" ilə əvəz edildi (alias qurulsun istəyirsinizsə Google hesabında alias əlavə edin)`);
+        effectiveFrom = user;
+    }
+
     const mailOptions = {
-        from: `Mobilim.az <${from}>`,
+        from: `Mobilim.az <${effectiveFrom}>`,
         to: options.email,
         subject: options.subject,
         html: options.html || options.message,

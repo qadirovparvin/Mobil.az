@@ -324,6 +324,16 @@ function initEarlyStoreModal() {
     const channels = data.channels || {};
     const notes = data.notes || {};
 
+    // Email REAL göndərilməyibsə ikonu sarı göstər (dürüst görünüş)
+    const iconEl = successBox ? successBox.querySelector('.success-icon') : null;
+    const emailRequested = requested.includes('email');
+    const emailOk = !emailRequested || channels.userEmail === 'sent';
+    const allSent = requested.every((ch) => {
+      const key = ch === 'email' ? 'userEmail' : (ch === 'whatsapp' ? 'userWhatsApp' : 'userSms');
+      return channels[key] === 'sent';
+    });
+    if (iconEl) iconEl.classList.toggle('is-warn', !allSent);
+
     const ul = document.getElementById('successChannels');
     if (ul) {
       ul.replaceChildren();
@@ -355,10 +365,6 @@ function initEarlyStoreModal() {
     // Alt başlıq — dürüst ümumi vəziyyət
     const subtitle = document.getElementById('successSubtitle');
     if (subtitle) {
-      const allSent = requested.every((ch) => {
-        const key = ch === 'email' ? 'userEmail' : (ch === 'whatsapp' ? 'userWhatsApp' : 'userSms');
-        return channels[key] === 'sent';
-      });
       if (allSent) {
         subtitle.className = 'success-subtitle';
         subtitle.innerHTML = '<i class="fas fa-check"></i> Seçdiyiniz kanallara bildiriş göndərildi';

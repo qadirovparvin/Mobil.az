@@ -534,6 +534,7 @@ const preRegisterStore = async (req, res, next) => {
                 requestedChannels: requested,
                 channels: summarizeChannels(record.channels),
                 notes: {},
+                emailSent: Boolean(record.emailSent),
                 message: 'Müraciətiniz artıq qeydə alınıb. Bildirişlər bir neçə dəqiqə əvvəl göndərildi.'
             });
         } else {
@@ -570,6 +571,8 @@ const preRegisterStore = async (req, res, next) => {
         };
         record.status = 'notified';
         record.notifiedAt = new Date();
+        // İstifadəçiyə REAL təsdiq emaili getdimi?
+        record.emailSent = channels.userEmail && channels.userEmail.status === 'sent';
         if (!record.ip) record.ip = ip;
         await record.save();
 
@@ -584,6 +587,7 @@ const preRegisterStore = async (req, res, next) => {
             channels: summarizeChannels(channels),
             channelDetails: channels,
             notes,
+            emailSent: record.emailSent,
             message: buildWaitlistMessage(channels, isFirstTime, requested, notes)
         });
     } catch (err) {
