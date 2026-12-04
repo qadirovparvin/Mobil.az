@@ -9,6 +9,7 @@
     "seed": "node -e \"if (process.env.NODE_ENV === 'production') { console.error('SEED BLOCKED IN PRODUCTION'); process.exit(1); }\" && node seed.js",
     "seed_admin": "node seed_admin.js",
     "create-indexes": "node scripts/create-indexes.js",
+    "normalize-views": "node scripts/normalize_views.js",
     "create-admin": "node create_admin.js",
     "promote-admin": "node promote_admin.js",
     "test:security": "node tests/security-regression.test.js",

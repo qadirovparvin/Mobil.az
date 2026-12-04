@@ -226,6 +226,17 @@ connectDB().then(async () => {
     if (process.env.SEED_DEMO_ADS === 'true') {
         await ensureDemoAds();
     }
+    // Bir dəfəlik: random/seed ilə şişirdilmiş baxış saylarını real AdView
+    // izləməsi ilə əvəz et (JobLock ilə qorunur, təkrar işləmir).
+    try {
+        const { normalizeFakeViewsOnce } = require('./utils/viewsMigration');
+        const migration = await normalizeFakeViewsOnce();
+        if (migration && !migration.skipped) {
+            console.log(`✅ Baxış sayğacı miqrasiyası: ${migration.updated}/${migration.scanned} elan yeniləndi`);
+        }
+    } catch (migrationError) {
+        logger.warn(`Baxış miqrasiyası alınmadı: ${migrationError.message}`);
+    }
     if (process.env.DISABLE_IN_PROCESS_SCHEDULER !== 'true') {
         setTimeout(runScheduledExpiryChecks, 5000);
         setInterval(runScheduledExpiryChecks, Number(process.env.EXPIRY_CHECK_INTERVAL_MS || 60 * 60 * 1000));
@@ -336,6 +347,17 @@ const uploadLimiter = rateLimit({
     message: { message: 'Çox sayda yükləmə sorğusu. Zəhmət olmasa bir az sonra yenidən cəhd edin.' }
 });
 
+// Mağaza açılışı ilkin qeydiyyatı — spam qarşısı (15 dəqiqədə 5 müraciət)
+const storeWaitlistLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: Number(process.env.STORE_WAITLIST_RATE_LIMIT || 5),
+    store: createServerLimiterStore('rl:store-waitlist:'),
+    passOnStoreError: false,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { message: 'Çox sayda müraciət. Zəhmət olmasa 15 dəqiqə sonra yenidən cəhd edin.' }
+});
+
 // ── Middlewares ────────────────────────────────────────────
 app.use(helmet(buildHelmetOptions()));
 app.use(cors(corsOptions));
@@ -371,6 +393,7 @@ app.post('/api/auth/forgot-password', passwordResetLimiter);
 app.post('/api/auth/resend-reset', passwordResetLimiter);
 app.post(['/api/ads', '/api/listings', '/api/items', '/api/elanlar'], strictLimiter);
 app.post('/api/reports', strictLimiter);
+app.post(['/api/store-waitlist', '/api/stores/pre-register'], storeWaitlistLimiter);
 app.post('/api/wallet/topup', strictLimiter);
 app.post('/api/wallet/packages/purchase', strictLimiter);
 app.post('/api/wallet/packages/payment-session', strictLimiter);
@@ -408,6 +431,7 @@ app.use('/api/listings', adRoutes);
 app.use('/api/items', adRoutes);
 app.use('/api/elanlar', adRoutes);
 app.use('/api/stores', require('./routes/storeRoutes'));
+app.use('/api/store-waitlist', require('./routes/storeWaitlistRoutes'));
 app.use('/api/wallet', require('./routes/walletRoutes'));
 app.use('/api/messages', require('./routes/messageRoutes'));
 app.use('/api/notifications', require('./routes/notificationRoutes'));

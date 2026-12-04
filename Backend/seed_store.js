@@ -94,7 +94,7 @@ async function seed() {
       images: ['assets/images/default-cover.svg'],
       city: 'Bakı',
       status: 'active',
-      views: Math.floor(Math.random() * 400) + 50
+      views: 0 // real baxışlar yalnız AdView izləməsi ilə artır
     });
   }
 

@@ -386,6 +386,36 @@
 .elan-date-views i,
 .item-date-views i { margin-right: 4px; }
 
+/* 0 baxış → "Yeni" nişanı (real sayğac) */
+.ad-views-new {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.5;
+  color: #8b7cff;
+  background: rgba(108, 91, 255, 0.14);
+  border: 1px solid rgba(108, 91, 255, 0.3);
+}
+
+/* "· Bu gün X nəfər baxıb" əlavəsi */
+.ad-views-today {
+  color: var(--text-secondary);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+  .ad-views-today {
+    display: block;
+    white-space: normal;
+    margin-top: 2px;
+  }
+}
+
 .ad-main-title,
 .elan-main-title,
 .item-main-title {

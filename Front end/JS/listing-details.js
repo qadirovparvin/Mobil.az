@@ -265,6 +265,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         const I18N = {
             AZ: {
                 views: 'baxış',
+                viewsNew: 'Yeni',
+                viewsToday: 'Bu gün {n} nəfər baxıb',
                 today: 'Bugün',
                 noDesc: 'Açıqlama yoxdur.',
                 untitledAd: 'Adsız Elan',
@@ -360,6 +362,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             },
             ENG: {
                 views: 'views',
+                viewsNew: 'New',
+                viewsToday: '{n} people viewed today',
                 today: 'Today',
                 noDesc: 'No description provided.',
                 untitledAd: 'Untitled Listing',
@@ -455,6 +459,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             },
             RUS: {
                 views: 'просмотров',
+                viewsNew: 'Новое',
+                viewsToday: 'Сегодня {n} просмотров',
                 today: 'Сегодня',
                 noDesc: 'Описание отсутствует.',
                 untitledAd: 'Объявление без названия',
@@ -553,6 +559,38 @@ document.addEventListener('DOMContentLoaded', async () => {
         function getI18n() {
             const lang = getCurrentLang();
             return I18N[lang] || I18N.AZ;
+        }
+
+        // ── Baxış sayğacını göstər ──────────────────────────────────
+        // views === 0 → "Yeni" nişanı (0 baxış göstərmirik)
+        // views > 0   → "N baxış" + bu gün baxan varsa "· Bu gün X nəfər baxıb"
+        function renderViewsBadge(el, views, viewsToday, t) {
+            if (!el) return;
+            const total = Number(views) || 0;
+            const today = Number(viewsToday) || 0;
+            el.replaceChildren();
+
+            if (total <= 0) {
+                const badge = document.createElement('span');
+                badge.className = 'ad-views-new';
+                const icon = document.createElement('i');
+                icon.className = 'fas fa-star';
+                badge.append(icon, document.createTextNode(` ${(t && t.viewsNew) || 'Yeni'}`));
+                el.appendChild(badge);
+                return;
+            }
+
+            const icon = document.createElement('i');
+            icon.className = 'fas fa-eye';
+            el.append(icon, document.createTextNode(` ${total} ${(t && t.views) || ''}`));
+
+            if (today > 0) {
+                const todayEl = document.createElement('span');
+                todayEl.className = 'ad-views-today';
+                const template = (t && t.viewsToday) || 'Bu gün {n} nəfər baxıb';
+                todayEl.textContent = ` · ${template.replace('{n}', today)}`;
+                el.appendChild(todayEl);
+            }
         }
 
         const CITY_MAP = {
@@ -925,7 +963,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const dateEl  = document.querySelector('.elan-date-views span:nth-child(1), .ad-date-views span:nth-child(1)');
         const viewsEl = document.querySelector('.elan-date-views span:nth-child(2), .ad-date-views span:nth-child(2)') || document.getElementById('ad-views-count');
         if (dateEl)  dateEl.innerHTML  = `<i class="fas fa-clock"></i> ${formatCreatedDate(ad.createdAt)}`;
-        if (viewsEl) viewsEl.innerHTML = `<i class="fas fa-eye"></i> ${ad.views || 0} ${getI18n().views}`;
+        renderViewsBadge(viewsEl, ad.views, ad.viewsToday, getI18n());
 
         // ── 4b. Real baxış sayğacı ─────────────────────────────────
         // Elan açılanda POST /api/ads/:id/view çağırılır:
@@ -958,10 +996,11 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const data = await res.json();
                 if (data && data.success) {
                     localStorage.setItem(viewKey, String(Date.now()));
-                    if (data.counted) {
-                        const liveViewsEl = document.querySelector('.elan-date-views span:nth-child(2), .ad-date-views span:nth-child(2)') || document.getElementById('ad-views-count');
-                        if (liveViewsEl) liveViewsEl.innerHTML = `<i class="fas fa-eye"></i> ${data.views} ${getI18n().views}`;
-                    }
+                    // Serverin real sayını yadda saxla → dil dəyişəndə də düzgün göstərilsin
+                    if (typeof data.views === 'number') ad.views = data.views;
+                    if (typeof data.viewsToday === 'number') ad.viewsToday = data.viewsToday;
+                    const liveViewsEl = document.querySelector('.elan-date-views span:nth-child(2), .ad-date-views span:nth-child(2)') || document.getElementById('ad-views-count');
+                    renderViewsBadge(liveViewsEl, ad.views, ad.viewsToday, getI18n());
                 }
             } catch (e) {
                 console.warn('View tracking failed:', e.message);
@@ -1123,7 +1162,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const dateEl  = document.querySelector('.elan-date-views span:nth-child(1), .ad-date-views span:nth-child(1)');
             const viewsEl = document.querySelector('.elan-date-views span:nth-child(2), .ad-date-views span:nth-child(2)') || document.getElementById('ad-views-count');
             if (dateEl)  dateEl.innerHTML  = `<i class="fas fa-clock"></i> ${formatCreatedDate(ad.createdAt)}`;
-            if (viewsEl) viewsEl.innerHTML = `<i class="fas fa-eye"></i> ${ad.views || 0} ${t.views}`;
+            renderViewsBadge(viewsEl, ad.views, ad.viewsToday, t);
 
             // ── C. Location & Condition rows ──
             const locationItems = document.querySelectorAll('.location-item');

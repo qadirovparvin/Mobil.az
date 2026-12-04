@@ -715,6 +715,87 @@
   word-break: break-all;
 }
 
+/* "3 kanal üzrə bildiriş getdi" alt başlığı */
+.pre-register-success-box .success-subtitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(16, 185, 129, 0.32);
+  color: #10b981;
+  font-size: 12.5px;
+  font-weight: 700;
+  margin: 0 0 12px;
+}
+
+/* Kanal siyahısı: Email / SMS / WhatsApp */
+.pre-register-channels {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.pre-register-channels li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
+}
+
+[data-theme="light"] .pre-register-channels li {
+  background: rgba(15, 23, 42, 0.04);
+}
+
+.pre-register-channels li > i {
+  width: 18px;
+  text-align: center;
+  color: var(--accent-color, #8b5cf6);
+}
+
+.pre-register-channels .channel-status {
+  margin-left: auto;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.16);
+  color: var(--text-secondary, #94a3b8);
+}
+
+.pre-register-channels .channel-status.is-sent {
+  background: rgba(16, 185, 129, 0.16);
+  color: #10b981;
+}
+
+.pre-register-channels .channel-status.is-simulated,
+.pre-register-channels .channel-status.is-skipped {
+  background: rgba(245, 158, 11, 0.16);
+  color: #f59e0b;
+}
+
+.pre-register-channels .channel-status.is-failed {
+  background: rgba(239, 68, 68, 0.16);
+  color: #ef4444;
+}
+
+.pre-register-channel-note {
+  font-size: 11.5px !important;
+  color: var(--text-secondary, #94a3b8) !important;
+  margin: 0 0 16px !important;
+  line-height: 1.5;
+}
+
 .btn-success-close {
   background: rgba(16, 185, 129, 0.15);
   color: #10b981;

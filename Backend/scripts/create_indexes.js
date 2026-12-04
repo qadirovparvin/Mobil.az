@@ -9,6 +9,7 @@ require('../models/Transaction');
 require('../models/Notification');
 require('../models/AuditLog');
 require('../models/Message');
+require('../models/AdView');
 
 const buildIndexes = async () => {
     try {

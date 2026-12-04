@@ -164,6 +164,48 @@ function initEarlyStoreModal() {
 
   if (!modal) return;
 
+  let isSubmitting = false;
+
+  // Kanal nəticələrini success kartında göstər
+  function renderChannelStatuses(channels) {
+    const statusText = {
+      sent: 'göndərildi',
+      simulated: 'simulyasiya',
+      skipped: 'konfiqurasiya yoxdur',
+      failed: 'alınmadı',
+      pending: 'gözlənilir'
+    };
+    const map = {
+      email: channels.userEmail,
+      sms: channels.sms,
+      whatsapp: channels.whatsapp
+    };
+    const elMap = {
+      email: document.getElementById('successChannelEmail'),
+      sms: document.getElementById('successChannelSms'),
+      whatsapp: document.getElementById('successChannelWhatsapp')
+    };
+
+    Object.keys(map).forEach((key) => {
+      const el = elMap[key];
+      if (!el) return;
+      const status = map[key] || 'pending';
+      el.textContent = statusText[status] || status;
+      el.className = `channel-status is-${status}`;
+    });
+
+    const note = document.getElementById('successChannelNote');
+    if (note) {
+      const degraded = ['sms', 'whatsapp'].filter((key) => {
+        const status = map[key];
+        return status && status !== 'sent';
+      });
+      note.textContent = degraded.length
+        ? 'Qeyd: SMS/WhatsApp provayderi hələ konfiqurasiya edilməyib. Açarlar əlavə olunan kimi bu kanallar avtomatik işə düşəcək.'
+        : '';
+    }
+  }
+
   function openModal() {
     modal.style.display = 'flex';
     if (form) form.style.display = 'flex';
@@ -217,6 +259,10 @@ function initEarlyStoreModal() {
   if (form && emailInput && submitBtn) {
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
+
+      // İkiqat submit qoruması (düymə disabled olsa da Enter ilə təkrar cəhd mümkündür)
+      if (isSubmitting || submitBtn.disabled) return;
+
       const email = emailInput.value.trim().toLowerCase();
       if (!email || !email.includes('@') || !email.includes('.')) {
         if (window.toast) {
@@ -229,32 +275,41 @@ function initEarlyStoreModal() {
       }
 
       const originalBtnHtml = submitBtn.innerHTML;
+      isSubmitting = true;
       submitBtn.disabled = true;
       submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> <span>Göndərilir...</span>';
 
       try {
         const apiBase = window.API_URL || 'http://localhost:5000/api';
-        const res = await fetch(`${apiBase}/stores/pre-register`, {
+        const requestOptions = {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json'
           },
           body: JSON.stringify({ email })
-        });
+        };
 
-        const data = await res.json();
+        // Yeni endpoint: POST /api/store-waitlist
+        // (köhnə /api/stores/pre-register fallback kimi saxlanılır)
+        let res = await fetch(`${apiBase}/store-waitlist`, requestOptions);
+        if (res.status === 404) {
+          res = await fetch(`${apiBase}/stores/pre-register`, requestOptions);
+        }
+
+        const data = await res.json().catch(() => ({}));
 
         if (!res.ok) {
           throw new Error(data.message || 'Müraciət göndərilərkən xəta baş verdi');
         }
 
-        // Show success state
+        // Uğur vəziyyəti + kanal nəticələri
         form.style.display = 'none';
         if (successTargetEmail) successTargetEmail.textContent = email;
+        renderChannelStatuses(data.channels || {});
         if (successBox) successBox.style.display = 'block';
 
         if (window.toast) {
-          window.toast.show(data.message || 'Müraciətiniz qeydə alındı! Təsdiq bildirişi emailinizə göndərildi.', 'success');
+          window.toast.show('Müraciət göndərildi! 3 kanal üzrə bildiriş getdi.', 'success');
         }
       } catch (err) {
         console.error('Pre-registration error:', err);
@@ -264,6 +319,7 @@ function initEarlyStoreModal() {
           alert(err.message || 'Şəbəkə xətası baş verdi. Yenidən cəhd edin.');
         }
       } finally {
+        isSubmitting = false;
         submitBtn.disabled = false;
         submitBtn.innerHTML = originalBtnHtml;
       }

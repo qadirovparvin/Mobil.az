@@ -164,7 +164,7 @@ const seedDatabase = async () => {
             promotionType: 'VIP',
             promotionExpiresAt: daysFromNow(7),
             specs: baseSpecs(d.memory, d.ram, d.color),
-            views: Math.floor(Math.random() * 500) + 100,
+            views: 0, // real baxışlar yalnız AdView izləməsi ilə artır
             createdAt: daysAgo(i + 1)
         }))
     );
@@ -214,7 +214,7 @@ const seedDatabase = async () => {
                 battery: '4500 mAh', color: 'Qara',
                 features: { nfc: false, waterproof: false, fingerprint: true, delivery: false }
             },
-            views: Math.floor(Math.random() * 200) + 10,
+            views: 0, // real baxışlar yalnız AdView izləməsi ilə artır
             createdAt: daysAgo(i * 2)
         }))
     );

@@ -35,6 +35,22 @@ const BOOST_PRICES = { Urgent: 3, BumpUp: 3, VIP: 5, Premium: 10, PRO: 10 };
 const BOOST_DAYS = { Urgent: 3, BumpUp: 3, VIP: 7, Premium: 15, PRO: 15 };
 const ALLOWED_CATEGORIES = ['Telefon', 'Planşet', 'Aksesuar', 'Qulaqlıq'];
 
+// ── "Bu gün" sayğacı üçün Bakı vaxtı ilə günün başlanğıcı (UTC+4) ──
+const BAKU_OFFSET_MS = 4 * 60 * 60 * 1000;
+const startOfBakuDay = () => {
+    const now = Date.now();
+    const bakuMidnight = Math.floor((now + BAKU_OFFSET_MS) / 86400000) * 86400000;
+    return new Date(bakuMidnight - BAKU_OFFSET_MS);
+};
+
+const countViewsToday = async (adId) => {
+    try {
+        return await AdView.countDocuments({ ad: adId, createdAt: { $gte: startOfBakuDay() } });
+    } catch (_) {
+        return 0;
+    }
+};
+
 const httpError = (status, payload) => {
     const error = new Error(payload.message);
     error.status = status;
@@ -365,6 +381,10 @@ const getAdById = async (req, res, next) => {
         ad.images = Array.isArray(ad.images) ? ad.images.filter(Boolean) : (ad.images ? [ad.images] : []);
         ad.specs = ad.specs || {};
 
+        // Real "bu gün" sayğacı — AdView kolleksiyasından (Bakı vaxtı ilə gün)
+        ad.views = Number(ad.views) || 0;
+        ad.viewsToday = await countViewsToday(ad._id);
+
         // 5. Baxış sayğacı GET-də artırılmır — real izləmə üçün
         //    frontend POST /api/ads/:id/view çağırır (24 saatda bir dəfə,
         //    IP/istifadəçi deduplikasiyası ilə → trackAdView)
@@ -396,7 +416,7 @@ const trackAdView = async (req, res, next) => {
 
         // Sahəbin öz elanına baxışı sayılmır (self-view qorunması)
         if (userId && authorId && userId === authorId) {
-            return res.status(200).json({ success: true, counted: false, views: ad.views || 0, reason: 'owner' });
+            return res.status(200).json({ success: true, counted: false, views: ad.views || 0, viewsToday: await countViewsToday(ad._id), reason: 'owner' });
         }
 
         // Baxan açarı müəyyənləşdir: girişli istifadəçi üçün user ID, qonaq üçün IP hash
@@ -415,18 +435,29 @@ const trackAdView = async (req, res, next) => {
 
         if (existing) {
             // 24 saat içində artıq baxıb — sayğac dəyişmir
-            return res.status(200).json({ success: true, counted: false, views: ad.views || 0, reason: 'duplicate' });
+            return res.status(200).json({ success: true, counted: false, views: ad.views || 0, viewsToday: await countViewsToday(ad._id), reason: 'duplicate' });
         }
 
         // Yeni baxış — atomik olaraq +1
         const updated = await Ad.findByIdAndUpdate(ad._id, { $inc: { views: 1 } }, { new: true }).select('views').lean();
-        return res.status(200).json({ success: true, counted: true, views: updated ? updated.views : (ad.views || 0) + 1 });
+        return res.status(200).json({
+            success: true,
+            counted: true,
+            views: updated ? updated.views : (ad.views || 0) + 1,
+            viewsToday: await countViewsToday(ad._id)
+        });
     } catch (error) {
         // E11000 — paralel sorğu yarımçatmış duplikat: duplicate kimi qəbul edirik
         if (error && error.code === 11000) {
             try {
                 const fresh = await Ad.findById(req.params.id).select('views').lean();
-                return res.status(200).json({ success: true, counted: false, views: (fresh && fresh.views) || 0, reason: 'duplicate' });
+                return res.status(200).json({
+                    success: true,
+                    counted: false,
+                    views: (fresh && fresh.views) || 0,
+                    viewsToday: await countViewsToday(req.params.id),
+                    reason: 'duplicate'
+                });
             } catch (_) { /* aşağıda ümumi xəta */ }
         }
         logger.error(`[adController] trackAdView error: ${error.message}`);
