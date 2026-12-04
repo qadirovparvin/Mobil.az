@@ -6,8 +6,12 @@
  *   2) SMS    — admin nömrəsinə qısa mesaj (sms.az / bulk SMS / Twilio)
  *   3) WHATSAPP — admin nömrəsinə WhatsApp mesajı (Twilio və ya Meta Cloud API)
  *
- * Provayder açarı yoxdursa kanal "skipped" (konfiqurasiya yoxdur) və ya
- * "simulated" (SMTP yoxdur → email konsola yazılır) kimi işarələnir.
+ * PULSUZ REJİM (0 xərc):
+ *   - EMAIL həqiqi göndərilir (Gmail SMTP) — SMTP_HOST/SMTP_PORT/SMTP_USER/SMTP_PASS.
+ *   - SMS və WhatsApp provayder açarları YOXDURSA xəta atmır, kanal "simulated"
+ *     (konfiqurasiya gözləyir) kimi işarələnir. Açarlar əlavə olunan kimi
+ *     heç bir kod dəyişikliyi olmadan real göndərişə keçir.
+ *   - Admin nömrəsi beynəlxalq formatda (+994...) deyilsə → "skipped".
  * Heç bir kanalın xətası əsas sorğunu pozmur — Promise.allSettled istifadə olunur.
  */
 const axios = require('axios');
@@ -20,15 +24,24 @@ const ADMIN_PHONE = process.env.STORE_WAITLIST_ADMIN_PHONE || process.env.ADMIN_
 const SITE_URL = (process.env.FRONTEND_URL || 'https://mobilim-az.onrender.com').replace(/\/$/, '');
 
 const isSmtpConfigured = () => Boolean(
-    (process.env.EMAIL_HOST || process.env.SMTP_HOST) &&
-    (process.env.EMAIL_USER || process.env.SMTP_USER) &&
-    (process.env.EMAIL_PASS || process.env.SMTP_PASS)
+    (process.env.SMTP_HOST || process.env.EMAIL_HOST) &&
+    (process.env.SMTP_USER || process.env.EMAIL_USER) &&
+    (process.env.SMTP_PASS || process.env.EMAIL_PASS)
 );
 
+// Beynəlxalq format (+994XXXXXXXXX və ya ümumi E.164) yoxlaması
+const isValidInternationalPhone = (value) => /^\+\d{10,15}$/.test(String(value || ''));
+
+// Yalnız beynəlxalq formatı qəbul edirik: "+994..." / "00994..." / "994..."
+// "050..." kimi yerli format → boş qaytarılır və kanal "skipped" olur.
 const normalizePhone = (value) => {
     const raw = String(value || '').replace(/[^\d+]/g, '');
     if (!raw) return '';
-    return raw.startsWith('+') ? raw : `+${raw}`;
+    let candidate = '';
+    if (raw.startsWith('+')) candidate = raw;
+    else if (raw.startsWith('00')) candidate = `+${raw.slice(2)}`;
+    else if (raw.startsWith('994')) candidate = `+${raw}`;
+    return isValidInternationalPhone(candidate) ? candidate : '';
 };
 
 const nowLabel = () => new Date().toLocaleString('az-AZ', { timeZone: 'Asia/Baku' });
@@ -133,7 +146,8 @@ const asResult = (status, detail = '', providerId = '') => ({
     status,
     detail,
     providerId,
-    sentAt: status === 'sent' || status === 'simulated' ? new Date() : null
+    // sentAt yalnız həqiqətən göndərilən kanallar üçün
+    sentAt: status === 'sent' ? new Date() : null
 });
 
 const sendUserConfirmationEmail = async (email) => {
@@ -144,7 +158,7 @@ const sendUserConfirmationEmail = async (email) => {
         message: `Salam! Mobilim.az platformasında rəsmi mağaza açılışı üçün ilkin müraciətiniz qeydə alındı. Mağazalar açılan kimi qeydiyyat linkiniz bu ünvana (${email}) göndəriləcək.`
     });
     if (response && response.simulated) {
-        return asResult('simulated', 'SMTP konfiqurasiya edilməyib — email simulyasiya olundu');
+        return asResult('simulated', 'Email konfiqurasiyası yoxdur — simulyasiya edildi');
     }
     return asResult('sent', 'Təsdiq emaili göndərildi', response && response.messageId ? String(response.messageId) : '');
 };
@@ -157,16 +171,32 @@ const sendAdminNotificationEmail = async ({ email, ip }) => {
         message: `Yeni mağaza açılışı müraciəti: ${email} | IP: ${ip || '—'} | ${nowLabel()}`
     });
     if (response && response.simulated) {
-        return asResult('simulated', `Admin emaili (${ADMIN_EMAIL}) simulyasiya olundu — SMTP yoxdur`);
+        return asResult('simulated', `Admin emaili (${ADMIN_EMAIL}) — SMTP konfiqurasiyası yoxdur, simulyasiya edildi`);
     }
     return asResult('sent', `Admin emaili (${ADMIN_EMAIL}) göndərildi`, response && response.messageId ? String(response.messageId) : '');
 };
 
-// ── SMS: sms.az / bulk API / Twilio ───────────────────────────────────────
+// ── SMS: sms.az / bulk API / Twilio (pulsuz rejimdə deaktiv) ──────────────
+const isSmsConfigured = () => {
+    const provider = String(
+        process.env.SMS_PROVIDER || (process.env.TWILIO_ACCOUNT_SID ? 'twilio' : 'generic')
+    ).toLowerCase();
+    if (provider === 'twilio') {
+        return Boolean(process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_SMS_FROM);
+    }
+    return Boolean(process.env.SMS_API_URL && process.env.SMS_API_KEY);
+};
+
 const sendAdminSms = async (message) => {
+    // 1) Admin nömrəsi beynəlxalq formatda (+994...) deyilsə → skipped
     const phone = normalizePhone(ADMIN_PHONE);
     if (!phone) {
-        return asResult('skipped', 'ADMIN_PHONE / STORE_WAITLIST_ADMIN_PHONE təyin edilməyib');
+        return asResult('skipped', 'Admin nömrəsi beynəlxalq formatda deyil (+994...) — SMS göndərilmədi');
+    }
+
+    // 2) Provayder açarı yoxdursa → simulated (pulsuz rejim). Xəta atmırıq.
+    if (!isSmsConfigured()) {
+        return asResult('simulated', 'SMS konfiqurasiyası yoxdur — pulsuz rejimdə simulyasiya edildi');
     }
 
     const provider = String(
@@ -177,9 +207,6 @@ const sendAdminSms = async (message) => {
         const sid = process.env.TWILIO_ACCOUNT_SID;
         const token = process.env.TWILIO_AUTH_TOKEN;
         const from = process.env.TWILIO_SMS_FROM;
-        if (!sid || !token || !from) {
-            return asResult('skipped', 'Twilio SMS açarları yoxdur (TWILIO_ACCOUNT_SID / TWILIO_AUTH_TOKEN / TWILIO_SMS_FROM)');
-        }
         const body = new URLSearchParams({ To: phone, From: from, Body: message });
         const response = await axios.post(
             `https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(sid)}/Messages.json`,
@@ -196,9 +223,6 @@ const sendAdminSms = async (message) => {
     // generic / sms.az uyğun adapter
     const apiUrl = process.env.SMS_API_URL;
     const apiKey = process.env.SMS_API_KEY;
-    if (!apiUrl || !apiKey) {
-        return asResult('skipped', 'SMS_API_URL / SMS_API_KEY yoxdur (sms.az və ya bulk SMS provayderi)');
-    }
     const response = await axios.post(
         apiUrl,
         {
@@ -221,11 +245,31 @@ const sendAdminSms = async (message) => {
     return asResult('sent', 'SMS provayderə göndərildi', response.data && (response.data.id || response.data.message_id) ? String(response.data.id || response.data.message_id) : '');
 };
 
-// ── WhatsApp: Twilio və ya Meta Cloud API ─────────────────────────────────
+// ── WhatsApp: Twilio və ya Meta Cloud API (pulsuz rejimdə deaktiv) ────────
+const isWhatsAppConfigured = () => {
+    const provider = String(
+        process.env.WHATSAPP_PROVIDER ||
+        (process.env.TWILIO_WHATSAPP_FROM ? 'twilio' : (process.env.WHATSAPP_PHONE_NUMBER_ID ? 'meta' : 'none'))
+    ).toLowerCase();
+    if (provider === 'twilio') {
+        return Boolean(process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_WHATSAPP_FROM);
+    }
+    if (provider === 'meta') {
+        return Boolean(process.env.WHATSAPP_PHONE_NUMBER_ID && process.env.WHATSAPP_ACCESS_TOKEN);
+    }
+    return false;
+};
+
 const sendAdminWhatsApp = async (message) => {
+    // 1) Admin nömrəsi beynəlxalq formatda (+994...) deyilsə → skipped
     const phone = normalizePhone(ADMIN_PHONE);
     if (!phone) {
-        return asResult('skipped', 'ADMIN_PHONE / STORE_WAITLIST_ADMIN_PHONE təyin edilməyib');
+        return asResult('skipped', 'Admin nömrəsi beynəlxalq formatda deyil (+994...) — WhatsApp göndərilmədi');
+    }
+
+    // 2) Provayder açarı yoxdursa → simulated (pulsuz rejim). Xəta atmırıq.
+    if (!isWhatsAppConfigured()) {
+        return asResult('simulated', 'WhatsApp konfiqurasiyası yoxdur — pulsuz rejimdə simulyasiya edildi');
     }
 
     const provider = String(
@@ -237,9 +281,6 @@ const sendAdminWhatsApp = async (message) => {
         const sid = process.env.TWILIO_ACCOUNT_SID;
         const token = process.env.TWILIO_AUTH_TOKEN;
         const from = process.env.TWILIO_WHATSAPP_FROM;
-        if (!sid || !token || !from) {
-            return asResult('skipped', 'Twilio WhatsApp açarları yoxdur (TWILIO_ACCOUNT_SID / TWILIO_AUTH_TOKEN / TWILIO_WHATSAPP_FROM)');
-        }
         const fromNumber = from.startsWith('whatsapp:') ? from : `whatsapp:${from}`;
         const toNumber = `whatsapp:${phone}`;
         const body = new URLSearchParams({ To: toNumber, From: fromNumber, Body: message });
@@ -255,32 +296,25 @@ const sendAdminWhatsApp = async (message) => {
         return asResult('sent', 'WhatsApp mesajı Twilio ilə göndərildi', response.data && response.data.sid ? String(response.data.sid) : '');
     }
 
-    if (provider === 'meta') {
-        const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID;
-        const token = process.env.WHATSAPP_ACCESS_TOKEN;
-        const version = process.env.WHATSAPP_API_VERSION || 'v21.0';
-        if (!phoneNumberId || !token) {
-            return asResult('skipped', 'Meta WhatsApp açarları yoxdur (WHATSAPP_PHONE_NUMBER_ID / WHATSAPP_ACCESS_TOKEN)');
+    const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID;
+    const token = process.env.WHATSAPP_ACCESS_TOKEN;
+    const version = process.env.WHATSAPP_API_VERSION || 'v21.0';
+    const response = await axios.post(
+        `https://graph.facebook.com/${version}/${encodeURIComponent(phoneNumberId)}/messages`,
+        {
+            messaging_product: 'whatsapp',
+            recipient_type: 'individual',
+            to: phone.replace(/^\+/, ''),
+            type: 'text',
+            text: { preview_url: false, body: message }
+        },
+        {
+            headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+            timeout: 15000
         }
-        const response = await axios.post(
-            `https://graph.facebook.com/${version}/${encodeURIComponent(phoneNumberId)}/messages`,
-            {
-                messaging_product: 'whatsapp',
-                recipient_type: 'individual',
-                to: phone.replace(/^\+/, ''),
-                type: 'text',
-                text: { preview_url: false, body: message }
-            },
-            {
-                headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-                timeout: 15000
-            }
-        );
-        const id = response.data && response.data.messages && response.data.messages[0] && response.data.messages[0].id;
-        return asResult('sent', 'WhatsApp mesajı Meta Cloud API ilə göndərildi', id ? String(id) : '');
-    }
-
-    return asResult('skipped', 'WHATSAPP_PROVIDER təyin edilməyib (twilio və ya meta)');
+    );
+    const id = response.data && response.data.messages && response.data.messages[0] && response.data.messages[0].id;
+    return asResult('sent', 'WhatsApp mesajı Meta Cloud API ilə göndərildi', id ? String(id) : '');
 };
 
 const safeChannel = async (name, fn) => {
@@ -316,6 +350,8 @@ const dispatchStoreWaitlistNotifications = async ({ email, ip }) => {
 module.exports = {
     dispatchStoreWaitlistNotifications,
     isSmtpConfigured,
+    isSmsConfigured,
+    isWhatsAppConfigured,
     ADMIN_EMAIL,
     ADMIN_PHONE
 };

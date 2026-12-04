@@ -730,6 +730,13 @@
   margin: 0 0 12px;
 }
 
+/* Provayder gözləyirsə — dürüst "pending" görünüşü */
+.pre-register-success-box .success-subtitle.is-pending {
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(245, 158, 11, 0.32);
+  color: #f59e0b;
+}
+
 /* Kanal siyahısı: Email / SMS / WhatsApp */
 .pre-register-channels {
   list-style: none;
@@ -743,7 +750,9 @@
 .pre-register-channels li {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
+  row-gap: 6px;
   font-size: 13px;
   font-weight: 600;
   color: var(--text-primary);
@@ -769,6 +778,7 @@
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 999px;
+  white-space: nowrap;
   background: rgba(148, 163, 184, 0.16);
   color: var(--text-secondary, #94a3b8);
 }

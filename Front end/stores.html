@@ -7,7 +7,7 @@
     <title>Mağazalar (Tezliklə) - Mobilim.az</title>
     <link rel="stylesheet" href="CSS/general.css?v=20261129_v2">
     <link rel="stylesheet" href="CSS/style.css?v=20261202_v3">
-    <link rel="stylesheet" href="CSS/stores.css?v=20261202_v4">
+    <link rel="stylesheet" href="CSS/stores.css?v=20261204_v1">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
     <script>
         (function() {
@@ -111,7 +111,7 @@
             <button type="button" class="modal-close-btn" id="closeEarlyStoreModal" aria-label="Bağla"><i class="fas fa-times"></i></button>
             <div class="modal-header-icon"><i class="fas fa-envelope-open-text"></i></div>
             <h2>Mağaza Açılışı üçün İlkin Qeydiyyat</h2>
-            <p>Email ünvanınızı qeyd edin. Mağazalar vitrini rəsmi istifadəyə verilən kimi mağazanızı dərhal yaratmağınız üçün fərdi açılış linki birbaşa emailinizə çatdırılacaq. Müraciət daxil olan kimi sizə təsdiq emaili, komandamıza isə SMS və WhatsApp bildirişi göndərilir.</p>
+            <p>Email ünvanınızı qeyd edin. Mağazalar vitrini rəsmi istifadəyə verilən kimi mağazanızı dərhal yaratmağınız üçün fərdi açılış linki birbaşa emailinizə çatdırılacaq. Müraciət daxil olan kimi sizə təsdiq emaili göndərilir.</p>
             
             <form id="storePreRegisterForm" class="early-store-form">
                 <div class="store-input-group">
@@ -127,8 +127,8 @@
             <div id="preRegisterSuccessBox" class="pre-register-success-box" style="display:none;">
                 <div class="success-icon"><i class="fas fa-check-circle"></i></div>
                 <h3>Müraciət göndərildi!</h3>
-                <p class="success-subtitle"><i class="fas fa-check"></i> 3 kanal üzrə bildiriş getdi</p>
-                <p>Təsdiq bildirişi <strong id="successTargetEmail"></strong> ünvanına göndərildi. Rəsmi mağazalar açılan kimi qeydiyyat linki bu emailə göndəriləcək.</p>
+                <p class="success-subtitle"><i class="fas fa-clock"></i> Bildiriş nəticələri aşağıda</p>
+                <p id="successEmailNote">Təsdiq bildirişi <strong id="successTargetEmail"></strong> ünvanına göndərildi. Rəsmi mağazalar açılan kimi qeydiyyat linki bu emailə göndəriləcək.</p>
                 <ul class="pre-register-channels">
                     <li><i class="fas fa-envelope"></i> Email <span class="channel-status" id="successChannelEmail">gözlənilir</span></li>
                     <li><i class="fas fa-sms"></i> SMS <span class="channel-status" id="successChannelSms">gözlənilir</span></li>
@@ -150,7 +150,7 @@
     <script src="JS/config.js?v=20261129_v2"></script>
     <script src="JS/auth.js?v=20261129_v2"></script>
     <script src="JS/components.js?v=20261129_v2"></script>
-    <script src="JS/stores.js?v=20261202_v3"></script>
+    <script src="JS/stores.js?v=20261204_v1"></script>
     <script src="JS/script.js?v=20261129_v2"></script>
     <script>
         document.addEventListener("DOMContentLoaded", () => {

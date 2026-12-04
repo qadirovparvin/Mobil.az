@@ -7,6 +7,7 @@ const { DELETED_AD_STATUS } = require('../utils/adLifecycle');
 const { pickAllowedFields, sanitizePlainText, sanitizeUrl } = require('../utils/sanitizers');
 const { deleteUploadFiles } = require('../utils/uploadCleanup');
 const { dispatchStoreWaitlistNotifications } = require('../services/storeWaitlistNotifier');
+const logger = require('../utils/logger');
 const {
     normalizeEmail,
     readEnum,
@@ -425,6 +426,22 @@ const summarizeChannels = (channels = {}) => {
     return summary;
 };
 
+// ── Dürüst mesaj: göndərilməyən kanalları "göndərildi" kimi göstərmirik ──
+const buildWaitlistMessage = (channels = {}, isFirstTime = true) => {
+    const emailSent = channels.userEmail && channels.userEmail.status === 'sent';
+    const pending = [];
+    if (!channels.sms || channels.sms.status !== 'sent') pending.push('SMS');
+    if (!channels.whatsapp || channels.whatsapp.status !== 'sent') pending.push('WhatsApp');
+
+    const emailText = emailSent ? 'Təsdiq emaili göndərildi' : 'Email simulyasiya edildi (SMTP konfiqurasiyası yoxdur)';
+    const prefix = isFirstTime ? 'Müraciətiniz qeydə alındı.' : 'Müraciətiniz artıq qeydə alınıb.';
+
+    if (!pending.length) {
+        return `${prefix} Email, SMS və WhatsApp üzrə bildiriş göndərildi.`;
+    }
+    return `${prefix} ${emailText}; ${pending.join(' və ')} konfiqurasiya gözləyir (pulsuz rejim).`;
+};
+
 // @desc    Pre-register for store opening / early access
 // @route   POST /api/store-waitlist  (köhnə alias: POST /api/stores/pre-register)
 // @access  Public
@@ -454,12 +471,25 @@ const preRegisterStore = async (req, res, next) => {
                 isFirstTime: false,
                 email,
                 channels: summarizeChannels(record.channels),
-                message: 'Müraciətiniz artıq qeydə alınıb. Bildirişlər bir neçə dəqiqə əvvəl göndərildi.'
+                message: buildWaitlistMessage(record.channels, false)
             });
         }
 
-        // 3 kanal EYNİ ANDA: istifadəçi emaili, admin emaili, SMS və WhatsApp
-        const channels = await dispatchStoreWaitlistNotifications({ email, ip });
+        // 3 kanal EYNİ ANDA: istifadəçi emaili, admin emaili, SMS və WhatsApp.
+        // Pulsuz rejimdə SMS/WhatsApp açarları yoxdursa → "simulated" (xəta yoxdur).
+        let channels;
+        try {
+            channels = await dispatchStoreWaitlistNotifications({ email, ip });
+        } catch (dispatchError) {
+            // Heç bir halda müraciəti itirmirik: DB-yə yazılır və 200 qaytarılır
+            logger.error(`[store-waitlist] Bildiriş göndərişi alınmadı: ${dispatchError.message}`);
+            channels = {
+                userEmail: { status: 'failed', detail: dispatchError.message, providerId: '', sentAt: null },
+                adminEmail: { status: 'failed', detail: dispatchError.message, providerId: '', sentAt: null },
+                sms: { status: 'simulated', detail: 'SMS konfiqurasiyası yoxdur — pulsuz rejimdə simulyasiya edildi', providerId: '', sentAt: null },
+                whatsapp: { status: 'simulated', detail: 'WhatsApp konfiqurasiyası yoxdur — pulsuz rejimdə simulyasiya edildi', providerId: '', sentAt: null }
+            };
+        }
 
         record.channels = channels;
         record.status = 'notified';
@@ -473,9 +503,7 @@ const preRegisterStore = async (req, res, next) => {
             email,
             channels: summarizeChannels(channels),
             channelDetails: channels,
-            message: isFirstTime
-                ? 'Müraciətiniz uğurla qeydə alındı! Email, SMS və WhatsApp üzrə bildiriş göndərildi.'
-                : 'Email ünvanınız artıq ilkin qeydiyyatdan keçib. Bildirişlər yenidən göndərildi.'
+            message: buildWaitlistMessage(channels, isFirstTime)
         });
     } catch (err) {
         next(err);
