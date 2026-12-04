@@ -1155,7 +1155,9 @@ document.addEventListener('DOMContentLoaded', async () => {
                 catTag.replaceChildren();
                 const catIcon = document.createElement('i');
                 catIcon.className = 'fas fa-mobile-alt';
-                catTag.append(catIcon, document.createTextNode(` ${formatCategory(ad.category || 'Telefon')} · ${ad.brand || ''}`));
+                // Brend yoxdursa "·" qoymuruq — saxta görünüş olmasın
+                const catText = [formatCategory(ad.category || 'Telefon'), ad.brand].filter(Boolean).join(' · ');
+                catTag.append(catIcon, document.createTextNode(` ${catText}`));
             }
 
             // ── B. Date & Views ──
@@ -1168,7 +1170,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             const locationItems = document.querySelectorAll('.location-item');
             if (locationItems[0]) {
                 const strong = locationItems[0].querySelector('strong');
-                const cityVal = formatCity(ad.city || 'Bakı');
+                // Şəhər məlumatı yoxdursa "Bakı" UYDURMURUQ — neytral "—" göstəririk
+                const cityVal = formatCity(ad.city) || '—';
                 if (strong) strong.textContent = cityVal;
                 const label = t.cityLabel || (getCurrentLang() === 'ENG' ? 'City:' : (getCurrentLang() === 'RUS' ? 'Город:' : 'Şəhər:'));
                 const dt = locationItems[0].querySelector('[data-translate="det-city-label"]');
@@ -1182,7 +1185,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
             if (locationItems[1]) {
                 const strong = locationItems[1].querySelector('strong');
-                const condVal = formatCondition(ad.condition || 'Yeni');
+                // Vəziyyət məlumatı yoxdursa "Yeni" UYDURMURUQ — neytral "—" göstəririk
+                const condVal = ad.condition ? formatCondition(ad.condition) : '—';
                 if (strong) strong.textContent = condVal;
                 const label = t.conditionLabel || (getCurrentLang() === 'ENG' ? 'Condition:' : (getCurrentLang() === 'RUS' ? 'Состояние:' : 'Vəziyyəti:'));
                 const dt = locationItems[1].querySelector('[data-translate="det-condition-label"]');
@@ -1196,7 +1200,11 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
             if (locationItems[2]) {
                 const strong = locationItems[2].querySelector('strong');
-                const delivVal = ad.specs?.features?.delivery ? t.hasDelivery : t.noDelivery;
+                // Çatdırılma məlumatı ümumiyyətlə yoxdursa "Var/Yoxdur" UYDURMURUQ — "—"
+                const features = (ad.specs && typeof ad.specs === 'object') ? ad.specs.features : null;
+                const delivVal = features
+                    ? (features.delivery ? t.hasDelivery : t.noDelivery)
+                    : '—';
                 if (strong) strong.textContent = delivVal;
                 const label = t.deliveryLabel || (getCurrentLang() === 'ENG' ? 'Delivery:' : (getCurrentLang() === 'RUS' ? 'Доставка:' : 'Çatdırılma:'));
                 const dt = locationItems[2].querySelector('[data-translate="det-delivery-label"]');
@@ -1881,7 +1889,9 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const cityIcon = document.createElement('i');
                 cityIcon.className = 'fas fa-map-marker-alt';
                 citySpan.appendChild(cityIcon);
-                citySpan.appendChild(document.createTextNode(` ${formatCity(item.city || 'Bakı')}`));
+                // Şəhər yoxdursa "Bakı" uydurmuruq — boş buraxırıq
+                const relatedCity = formatCity(item.city);
+                if (relatedCity) citySpan.appendChild(document.createTextNode(` ${relatedCity}`));
                 locEl.appendChild(citySpan);
 
                 const dateSpan = document.createElement('span');

@@ -2,6 +2,9 @@
    CATEGORY → BRAND → MODEL DATA
    ========================================================= */
 
+// Şəkil limiti — tək mənbə: config.js → window.MAX_IMAGES (backend MAX_UPLOAD_FILES = 10)
+const MAX_IMAGES = Number(window.MAX_IMAGES) || 10;
+
 function isValidAzPhone(phone) {
   if (!phone) return false;
   const cleaned = String(phone).replace(/[\s\-\(\)\.]/g, '');
@@ -731,8 +734,8 @@ function renderAllImagePreviews() {
 
   const totalCount = existingImages.length + selectedNewFiles.length;
 
-  // 3. "+ Add more" card when 1 <= totalCount < 10
-  if (totalCount > 0 && totalCount < 10) {
+  // 3. "+ Add more" card when 1 <= totalCount < MAX_IMAGES
+  if (totalCount > 0 && totalCount < MAX_IMAGES) {
     const addCard = document.createElement('div');
     addCard.className = 'preview-add-card';
     const addLabel = lang === 'RU' ? '+ Еще' : (lang === 'ENG' ? '+ More' : '+ Əlavə et');
@@ -750,21 +753,21 @@ function renderAllImagePreviews() {
   const p = fileUploadArea ? fileUploadArea.querySelector('.file-upload-content p') : null;
   if (p) {
     if (totalCount > 0) {
-      if (totalCount >= 10) {
+      if (totalCount >= MAX_IMAGES) {
         if (lang === 'RU') {
-          p.innerHTML = `<strong>10 / 10 фото выбрано</strong> (Максимальный лимит)`;
+          p.innerHTML = `<strong>${MAX_IMAGES} / ${MAX_IMAGES} фото выбрано</strong> (Максимальный лимит)`;
         } else if (lang === 'ENG') {
-          p.innerHTML = `<strong>10 / 10 photos selected</strong> (Maximum limit reached)`;
+          p.innerHTML = `<strong>${MAX_IMAGES} / ${MAX_IMAGES} photos selected</strong> (Maximum limit reached)`;
         } else {
-          p.innerHTML = `<strong>10 / 10 şəkil seçildi</strong> (Maksimum limit doldu)`;
+          p.innerHTML = `<strong>${MAX_IMAGES} / ${MAX_IMAGES} şəkil seçildi</strong> (Maksimum limit doldu)`;
         }
       } else {
         if (lang === 'RU') {
-          p.innerHTML = `<strong>${totalCount} / 10 фото выбрано</strong> — нажмите, чтобы добавить еще`;
+          p.innerHTML = `<strong>${totalCount} / ${MAX_IMAGES} фото выбрано</strong> — нажмите, чтобы добавить еще`;
         } else if (lang === 'ENG') {
-          p.innerHTML = `<strong>${totalCount} / 10 photos selected</strong> — click to add more`;
+          p.innerHTML = `<strong>${totalCount} / ${MAX_IMAGES} photos selected</strong> — click to add more`;
         } else {
-          p.innerHTML = `<strong>${totalCount} / 10 şəkil seçildi</strong> — daha çox şəkil əlavə etmək üçün klikləyin`;
+          p.innerHTML = `<strong>${totalCount} / ${MAX_IMAGES} şəkil seçildi</strong> — daha çox şəkil əlavə etmək üçün klikləyin`;
         }
       }
     } else {
@@ -834,14 +837,14 @@ function appendFiles(sourceFiles) {
 
   // 4. Calculate available slots
   const currentTotal = existingImages.length + selectedNewFiles.length;
-  const remainingSlots = Math.max(0, 10 - currentTotal);
+  const remainingSlots = Math.max(0, MAX_IMAGES - currentTotal);
 
   if (remainingSlots <= 0) {
     const msg = lang === 'RU'
-      ? 'Уже выбрано максимум 10 фото. Новые фото не могут быть добавлены.'
+      ? `Уже выбрано максимум ${MAX_IMAGES} фото. Новые фото не могут быть добавлены.`
       : (lang === 'ENG'
-          ? 'Maximum of 10 photos reached. No more photos can be added.'
-          : 'Artıq maksimum 10 şəkil seçilib. Yeni şəkil əlavə edilə bilməz.');
+          ? `Maximum of ${MAX_IMAGES} photos reached. No more photos can be added.`
+          : `Artıq maksimum ${MAX_IMAGES} şəkil seçilib. Yeni şəkil əlavə edilə bilməz.`);
     alert(msg);
     return;
   }
@@ -861,10 +864,10 @@ function appendFiles(sourceFiles) {
 
   if (exceedsLimit) {
     const msg = lang === 'RU'
-      ? `Максимум 10 фото. Добавлено только ${filesToAdd.length} фото.`
+      ? `Максимум ${MAX_IMAGES} фото. Добавлено только ${filesToAdd.length} фото.`
       : (lang === 'ENG'
-          ? `Maximum 10 photos allowed. Only ${filesToAdd.length} photos were added.`
-          : `Maksimum 10 şəkil əlavə edilə bilər. Yalnız ilk ${filesToAdd.length} şəkil əlavə edildi.`);
+          ? `Maximum ${MAX_IMAGES} photos allowed. Only ${filesToAdd.length} photos were added.`
+          : `Maksimum ${MAX_IMAGES} şəkil əlavə edilə bilər. Yalnız ilk ${filesToAdd.length} şəkil əlavə edildi.`);
     alert(msg);
   }
 }
@@ -872,14 +875,14 @@ function appendFiles(sourceFiles) {
 if (fileInput) {
   fileInput.addEventListener('click', (e) => {
     const currentTotal = existingImages.length + selectedNewFiles.length;
-    if (currentTotal >= 10) {
+    if (currentTotal >= MAX_IMAGES) {
       e.preventDefault();
       const lang = getElanLang();
       const msg = lang === 'RU'
-        ? 'Можно загрузить максимум 10 фото. Чтобы добавить новое фото, сначала удалите одно из текущих.'
+        ? `Можно загрузить максимум ${MAX_IMAGES} фото. Чтобы добавить новое фото, сначала удалите одно из текущих.`
         : (lang === 'ENG'
-            ? 'You can upload up to 10 photos. To add a new photo, please remove an existing one first.'
-            : 'Maksimum 10 şəkil yükləyə bilərsiniz. Yeni şəkil əlavə etmək üçün əvvəlcə mövcud şəkillərdən birini silin.');
+            ? `You can upload up to ${MAX_IMAGES} photos. To add a new photo, please remove an existing one first.`
+            : `Maksimum ${MAX_IMAGES} şəkil yükləyə bilərsiniz. Yeni şəkil əlavə etmək üçün əvvəlcə mövcud şəkillərdən birini silin.`);
       alert(msg);
       return;
     }
@@ -1608,8 +1611,8 @@ if (adFormEl) {
     const newFileCount = selectedNewFiles.length;
     const totalImageCount = newFileCount + currentExistingCount;
 
-    if (totalImageCount > 10) {
-      alert('Maksimum 10 şəkil yükləyə bilərsiniz.');
+    if (totalImageCount > MAX_IMAGES) {
+      alert(`Maksimum ${MAX_IMAGES} şəkil yükləyə bilərsiniz.`);
       return;
     }
 
@@ -1664,8 +1667,8 @@ if (adFormEl) {
       alert('Ən az 1 şəkil seçin.');
       return;
     }
-    if (totalImageCount > 10) {
-      alert('Maksimum 10 şəkil yükləyə bilərsiniz.');
+    if (totalImageCount > MAX_IMAGES) {
+      alert(`Maksimum ${MAX_IMAGES} şəkil yükləyə bilərsiniz.`);
       return;
     }
 

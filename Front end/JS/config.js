@@ -894,3 +894,6 @@ function handleGenericApiError(status) {
     };
     window.secureFetch = window.fetch;
 })();
+
+// ── Şəkil limiti — tək mənbə (script.js, elan-yerlesdir.js və backend MAX_UPLOAD_FILES=10 bununla uyğundur) ──
+window.MAX_IMAGES = 10;

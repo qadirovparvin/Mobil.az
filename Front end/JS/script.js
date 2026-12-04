@@ -1,5 +1,8 @@
 "use strict";
 document.addEventListener("DOMContentLoaded", function () {
+    // Şəkil limiti — tək mənbə: config.js → window.MAX_IMAGES (backend MAX_UPLOAD_FILES = 10)
+    const MAX_IMAGES = Number(window.MAX_IMAGES) || 10;
+
     const translations = {
         AZ: {
             Contact: "Əlaqə",
@@ -120,7 +123,7 @@ document.addEventListener("DOMContentLoaded", function () {
             "faq-q3": "Yeni elan necə əlavə edilir?",
             "faq-a3": "Şəxsi kabinetinizə daxil olduqdan sonra «Yeni Elan» düyməsinə klikləyin. Cihazınızın göstəricilərini dəqiq qeyd edin, cəlbedici şəkillər əlavə edin və elanınızı təsdiqləyin. Çox qısa zamanda elanınız aktivləşəcək.",
             "faq-q4": "Bir elana maksimum neçə şəkil əlavə etmək olar?",
-            "faq-a4": "Hər bir elan üçün maksimum 6 ədəd yüksək keyfiyyətli şəkil yükləyə bilərsiniz. Şəkillərin aydın olması və cihazınızı fərqli rakurslardan göstərməsi, satış ehtimalını əhəmiyyətli dərəcədə artırır.",
+            "faq-a4": `Hər bir elan üçün maksimum ${MAX_IMAGES} ədəd yüksək keyfiyyətli şəkil yükləyə bilərsiniz. Şəkillərin aydın olması və cihazınızı fərqli rakurslardan göstərməsi, satış ehtimalını əhəmiyyətli dərəcədə artırır.`,
             "faq-q5": "Elanım nə vaxt saytda aktiv olacaq?",
             "faq-a5": "Elanlar yerləşdirildikdən sonra standartlara və qaydalara cavab verməsi üçün qısa yoxlama prosesindən keçir. Qaydalara zidd bir hal olmazsa, bir neçə dəqiqə ərzində saytda yayımlanır.",
             "faq-q6": "Bəyəndiyim cihazın satıcısı ilə necə əlaqə yarada bilərəm?",
@@ -215,7 +218,7 @@ document.addEventListener("DOMContentLoaded", function () {
             "elan-desc": "Təsvir (Ətraflı məlumat)",
             "elan-desc-placeholder": "Telefonun ümumi vəziyyəti, nəyə görə satılır və s.",
             "elan-images": "Şəkil yüklə",
-            "elan-images-small": "Ən az 1, maksimum 10 şəkil. Hər biri max 5MB.",
+            "elan-images-small": `Ən az 1, maksimum ${MAX_IMAGES} şəkil. Hər biri max 5MB.`,
             "elan-phone": "Əlaqə nömrəsi",
             "elan-phone-placeholder": "+994 XX XXX XX XX",
             "elan-submit": "Elan yerləşdir",
@@ -533,7 +536,7 @@ document.addEventListener("DOMContentLoaded", function () {
             "faq-q3": "How do I add a new ad?",
             "faq-a3": "After logging into your personal cabinet, click the New Ad button. Accurately enter your device's specifications, add attractive photos, and confirm your ad. It will be published very shortly.",
             "faq-q4": "What is the maximum number of photos I can add to an ad?",
-            "faq-a4": "You can upload a maximum of 6 high-quality photos per ad. Clear photos showing your device from different angles significantly increase the likelihood of a quick sale.",
+            "faq-a4": `You can upload a maximum of ${MAX_IMAGES} high-quality photos per ad. Clear photos showing your device from different angles significantly increase the likelihood of a quick sale.`,
             "faq-q5": "When will my ad be active on the site?",
             "faq-a5": "After posting, ads go through a short review process to ensure they meet our standards. If there are no violations, they go live on the site within a few minutes.",
             "faq-q6": "How can I contact the seller of a device I like?",
@@ -628,7 +631,7 @@ document.addEventListener("DOMContentLoaded", function () {
             "elan-desc": "Description (Detailed info)",
             "elan-desc-placeholder": "General condition of the phone, why it's being sold, etc.",
             "elan-images": "Upload Image",
-            "elan-images-small": "Min 1, max 10 images. Max 5MB each.",
+            "elan-images-small": `Min 1, max ${MAX_IMAGES} images. Max 5MB each.`,
             "elan-phone": "Contact number",
             "elan-phone-placeholder": "+994 XX XXX XX XX",
             "elan-submit": "Publish Ad",
@@ -946,7 +949,7 @@ document.addEventListener("DOMContentLoaded", function () {
             "faq-q3": "Как добавить новое объявление?",
             "faq-a3": "Войдите в свой личный кабинет и нажмите кнопку Новое объявление. Точно укажите характеристики вашего устройства, добавьте качественные фотографии и подтвердите. В кратчайшие сроки ваше объявление будет опубликовано.",
             "faq-q4": "Какое максимальное количество фотографий можно добавить в одно объявление?",
-            "faq-a4": "В каждое объявление можно добавить до 6 фотографий в высоком качестве. Качественные снимки устройства с разных ракурсов значительно повышают вероятность быстрой продажи.",
+            "faq-a4": `В каждое объявление можно добавить до ${MAX_IMAGES} фотографий в высоком качестве. Качественные снимки устройства с разных ракурсов значительно повышают вероятность быстрой продажи.`,
             "faq-q5": "Когда мое объявление станет активно на сайте?",
             "faq-a5": "После публикации объявление проходит короткий процесс модерации на соответствие стандартам. Если нет нарушений, оно появляется на сайте в течение нескольких минут.",
             "faq-q6": "Как связаться с продавцом устройства, которое мне понравилось?",
@@ -1041,7 +1044,7 @@ document.addEventListener("DOMContentLoaded", function () {
             "elan-desc": "Описание (Подробная информация)",
             "elan-desc-placeholder": "Общее состояние телефона, почему продается и т.д.",
             "elan-images": "Загрузить фото",
-            "elan-images-small": "Мин 1, макс 10 фото. Макс 5МБ каждое.",
+            "elan-images-small": `Мин 1, макс ${MAX_IMAGES} фото. Макс 5МБ каждое.`,
             "elan-phone": "Контактный номер",
             "elan-phone-placeholder": "+994 XX XXX XX XX",
             "elan-submit": "Разместить",
