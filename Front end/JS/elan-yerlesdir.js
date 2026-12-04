@@ -5,14 +5,84 @@
 // Şəkil limiti — tək mənbə: config.js → window.MAX_IMAGES (backend MAX_UPLOAD_FILES = 10)
 const MAX_IMAGES = Number(window.MAX_IMAGES) || 10;
 
-// İcazə verilən şəkil formatları — backend uploadMiddleware.js (allowedImageMimeTypes) ilə EYNİ siyahı
-const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+// İcazə verilən şəkil formatları — backend uploadMiddleware.js ilə eyni məntiq.
+// HEIC/HEIF (iPhone standartı) da qəbul edilir: göndərilməzdən ƏVVƏL brauzer daxilində
+// heic2any kitabxanası ilə JPEG-ə çevrilir (serverdə HEIC dekoderi yoxdur).
+const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/heic', 'image/heif'];
 const isAllowedImage = (file) => {
   const mime = String(file.type || '').toLowerCase();
   const normalized = mime === 'image/jpg' ? 'image/jpeg' : mime;
+  const heicByExt = /\.(heic|heif)$/i.test(file.name || '');
+  const heicByMime = ['image/heic', 'image/heif'].includes(normalized);
   const extOk = /\.(jpe?g|png|webp|gif)$/i.test(file.name || '');
-  return ALLOWED_IMAGE_TYPES.includes(normalized) && extOk;
+  if (heicByExt || heicByMime) return true;
+  return (ALLOWED_IMAGE_TYPES.includes(normalized) || (extOk && (mime === '' || mime === 'application/octet-stream')));
 };
+const isHeicFile = (file) =>
+  /\.(heic|heif)$/i.test(file.name || '') ||
+  ['image/heic', 'image/heif'].includes(String(file.type || '').toLowerCase());
+
+// HEIC → JPEG konversiyası:
+//   1) NATİVE cəhd — Safari/iOS brauzerləri HEIC-i özü dekodlayır → canvas.toBlob
+//      (ən çox iPhone istifadəçisi Safari-dədir — sıfır kitabxana, dərhal)
+//   2) heic2any fallback — Chrome/Firefox kimi dekodlaya bilməyən brauzerlər üçün
+async function convertHeicToJpeg(file) {
+  // 1) Native cəhd (8s limit)
+  const native = await new Promise((resolve) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    const timer = setTimeout(() => { img.src = ''; resolve(null); }, 8000);
+    img.onload = () => {
+      clearTimeout(timer);
+      try {
+        const maxDim = 2400;
+        let w = img.naturalWidth, h = img.naturalHeight;
+        if (!w || !h) { URL.revokeObjectURL(url); return resolve(null); }
+        if (w > maxDim || h > maxDim) {
+          const k = maxDim / Math.max(w, h);
+          w = Math.round(w * k); h = Math.round(h * k);
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        canvas.toBlob((blob) => { URL.revokeObjectURL(url); resolve(blob); }, 'image/jpeg', 0.88);
+      } catch (e) { clearTimeout(timer); URL.revokeObjectURL(url); resolve(null); }
+    };
+    img.onerror = () => { clearTimeout(timer); URL.revokeObjectURL(url); resolve(null); };
+    img.src = url;
+  });
+  if (native && native.size > 1024) {
+    return new File([native], file.name.replace(/\.(heic|heif)$/i, '') + '.jpg', { type: 'image/jpeg', lastModified: file.lastModified || Date.now() });
+  }
+  // 2) heic2any fallback
+  await loadHeic2any();
+  const out = await window.heic2any({ blob: file, toType: 'image/jpeg', quality: 0.85 });
+  const blob = Array.isArray(out) ? out[0] : out;
+  return new File([blob], file.name.replace(/\.(heic|heif)$/i, '') + '.jpg', { type: 'image/jpeg', lastModified: file.lastModified || Date.now() });
+}
+
+// heic2any lazily yükləyir (~1.4MB) — yalnız HEIC seçiləndə lazım olur
+let heic2anyLoader = null;
+function loadHeic2any() {
+  if (window.heic2any) return Promise.resolve();
+  if (heic2anyLoader) return heic2anyLoader;
+  heic2anyLoader = new Promise((resolve, reject) => {
+    const sources = [
+      'https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js',
+      'https://unpkg.com/heic2any@0.0.4/dist/heic2any.min.js'
+    ];
+    const tryLoad = (i) => {
+      if (i >= sources.length) { heic2anyLoader = null; return reject(new Error('heic2any yüklenemedi')); }
+      const s = document.createElement('script');
+      s.src = sources[i];
+      s.onload = () => resolve();
+      s.onerror = () => { s.remove(); tryLoad(i + 1); };
+      document.head.appendChild(s);
+    };
+    tryLoad(0);
+  });
+  return heic2anyLoader;
+}
 
 function isValidAzPhone(phone) {
   if (!phone) return false;
@@ -724,6 +794,16 @@ function renderAllImagePreviews() {
       reader.readAsDataURL(file);
     }
 
+    // HEIC/HEIF-i əksər brauzerlər (Chrome/Firefox) göstərə bilmir —
+    // decode alınmasa nəzakətli placeholder kartı göstəririk (şəkil yenə yüklənəcək)
+    img.onerror = () => {
+      const ph = document.createElement('div');
+      ph.className = 'preview-thumb preview-heic-placeholder';
+      ph.title = file.name || '';
+      ph.innerHTML = `<i class="fas fa-image"></i><span>HEIC</span>`;
+      img.replaceWith(ph);
+    };
+
     const removeBtn = document.createElement('button');
     removeBtn.type = 'button';
     removeBtn.className = 'preview-remove-btn';
@@ -791,7 +871,7 @@ function renderAllImagePreviews() {
   }
 }
 
-function appendFiles(sourceFiles) {
+async function appendFiles(sourceFiles) {
   if (isEditMode && (!isEditLoaded || isEditLoading)) return;
 
   const rawFiles = Array.from(sourceFiles || []);
@@ -800,25 +880,55 @@ function appendFiles(sourceFiles) {
   const lang = getElanLang();
 
   // 1. Format yoxlaması — SƏSSİZ FILTRLƏNMİR, hər rədd edilən fayl üçün bildiriş göstərilir
-  // (HEIC/HEIF/AVIF kimi formatlar burada rədd olunur — backend də eyni siyahı ilə yoxlayır)
   const imageFiles = rawFiles.filter(isAllowedImage);
   const invalidFiles = rawFiles.filter(f => !isAllowedImage(f));
   if (invalidFiles.length) {
     const names = invalidFiles.map(f => f.name).join(', ');
     const msg = lang === 'RU'
-      ? `Bu fayllar dəstəklənmir və əlavə edilmədi: ${names}. Yalnız JPG, PNG, WEBP, GIF formatları qəbul olunur.`
+      ? `Bu fayllar dəstəklənmir və əlavə edilmədi: ${names}. Yalnız JPG, PNG, WEBP, GIF, HEIC formatları qəbul olunur.`
       : (lang === 'ENG'
-          ? `These files are not supported and were skipped: ${names}. Only JPG, PNG, WEBP, GIF formats are accepted.`
-          : `Bu fayllar dəstəklənmir və əlavə edilmədi: ${names}. Yalnız JPG, PNG, WEBP, GIF formatları qəbul olunur.`);
+          ? `These files are not supported and were skipped: ${names}. Only JPG, PNG, WEBP, GIF, HEIC formats are accepted.`
+          : `Bu fayllar dəstəklənmir və əlavə edilmədi: ${names}. Yalnız JPG, PNG, WEBP, GIF, HEIC formatları qəbul olunur.`);
     alert(msg);
   }
 
   if (!imageFiles.length) return;
 
+  // 1b. HEIC/HEIF → JPEG (brauzer daxilində). iPhone şəkilləri belə problemsiz yüklənir.
+  let readyFiles = imageFiles.filter(f => !isHeicFile(f));
+  const heicFiles = imageFiles.filter(isHeicFile);
+  if (heicFiles.length) {
+    const p = fileUploadArea ? fileUploadArea.querySelector('.file-upload-content p') : null;
+    const prevHtml = p ? p.innerHTML : '';
+    try {
+      if (p) p.innerHTML = `<i class="fas fa-spinner fa-spin"></i> HEIC şəkillər JPEG-ə çevrilir... (${heicFiles.length})`;
+      // Hər fayl üçün 30s limit — asılı qalmalar vaxtında aşkarlanır
+      const withTimeout = (promise) => Promise.race([
+        promise,
+        new Promise((_, reject) => setTimeout(() => reject(new Error('HEIC konversiya vaxtı bitdi')), 30000))
+      ]);
+      for (const hf of heicFiles) {
+        const jpegFile = await withTimeout(convertHeicToJpeg(hf));
+        readyFiles.push(jpegFile);
+      }
+      if (p) p.innerHTML = prevHtml;
+    } catch (convErr) {
+      console.error('HEIC conversion failed:', convErr);
+      if (p) p.innerHTML = prevHtml;
+      const msg = lang === 'RU'
+        ? 'HEIC фото не удалось преобразовать. Отправьте фото в формате JPEG (на iPhone: Настройки → Камера → Форматы → «Наиболее совместимый»).'
+        : (lang === 'ENG'
+            ? 'Could not convert the HEIC photo. Please send it as JPEG (on iPhone: Settings → Camera → Formats → "Most Compatible").'
+            : 'HEIC şəkli çevrilə bilmədi. Şəkli JPEG formatında göndərin (iPhone-da: Parametrlər → Kamera → Formatlar → «Ən uyğunluqlu»).');
+      alert(msg);
+      return;
+    }
+  }
+
   // 2. Filter file size (5MB limit)
   const validSizeFiles = [];
   const oversizedFiles = [];
-  imageFiles.forEach(f => {
+  readyFiles.forEach(f => {
     if (f.size > 5 * 1024 * 1024) {
       oversizedFiles.push(f.name);
     } else {

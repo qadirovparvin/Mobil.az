@@ -40,6 +40,8 @@ const storage = multer.diskStorage({
     }
 });
 
+// QEYD: HEIC/HEIF serverdə decode olunmur (sharp-ın quraşdırılmış libheif-i HEVC dekoderi ehtiva etmir).
+// HEIC brauzer daxilində heic2any ilə JPEG-ə çevrilir (elan-yerlesdir.js) → backend yalnız JPEG alır.
 const allowedImageMimeTypes = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
 
 // Check file type (preliminary dual extension + mimetype check, signature is validated in processImage)
@@ -159,7 +161,7 @@ const processImage = async (req, res, next) => {
         const validateSignature = async (file) => {
             const detected = await detectDocumentSignature(file.path);
             if (!allowedImageTypes.includes(detected)) {
-                throw new Error('Sadece şəkil faylları yüklənə bilər!');
+                throw new Error(`Dəstəklənməyən fayl formatı: ${file.originalname}. Fayl imzası şəkil formatına uyğun deyil. Yalnız JPG, PNG, WEBP, GIF qəbul olunur.`);
             }
         };
 

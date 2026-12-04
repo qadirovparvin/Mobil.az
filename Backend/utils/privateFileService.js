@@ -31,6 +31,11 @@ const detectDocumentSignature = async (filePath) => {
         if (head.subarray(0, 8).toString('hex') === '89504e470d0a1a0a') return 'image/png';
         if (head.subarray(0, 4).toString() === 'RIFF' && head.subarray(8, 12).toString() === 'WEBP') return 'image/webp';
         if (head.subarray(0, 4).toString('hex') === '47494638') return 'image/gif';
+        // HEIC/HEIF (iPhone): ISO BMFF konteyneri — 'ftyp' + brend (heic/heix/heif/mif1/msf1...)
+        if (head.subarray(4, 8).toString() === 'ftyp') {
+            const brand = head.subarray(8, 12).toString().toLowerCase();
+            if (['heic', 'heix', 'hevc', 'heif', 'mif1', 'msf1', 'heim', 'heis'].includes(brand)) return 'image/heic';
+        }
         return '';
     } finally {
         await fd.close();

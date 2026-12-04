@@ -558,6 +558,33 @@
   display: block;
 }
 
+/* HEIC placeholder — brauzer HEIC-i göstərə bilmədikdə (şəkil yenə yüklənəcək) */
+.image-preview-grid .preview-heic-placeholder {
+  width: 76px;
+  height: 76px;
+  border-radius: 10px;
+  border: 2px dashed rgba(106, 53, 181, 0.45);
+  background: rgba(106, 53, 181, 0.08);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  box-sizing: border-box;
+}
+
+.image-preview-grid .preview-heic-placeholder i {
+  font-size: 20px;
+  color: #6a35b5;
+}
+
+.image-preview-grid .preview-heic-placeholder span {
+  font-size: 10px;
+  font-weight: 700;
+  color: #6a35b5;
+  letter-spacing: 0.5px;
+}
+
 .preview-remove-btn {
   position: absolute;
   top: -8px;
