@@ -165,7 +165,9 @@ const userSchema = new mongoose.Schema({
 
 userSchema.index({ resetToken: 1, resetTokenExpiry: 1 });
 userSchema.index({ pendingEmailTokenHash: 1, pendingEmailExpiresAt: 1 });
-userSchema.index({ unverifiedExpiresAt: 1 }, { expireAfterSeconds: 0 });
+// QEYD: burada əvvəllər TTL index var idi ({ unverifiedExpiresAt: 1 }, expireAfterSeconds: 0).
+// O, email təsdiqləməyən istifadəçiləri MongoDB tərəfindən AVTOMATİK SİLİRDI — admin panel
+// yeni istifadəçini heç vaxt görmürdü. Index server startında drop edilir (server.js).
 userSchema.index({ 'refreshTokens.tokenHash': 1 });
 userSchema.index({ 'refreshTokens.sessionId': 1 });
 userSchema.index({ tokenVersion: 1 });

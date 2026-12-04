@@ -621,7 +621,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const displayUsers = currentUsersStatus === 'deleted'
             ? users
             : (users || []).filter(u => u.status !== 'deleted' && u.isDeleted !== true);
-        if (!displayUsers.length) { allUsersTable.innerHTML = emptyRow(10, 'İstifadəçi tapılmadı.'); return; }
+        if (!displayUsers.length) { allUsersTable.innerHTML = emptyRow(11, 'İstifadəçi tapılmadı.'); return; }
         allUsersTable.innerHTML = displayUsers.map(u => {
             const name      = esc([u.name, u.lastName].filter(Boolean).join(' ') || '—');
             const isDeleted = u.status === 'deleted' || u.isDeleted === true;
@@ -639,7 +639,14 @@ document.addEventListener('DOMContentLoaded', () => {
                     ? '<span class="badge badge-danger">Ban</span>'
                     : isFroz
                         ? '<span class="badge badge-warning">Dondurulmuş</span>'
-                        : '<span class="badge badge-success">Aktiv</span>';
+                        : (u.status === 'inactive'
+                            ? '<span class="badge" style="background:rgba(245, 158, 11, 0.15);color:#f59e0b;border:1px solid rgba(245, 158, 11, 0.3);font-weight:600;">Qeyri-aktiv</span>'
+                            : '<span class="badge badge-success">Aktiv</span>');
+
+            // Email təsdiqi — təsdiqlənməyən yeni istifadəçilər də cədvəldə görünür
+            const verifiedBadge = u.isVerified
+                ? '<span class="badge" style="background:rgba(16, 185, 129, 0.15);color:#10b981;border:1px solid rgba(16, 185, 129, 0.3);font-weight:600;"><i class="fas fa-check" style="font-size:10px;margin-right:4px;"></i>Təsdiqli</span>'
+                : '<span class="badge" style="background:rgba(245, 158, 11, 0.15);color:#f59e0b;border:1px solid rgba(245, 158, 11, 0.3);font-weight:600;"><i class="fas fa-hourglass-half" style="font-size:10px;margin-right:4px;"></i>Təsdiqsiz</span>';
 
             const roleBadge = isSuperAdm
                 ? '<span class="badge" style="background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;font-weight:700;box-shadow:0 2px 6px rgba(245,158,11,0.3);"><i class="fas fa-crown" style="margin-right:4px;"></i>Super Admin</span>'
@@ -660,6 +667,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <td><strong style="color:#10b981;">${balance} ₼</strong></td>
                 <td><span class="badge badge-info" style="background:rgba(99, 102, 241, 0.12);color:#6366f1;font-weight:600;">${refCount}</span></td>
                 <td>${statusBadge}</td>
+                <td>${verifiedBadge}</td>
                 <td>${fmtDate(u.createdAt)}</td>
                 <td>
                     <div class="action-btns" style="display:flex;align-items:center;gap:6px;">

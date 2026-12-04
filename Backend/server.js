@@ -237,6 +237,21 @@ connectDB().then(async () => {
     } catch (migrationError) {
         logger.warn(`Baxış miqrasiyası alınmadı: ${migrationError.message}`);
     }
+
+    // Bir dəfəlik: köhnə TTL index-i drop et. Bu index email təsdiqləməyən
+    // istifadəçiləri MongoDB tərəfindən AVTOMATİK SİLİRDİ — admin panel
+    // yeni istifadəçini heç vaxt görmürdü. (Idempotentdir — index yoxdursa heç nə etmir.)
+    try {
+        const User = require('./models/User');
+        await User.collection.dropIndex('unverifiedExpiresAt_1');
+        console.log('✅ Köhnə TTL index (unverifiedExpiresAt_1) silindi — təsdiqlənməmiş istifadəçilər artıq avtomatik silinmir');
+    } catch (indexError) {
+        // Index yoxdursa (lokal DB-də hələ yaradılmayıb və ya əvvəl silinib) — normaldır
+        if (!/index not found|ns not found/i.test(indexError.message || '')) {
+            logger.warn(`TTL index drop alınmadı: ${indexError.message}`);
+        }
+    }
+
     if (process.env.DISABLE_IN_PROCESS_SCHEDULER !== 'true') {
         setTimeout(runScheduledExpiryChecks, 5000);
         setInterval(runScheduledExpiryChecks, Number(process.env.EXPIRY_CHECK_INTERVAL_MS || 60 * 60 * 1000));
@@ -445,6 +460,8 @@ app.use('/api/elanlar', adRoutes);
 app.use('/api/stores', require('./routes/storeRoutes'));
 app.use('/api/store-waitlist', require('./routes/storeWaitlistRoutes'));
 app.use('/api/support', require('./routes/supportRoutes'));
+// TEMPORARY debug routes (admin-only) — /api/debug/last-users
+app.use('/api/debug', require('./routes/debugRoutes'));
 app.use('/api/wallet', require('./routes/walletRoutes'));
 app.use('/api/messages', require('./routes/messageRoutes'));
 app.use('/api/notifications', require('./routes/notificationRoutes'));

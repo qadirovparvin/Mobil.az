@@ -14,7 +14,8 @@ const User  = require('../models/User');
 const Store = require('../models/Store');
 const Notification = require('../models/Notification');
 const AuditLog = require('../models/AuditLog');
-const { deleteUploadFiles } = require('./uploadCleanup');
+// QEYD: deleteUploadFiles importu silindi — unverified istifadəçilər artıq silinmir,
+// yalnız 'inactive' statusuna keçirilir (admin paneldə görünür).
 const { invalidateCache } = require('./redisClient');
 const { withJobLock } = require('./jobLock');
 
@@ -330,19 +331,21 @@ async function expireUnverifiedUsers() {
         isVerified: false,
         unverifiedExpiresAt: { $lte: now, $ne: null }
     });
-    
+
     let count = 0;
     for (const user of unverifiedUsers) {
         if (user.isVerified) continue; // Safety check
-        if (user.avatar) {
-            await deleteUploadFiles([user.avatar]);
-        }
-        await User.deleteOne({ _id: user._id });
+        // QEYD: əvvəl User.deleteOne ilə SİLİNİRDİ — admin panel yeni istifadəçini
+        // heç vaxt görmürdü. İndi yalnız 'inactive' statusuna keçirilir: admin paneldə
+        // görünür, girişi bağlanır, admin istəsə əl ilə silə və ya təsdiqləyə bilər.
+        user.status = 'inactive';
+        user.refreshTokens = [];
+        await user.save();
         count++;
     }
-    
+
     if (count > 0) {
-        console.log(`⏰ Expiry check: ${count} unverified users deleted.`);
+        console.log(`⏰ Expiry check: ${count} unverified user inactive kimi işarələndi (silinmədi).`);
     }
     return count;
 }

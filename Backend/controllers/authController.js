@@ -1,6 +1,7 @@
 const logger = require('../utils/logger');
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
+const mongoose = require('mongoose');
 const axios = require('axios');
 const nodemailer = require('nodemailer');
 const User = require('../models/User');
@@ -375,6 +376,9 @@ const register = async (req, res, next) => {
             emailVerificationToken: hashToken(verifyToken),
             emailVerificationTokenExpiry: new Date(Date.now() + EMAIL_VERIFY_TOKEN_TTL_MS)
         });
+
+        // DEBUG: qeydiyyat uğurla DB-yə yazıldı — admin panel "görmür" şikayətləri üçün iz
+        console.log(`[register] ✅ İstifadəçi DB-yə yazıldı: id=${user._id} | emailHash=${hashToken(normalizedEmail || normalizedPhone).slice(0, 12)} | DB=${mongoose.connection.host}/${mongoose.connection.name} | status=${user.status} | verified=${user.isVerified}`);
 
         if (normalizedEmail) {
             await sendVerificationEmail(normalizedEmail, verifyToken);
@@ -913,6 +917,10 @@ const verifyOtp = async (req, res, next) => {
         if (userToVerify && !userToVerify.isVerified) {
             userToVerify.isVerified = true;
             userToVerify.unverifiedExpiresAt = null;
+            // Vaxtı keçmişə görə 'inactive' olan hesab təsdiqləndikdə yenidən aktivləşir
+            if (userToVerify.status === 'inactive') {
+                userToVerify.status = 'active';
+            }
 
             if (userToVerify.referredBy) {
                 await grantReferralReward(userToVerify._id).catch(err => logger.error('Referral grant error on verify-otp:', err));
@@ -980,6 +988,11 @@ const verifyEmailLink = async (req, res, next) => {
         user.unverifiedExpiresAt = null;
         user.emailVerificationToken = null;
         user.emailVerificationTokenExpiry = null;
+        // Əgər hesab vaxtı keçmişə görə 'inactive' işarələnibsə — təsdiqləndikdən sonra
+        // yenidən aktivləşdir (admin ban etmişsə 'banned' statusu toxunulmaz qalır)
+        if (user.status === 'inactive') {
+            user.status = 'active';
+        }
 
         if (user.referredBy) {
             await grantReferralReward(user._id).catch(err => logger.error('Referral grant error on verify-email:', err));

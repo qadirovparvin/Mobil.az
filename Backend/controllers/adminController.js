@@ -75,13 +75,15 @@ const getAdminStats = async (req, res, next) => {
 // @access  Private/Admin
 const getAllUsers = async (req, res, next) => {
     try {
-        validateAllowedFields(req.query, ['page', 'limit', 'search', 'q', 'status'], 'query');
+        validateAllowedFields(req.query, ['page', 'limit', 'search', 'q', 'status', 'all'], 'query');
         const page = parseInt(req.query.page, 10) || 1;
         const limit = parseInt(req.query.limit, 10) || 20;
         const skip = (page - 1) * limit;
 
         const search = String(req.query.search || req.query.q || '').trim();
         const status = String(req.query.status || '').trim();
+        // all=true → silinmiş/pending daxil HAMISI gəlir (debug/tam siyahı üçün)
+        const all = String(req.query.all || '') === 'true';
         const andConditions = [];
         if (search) {
             const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -94,7 +96,9 @@ const getAllUsers = async (req, res, next) => {
                 ]
             });
         }
-        if (status === 'deleted') {
+        if (all) {
+            // Bütün istifadəçilər — filtr yoxdur (silinmişlər də daxil)
+        } else if (status === 'deleted') {
             andConditions.push({
                 $or: [{ status: 'deleted' }, { isDeleted: true }]
             });
