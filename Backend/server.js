@@ -358,6 +358,17 @@ const storeWaitlistLimiter = rateLimit({
     message: { message: 'Çox sayda müraciət. Zəhmət olmasa 15 dəqiqə sonra yenidən cəhd edin.' }
 });
 
+// "Mobi" AI köməkçisi — IP üzrə mesaj limiti (10 dəqiqədə 20 mesaj)
+const mobiLimiter = rateLimit({
+    windowMs: 10 * 60 * 1000,
+    max: Number(process.env.MOBI_RATE_LIMIT || 20),
+    store: createServerLimiterStore('rl:mobi:'),
+    passOnStoreError: false,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { message: 'Mobi ilə çox sürətli yazırsan 😅 Bir neçə dəqiqə sonra yenidən cəhd et.' }
+});
+
 // ── Middlewares ────────────────────────────────────────────
 app.use(helmet(buildHelmetOptions()));
 app.use(cors(corsOptions));
@@ -394,6 +405,7 @@ app.post('/api/auth/resend-reset', passwordResetLimiter);
 app.post(['/api/ads', '/api/listings', '/api/items', '/api/elanlar'], strictLimiter);
 app.post('/api/reports', strictLimiter);
 app.post(['/api/store-waitlist', '/api/stores/pre-register'], storeWaitlistLimiter);
+app.post('/api/support/chat', mobiLimiter);
 app.post('/api/wallet/topup', strictLimiter);
 app.post('/api/wallet/packages/purchase', strictLimiter);
 app.post('/api/wallet/packages/payment-session', strictLimiter);
@@ -432,6 +444,7 @@ app.use('/api/items', adRoutes);
 app.use('/api/elanlar', adRoutes);
 app.use('/api/stores', require('./routes/storeRoutes'));
 app.use('/api/store-waitlist', require('./routes/storeWaitlistRoutes'));
+app.use('/api/support', require('./routes/supportRoutes'));
 app.use('/api/wallet', require('./routes/walletRoutes'));
 app.use('/api/messages', require('./routes/messageRoutes'));
 app.use('/api/notifications', require('./routes/notificationRoutes'));
@@ -491,6 +504,11 @@ app.get('/ref/:code', (req, res) => {
     const rawCode = String(req.params.code || '').trim();
     const cleanCode = encodeURIComponent(rawCode.slice(0, 32));
     res.redirect(302, `/signup.html?ref=${cleanCode}`);
+});
+
+// "Mobi" AI köməkçisi səhifəsi — təmiz URL: /mobi
+app.get('/mobi', (req, res) => {
+    res.sendFile(path.join(__dirname, '..', 'Front end', 'mobi.html'));
 });
 
 // ── Static Files Serving ─────────────────────────────────

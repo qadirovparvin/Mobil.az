@@ -75,6 +75,7 @@ const footerTemplate = `
         <h3><span class="useful-links" data-translate="useful-links">Faydalı Linklər</span></h3>
         <ul>
           <li><a href="faq.html"><span class="faq" data-translate="faq">Tez-tez verilən suallar</span></a></li>
+          <li><a href="mobi.html"><span class="mobi-link" data-translate="mobi-assistant">Mobi — AI köməkçi</span> <span style="color:#a78bfa;font-size:11px;font-weight:700;">24/7</span></a></li>
           <li><a href="rules.html"><span class="rules-safety" data-translate="rules-safety">Qaydalar və
                 Təhlükəsizlik</span></a>
           </li>
@@ -150,6 +151,7 @@ const COMPONENT_I18N = {
     "admin-panel": "Admin Panel",
     "useful-links": "Faydalı Linklər",
     "faq": "Tez-tez verilən suallar",
+    "mobi-assistant": "Mobi — AI köməkçi",
     "rules-safety": "Qaydalar və Təhlükəsizlik",
     "posting-rules": "Elan yerləşdirmə qaydaları",
     "privacy-policy": "Məxfilik siyasəti",
@@ -198,6 +200,7 @@ const COMPONENT_I18N = {
     "admin-panel": "Admin Panel",
     "useful-links": "Useful Links",
     "faq": "FAQ",
+    "mobi-assistant": "Mobi — AI Assistant",
     "rules-safety": "Rules & Safety",
     "posting-rules": "Posting Rules",
     "privacy-policy": "Privacy Policy",
@@ -246,6 +249,7 @@ const COMPONENT_I18N = {
     "admin-panel": "Панель администратора",
     "useful-links": "Полезные ссылки",
     "faq": "Часто задаваемые вопросы",
+    "mobi-assistant": "Mobi — AI-помощник",
     "rules-safety": "Правила и безопасность",
     "posting-rules": "Правила публикации",
     "privacy-policy": "Политика конфиденциальности",

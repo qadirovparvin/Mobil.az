@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="az">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mobi — AI Köməkçi | Mobilim.az</title>
+    <meta name="description" content="Mobi — Mobilim.az-ın 24/7 AI köməkçisi. Elan yerləşdirmə, paketlər, qaydalar və təhlükəsizlik suallarına dərhal cavab verir.">
+    <link rel="stylesheet" href="CSS/general.css?v=20261129_v2">
+    <link rel="stylesheet" href="CSS/style.css?v=20261202_v3">
+    <link rel="stylesheet" href="CSS/mobi.css?v=20261204_v1">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <script>
+        (function() {
+            try {
+                const theme = localStorage.getItem('mobilaz_theme');
+                if (theme === 'dark' || (!theme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                    document.documentElement.setAttribute('data-theme', 'dark');
+                }
+            } catch (e) {}
+        })();
+    </script>
+</head>
+
+<body>
+    <!-- Global Header rendered by components.js -->
+    <div id="header-placeholder"></div>
+
+    <main class="mobi-page">
+        <div class="mobi-shell">
+
+            <!-- Sol: Mobi təqdimat paneli -->
+            <aside class="mobi-intro">
+                <div class="mobi-avatar" id="mobiAvatar" aria-hidden="true">
+                    <!-- Mobi mascot (SVG). images/mobi.png əlavə olunanda avtomatik əvəz olunur -->
+                    <svg class="mobi-svg" viewBox="0 0 200 230" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Mobi">
+                        <defs>
+                            <linearGradient id="mobiScreen" x1="0" y1="0" x2="1" y2="1">
+                                <stop offset="0%" stop-color="#6c5bff"/>
+                                <stop offset="55%" stop-color="#7c3aed"/>
+                                <stop offset="100%" stop-color="#4f46e5"/>
+                            </linearGradient>
+                            <filter id="mobiGlow" x="-40%" y="-40%" width="180%" height="180%">
+                                <feGaussianBlur stdDeviation="2.2" result="b"/>
+                                <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+                            </filter>
+                        </defs>
+                        <!-- tac -->
+                        <path d="M118 34 L128 16 L140 30 L152 12 L162 30 L174 16 L184 34"
+                              fill="none" stroke="#c4b5fd" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" filter="url(#mobiGlow)"/>
+                        <!-- qollar -->
+                        <path d="M36 128 Q20 142 24 160" fill="none" stroke="#242a38" stroke-width="13" stroke-linecap="round"/>
+                        <path d="M164 118 Q186 104 190 86" fill="none" stroke="#242a38" stroke-width="13" stroke-linecap="round"/>
+                        <!-- gövdə (telefon) -->
+                        <rect x="42" y="42" width="116" height="176" rx="22" fill="#242a38"/>
+                        <rect x="52" y="52" width="96" height="156" rx="15" fill="url(#mobiScreen)"/>
+                        <!-- üz -->
+                        <g filter="url(#mobiGlow)">
+                            <rect x="76" y="104" width="13" height="30" rx="6.5" fill="#ffffff"/>
+                            <rect x="112" y="104" width="13" height="30" rx="6.5" fill="#ffffff"/>
+                            <path d="M88 148 Q100 158 112 148" fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round"/>
+                        </g>
+                        <!-- ayaqlar -->
+                        <path d="M84 218 L84 228" stroke="#242a38" stroke-width="13" stroke-linecap="round"/>
+                        <path d="M116 218 L116 228" stroke="#242a38" stroke-width="13" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <h1 class="mobi-name">Mobi</h1>
+                <p class="mobi-tag" data-mobi-i18n="tag">Mobilim.az-ın AI köməkçisi</p>
+                <div class="mobi-badge"><span class="mobi-pulse"></span> <span data-mobi-i18n="online">24/7 onlayn</span></div>
+                <ul class="mobi-facts">
+                    <li><i class="fas fa-mobile-screen-button"></i> <span data-mobi-i18n="fact1">Elan yerləşdirmə</span></li>
+                    <li><i class="fas fa-tags"></i> <span data-mobi-i18n="fact2">Paketlər və tanıtım</span></li>
+                    <li><i class="fas fa-shield-halved"></i> <span data-mobi-i18n="fact3">Qaydalar və təhlükəsizlik</span></li>
+                    <li><i class="fas fa-store"></i> <span data-mobi-i18n="fact4">Mağazalar</span></li>
+                </ul>
+                <p class="mobi-human">
+                    <i class="fas fa-user-tie"></i>
+                    <span data-mobi-i18n="human">İnsan dəstəyi: 09:00–21:00 · info@mobilim.az</span>
+                </p>
+            </aside>
+
+            <!-- Sağ: çat paneli -->
+            <section class="mobi-chat" aria-label="Mobi çat">
+                <div class="mobi-chat-head">
+                    <div class="mobi-chat-title">
+                        <span class="mobi-mini-avatar" aria-hidden="true">
+                            <svg viewBox="0 0 40 44" xmlns="http://www.w3.org/2000/svg">
+                                <rect x="6" y="6" width="28" height="34" rx="7" fill="#7c3aed"/>
+                                <rect x="13" y="17" width="4" height="8" rx="2" fill="#fff"/>
+                                <rect x="23" y="17" width="4" height="8" rx="2" fill="#fff"/>
+                                <path d="M15 30 Q20 34 25 30" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
+                            </svg>
+                        </span>
+                        <div>
+                            <strong>Mobi</strong>
+                            <small id="mobiModeLabel" data-mobi-i18n="modeAi">AI köməkçi</small>
+                        </div>
+                    </div>
+                    <button type="button" class="mobi-clear" id="mobiClear" title="Söhbəti təmizlə" aria-label="Söhbəti təmizlə">
+                        <i class="fas fa-broom"></i>
+                    </button>
+                </div>
+
+                <div class="mobi-messages" id="mobiMessages" aria-live="polite"></div>
+
+                <div class="mobi-chips" id="mobiChips"></div>
+
+                <form class="mobi-inputbar" id="mobiForm" autocomplete="off">
+                    <textarea id="mobiInput" rows="1" maxlength="1200"
+                              placeholder="Sualını yaz... (məs: Necə elan yerləşdirim?)"></textarea>
+                    <button type="submit" id="mobiSend" aria-label="Göndər" disabled>
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </form>
+
+                <p class="mobi-note" data-mobi-i18n="note">Mobi AI-dır — bəzən səhv edə bilər. Vacib məsələlərdə komandamıza yaz.</p>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- Global Footer rendered by components.js -->
+    <div id="footer-placeholder"></div>
+
+    <script src="JS/config.js?v=20261129_v2"></script>
+    <script src="JS/auth.js?v=20261129_v2"></script>
+    <script src="JS/components.js?v=20261129_v2"></script>
+    <script src="JS/mobi.js?v=20261204_v1"></script>
+    <script src="JS/script.js?v=20261129_v2"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            if (typeof updateHeader === "function") updateHeader();
+        });
+    </script>
+</body>
+
+</html>
