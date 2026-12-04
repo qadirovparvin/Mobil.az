@@ -53,7 +53,8 @@ function checkFileType(file, cb) {
     if (extname && mimetypeOk) {
         return cb(null, true);
     } else {
-        return cb(new Error('Sadece şəkil faylları yüklənə bilər!'));
+        // Səbəbi aydın bildir: hansı fayl, hansı format rədd olundu
+        return cb(new Error(`Dəstəklənməyən fayl formatı: ${file?.originalname || 'naməlum'} (${mimetype || 'bilinmir'}). Yalnız JPG, PNG, WEBP, GIF yüklənə bilər.`));
     }
 }
 
@@ -239,7 +240,7 @@ const uploadErrorHandler = (err, req, res, next) => {
     }
 
     if (err && err.message && (
-        err.message === 'Sadece şəkil faylları yüklənə bilər!' ||
+        err.message.startsWith('Dəstəklənməyən fayl formatı') ||
         err.message.startsWith('Yalnız PDF, JPG, PNG və WEBP sənədləri qəbul olunur')
     )) {
         return res.status(400).json({ message: err.message });

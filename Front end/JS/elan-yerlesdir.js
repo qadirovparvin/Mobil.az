@@ -5,6 +5,15 @@
 // Şəkil limiti — tək mənbə: config.js → window.MAX_IMAGES (backend MAX_UPLOAD_FILES = 10)
 const MAX_IMAGES = Number(window.MAX_IMAGES) || 10;
 
+// İcazə verilən şəkil formatları — backend uploadMiddleware.js (allowedImageMimeTypes) ilə EYNİ siyahı
+const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+const isAllowedImage = (file) => {
+  const mime = String(file.type || '').toLowerCase();
+  const normalized = mime === 'image/jpg' ? 'image/jpeg' : mime;
+  const extOk = /\.(jpe?g|png|webp|gif)$/i.test(file.name || '');
+  return ALLOWED_IMAGE_TYPES.includes(normalized) && extOk;
+};
+
 function isValidAzPhone(phone) {
   if (!phone) return false;
   const cleaned = String(phone).replace(/[\s\-\(\)\.]/g, '');
@@ -790,13 +799,17 @@ function appendFiles(sourceFiles) {
 
   const lang = getElanLang();
 
-  // 1. Filter image files
-  const imageFiles = rawFiles.filter(f => f.type && f.type.startsWith('image/'));
-  const hasNonImages = imageFiles.length < rawFiles.length;
-  if (hasNonImages) {
+  // 1. Format yoxlaması — SƏSSİZ FILTRLƏNMİR, hər rədd edilən fayl üçün bildiriş göstərilir
+  // (HEIC/HEIF/AVIF kimi formatlar burada rədd olunur — backend də eyni siyahı ilə yoxlayır)
+  const imageFiles = rawFiles.filter(isAllowedImage);
+  const invalidFiles = rawFiles.filter(f => !isAllowedImage(f));
+  if (invalidFiles.length) {
+    const names = invalidFiles.map(f => f.name).join(', ');
     const msg = lang === 'RU'
-      ? 'Принимаются только файлы изображений (JPG, PNG, WEBP и др.).'
-      : (lang === 'ENG' ? 'Only image files are accepted (JPG, PNG, WEBP, etc.).' : 'Yalnız şəkil faylları qəbul olunur (JPG, PNG, WEBP və s.).');
+      ? `Bu fayllar dəstəklənmir və əlavə edilmədi: ${names}. Yalnız JPG, PNG, WEBP, GIF formatları qəbul olunur.`
+      : (lang === 'ENG'
+          ? `These files are not supported and were skipped: ${names}. Only JPG, PNG, WEBP, GIF formats are accepted.`
+          : `Bu fayllar dəstəklənmir və əlavə edilmədi: ${names}. Yalnız JPG, PNG, WEBP, GIF formatları qəbul olunur.`);
     alert(msg);
   }
 
@@ -1672,6 +1685,20 @@ if (adFormEl) {
       return;
     }
 
+    // ── Format yoxlaması (müdafiə məqsədilə — seçim anında artıq yoxlanılıb).
+    // Səssiz filtrlənmir: problemli fayl varsa göndərişi dayandır və səbəbini bildir.
+    const invalidAtSubmit = selectedNewFiles.filter(f => !isAllowedImage(f));
+    if (invalidAtSubmit.length > 0) {
+      const lang = getElanLang();
+      const names = invalidAtSubmit.map(f => f.name).join(', ');
+      const msg = lang === 'RU'
+        ? `${names} — неподдерживаемый формат. Только JPG, PNG, WEBP, GIF. Удалите эти фото и попробуйте снова.`
+        : (lang === 'ENG'
+            ? `${names} — unsupported format. Only JPG, PNG, WEBP, GIF. Please remove these photos and try again.`
+            : `${names} — dəstəklənməyən format. Yalnız JPG, PNG, WEBP, GIF. Bu şəkilləri silib yenidən cəhd edin.`);
+      alert(msg);
+      return;
+    }
     const validImageFiles = selectedNewFiles.filter(f => f.type && f.type.startsWith('image/'));
     const oversizedFile = validImageFiles.find(f => f.size > 5 * 1024 * 1024);
     if (oversizedFile) {
