@@ -111,12 +111,46 @@
             <button type="button" class="modal-close-btn" id="closeEarlyStoreModal" aria-label="Bağla"><i class="fas fa-times"></i></button>
             <div class="modal-header-icon"><i class="fas fa-envelope-open-text"></i></div>
             <h2>Mağaza Açılışı üçün İlkin Qeydiyyat</h2>
-            <p>Email ünvanınızı qeyd edin. Mağazalar vitrini rəsmi istifadəyə verilən kimi mağazanızı dərhal yaratmağınız üçün fərdi açılış linki birbaşa emailinizə çatdırılacaq. Müraciət daxil olan kimi sizə təsdiq emaili göndərilir.</p>
-            
+            <p class="modal-channel-subtitle">Açılış linkini necə almaq istəyirsiniz? <strong>Kanal seçin</strong> — bir və ya bir neçə seçə bilərsiniz.</p>
+
+            <!-- 3 kanal seçimi -->
+            <div class="channel-picker" id="channelPicker">
+                <label class="channel-card" data-channel="email">
+                    <input type="checkbox" id="chEmail" checked>
+                    <i class="fas fa-envelope cc-icon"></i>
+                    <span class="cc-title">Email</span>
+                    <span class="cc-sub">Təsdiq məktubu</span>
+                    <span class="cc-check"><i class="fas fa-check"></i></span>
+                </label>
+                <label class="channel-card" data-channel="whatsapp">
+                    <input type="checkbox" id="chWhatsapp">
+                    <i class="fab fa-whatsapp cc-icon"></i>
+                    <span class="cc-title">WhatsApp</span>
+                    <span class="cc-sub">Mesaj</span>
+                    <span class="cc-check"><i class="fas fa-check"></i></span>
+                </label>
+                <label class="channel-card" data-channel="sms">
+                    <input type="checkbox" id="chSms">
+                    <i class="fas fa-sms cc-icon"></i>
+                    <span class="cc-title">SMS</span>
+                    <span class="cc-sub">Qısa mesaj</span>
+                    <span class="cc-check"><i class="fas fa-check"></i></span>
+                </label>
+            </div>
+
             <form id="storePreRegisterForm" class="early-store-form">
-                <div class="store-input-group">
-                    <i class="fas fa-envelope input-icon"></i>
-                    <input type="email" id="storePreRegisterEmail" name="email" placeholder="Email ünvanınızı daxil edin..." required autocomplete="email">
+                <!-- Dinamik inputlar: seçimə görə göstərilir -->
+                <div id="channelInputs">
+                    <div class="store-input-group" id="emailInputWrap" style="display:none;">
+                        <i class="fas fa-envelope input-icon"></i>
+                        <input type="email" id="waitlistEmail" name="email" placeholder="qadirovparvin@gmail.com" autocomplete="email">
+                    </div>
+                    <div class="store-input-group phone-input-group" id="phoneInputWrap" style="display:none;">
+                        <span class="input-prefix">+994</span>
+                        <input type="tel" id="waitlistPhone" name="phone" inputmode="numeric" placeholder="70 123 45 67" maxlength="9" autocomplete="tel-national">
+                    </div>
+                    <p class="channel-hint" id="channelHint"></p>
+                    <p class="channel-error" id="channelError" style="display:none;"></p>
                 </div>
                 <button type="submit" class="btn-submit-early" id="btnSubmitPreRegister">
                     <span class="btn-text">Link Əldə Et</span>
@@ -125,11 +159,12 @@
             </form>
 
             <div id="preRegisterSuccessBox" class="pre-register-success-box" style="display:none;">
-                <div class="success-icon" id="successIcon"><i class="fas fa-check-circle"></i></div>
-                <h3 id="successTitle">Müraciət göndərildi!</h3>
-                <p class="success-subtitle" id="successSubtitle"><i class="fas fa-check"></i> Təsdiq emaili göndərildi</p>
-                <p id="successEmailNote">Təsdiq bildirişi <strong id="successTargetEmail"></strong> ünvanına göndərildi. Rəsmi mağazalar açılan kimi qeydiyyat linki bu emailə göndəriləcək.</p>
-                <p class="pre-register-channel-note" id="successChannelNote" style="display:none;"></p>
+                <div class="success-icon"><i class="fas fa-check-circle"></i></div>
+                <h3>Müraciət göndərildi!</h3>
+                <p class="success-subtitle" id="successSubtitle"><i class="fas fa-clock"></i> Bildiriş nəticələri aşağıda</p>
+                <p class="success-target" id="successTargetLine"></p>
+                <ul class="pre-register-channels" id="successChannels"></ul>
+                <p class="pre-register-channel-note" id="successChannelNote"></p>
                 <button type="button" class="btn-success-close" id="btnDismissSuccess">Oldu, təşəkkürlər</button>
             </div>
 

@@ -650,6 +650,128 @@
   background: var(--bg-card, var(--bg-primary));
 }
 
+/* ── Kanal seçim kartları (Email / WhatsApp / SMS) ─────────────────────── */
+.modal-channel-subtitle {
+  font-size: 14px;
+  color: var(--text-secondary, #a5adc4);
+  margin: 6px 0 16px;
+}
+.modal-channel-subtitle strong { color: var(--accent-color, #a78bfa); }
+
+.channel-picker {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.channel-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 16px 10px 12px;
+  border-radius: 14px;
+  border: 2px solid var(--border-color, rgba(255, 255, 255, 0.12));
+  background: var(--bg-primary, rgba(255, 255, 255, 0.03));
+  cursor: pointer;
+  user-select: none;
+  transition: all 0.18s ease;
+  text-align: center;
+}
+
+.channel-card:hover { border-color: rgba(139, 92, 246, 0.5); transform: translateY(-2px); }
+
+.channel-card input[type="checkbox"] {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.channel-card .cc-icon { font-size: 26px; color: var(--text-secondary, #94a3b8); transition: color 0.18s; }
+
+.channel-card .cc-title { font-size: 14px; font-weight: 700; color: var(--text-primary, #eef0f8); }
+.channel-card .cc-sub { font-size: 11px; color: var(--text-secondary, #8b93ab); }
+
+.channel-card .cc-check {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border-color, rgba(255, 255, 255, 0.25));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  color: transparent;
+  transition: all 0.15s;
+}
+
+.channel-card.selected {
+  border-color: #8b5cf6;
+  background: rgba(139, 92, 246, 0.12);
+  box-shadow: 0 4px 16px rgba(139, 92, 246, 0.18);
+}
+
+.channel-card.selected .cc-icon { color: #a78bfa; }
+.channel-card.selected .cc-check {
+  background: #8b5cf6;
+  border-color: #8b5cf6;
+  color: #fff;
+}
+
+.channel-card.selected[data-channel="whatsapp"] .cc-check { background: #25d366; border-color: #25d366; }
+.channel-card.selected[data-channel="whatsapp"] .cc-icon { color: #25d366; }
+
+.channel-card.selected[data-channel="sms"] .cc-check { background: #f59e0b; border-color: #f59e0b; }
+.channel-card.selected[data-channel="sms"] .cc-icon { color: #f59e0b; }
+
+.channel-card.selected[data-channel="email"] .cc-check { background: #6c5bff; border-color: #6c5bff; }
+
+/* Telefon prefiksi (+994) */
+.phone-input-group .input-prefix {
+  position: absolute;
+  left: 18px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--accent-color, #8b5cf6);
+  pointer-events: none;
+}
+
+.phone-input-group input {
+  padding-left: 64px !important;
+  letter-spacing: 1px;
+}
+
+.channel-hint {
+  margin: 6px 2px 0;
+  font-size: 12px;
+  color: var(--text-secondary, #8b93ab);
+  min-height: 16px;
+}
+
+.channel-error {
+  margin: 8px 2px 0;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  color: #ef4444;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Mobil: kartlar sütunda */
+@media (max-width: 520px) {
+  .channel-picker { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .channel-card { padding: 12px 6px 10px; }
+  .channel-card .cc-icon { font-size: 22px; }
+  .channel-card .cc-title { font-size: 12px; }
+}
+
 .btn-submit-early {
   display: flex;
   align-items: center;
@@ -694,11 +816,6 @@
   font-size: 44px;
   color: #10b981;
   margin-bottom: 12px;
-}
-
-/* Email göndərilə bilməyibsə — sarı (dürüst) ikon */
-.pre-register-success-box .success-icon.is-warn {
-  color: #f59e0b;
 }
 
 .pre-register-success-box h3 {

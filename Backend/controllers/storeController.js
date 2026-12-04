@@ -420,24 +420,60 @@ const deleteStore = async (req, res, next) => {
 // ── Bildiriş nəticələrini qısa status obyektinə çevirir ────────────────
 const summarizeChannels = (channels = {}) => {
     const summary = {};
-    ['userEmail', 'adminEmail', 'sms', 'whatsapp'].forEach((key) => {
+    ['userEmail', 'userWhatsApp', 'userSms', 'adminEmail', 'adminSms', 'adminWhatsApp'].forEach((key) => {
         summary[key] = channels[key] && channels[key].status ? channels[key].status : 'pending';
     });
+    // geri uyğunluq: köhnə açarlar
+    summary.sms = summary.userSms;
+    summary.whatsapp = summary.userWhatsApp;
     return summary;
 };
 
-// ── Dürüst mesaj — İSTİFADƏÇİ DİLİNDƏ (texniki jargon yoxdur) ────────────
-// Kanal detalları channelDetails-də qalır (admin üçün), message isə istifadəçiyə göstərilir.
-const buildWaitlistMessage = (channels = {}, isFirstTime = true) => {
-    const emailSent = channels.userEmail && channels.userEmail.status === 'sent';
-    const prefix = isFirstTime
-        ? 'Müraciətiniz qeydə alındı!'
-        : 'Müraciətiniz yenidən qeydə alındı!';
+// ── Pulsuz rejim üçün hər kanal üzrə DÜRÜST izahlar ────────────────────
+const buildChannelNotes = (requested, channels = {}) => {
+    const notes = {};
+    const st = (key) => (channels[key] && channels[key].status) || 'pending';
+    const emailOk = st('userEmail') === 'sent';
 
-    if (emailSent) {
-        return `${prefix} Təsdiq emaili e-mail ünvanınıza göndərildi.`;
+    if (requested.includes('whatsapp') && st('userWhatsApp') !== 'sent') {
+        notes.whatsapp = emailOk
+            ? 'WhatsApp hələlik pulsuz rejimdədir — email ilə bildiriş göndərildi, WhatsApp aktiv olan kimi əlavə məlumat alacaqsınız.'
+            : 'WhatsApp hələlik pulsuz rejimdədir. WhatsApp aktiv olan kimi göndərdiyiniz nömrəyə məlumat çatdırılacaq.';
     }
-    return `${prefix} Təsdiq emailini göndərə bilmədik, amma sizinlə tezliklə əlaqə saxlayacağıq.`;
+    if (requested.includes('sms') && st('userSms') !== 'sent') {
+        notes.sms = emailOk
+            ? 'SMS hələlik pulsuz rejimdədir — email ilə bildiriş göndərildi, SMS aktiv olan kimi əlavə məlumat alacaqsınız.'
+            : 'SMS hələlik pulsuz rejimdədir. SMS aktiv olan kimi göndərdiyiniz nömrəyə məlumat çatdırılacaq.';
+    }
+    if (requested.includes('email') && st('userEmail') === 'simulated') {
+        notes.email = 'Email hələlik pulsuz rejimdədir — müraciətiniz qeydə alındı, SMTP aktiv olan kimi təsdiq emaili göndəriləcək.';
+    }
+    if (requested.includes('email') && st('userEmail') === 'failed') {
+        notes.email = 'Email göndərilə bilmədi — müraciətiniz qeydə alındı, komandamız sizinlə əlaqə saxlayacaq.';
+    }
+    return notes;
+};
+
+// ── Dürüst mesaj: yalnız SEÇİLMİŞ kanalların real vəziyyəti bildirilir ──
+const buildWaitlistMessage = (channels = {}, isFirstTime = true, requested = [], notes = {}) => {
+    const prefix = isFirstTime ? 'Müraciətiniz qeydə alındı!' : 'Müraciətiniz yeniləndi.';
+    const labels = { email: 'Email', whatsapp: 'WhatsApp', sms: 'SMS' };
+    const selected = requested.length ? requested : ['email'];
+
+    const okParts = [];
+    const waitParts = [];
+    for (const ch of selected) {
+        const key = ch === 'email' ? 'userEmail' : (ch === 'whatsapp' ? 'userWhatsApp' : 'userSms');
+        const status = channels[key] && channels[key].status;
+        if (status === 'sent') okParts.push(labels[ch]);
+        else if (status !== 'failed') waitParts.push(labels[ch]);
+    }
+
+    const noteList = Object.values(notes).slice(0, 2);
+    let msg = `${prefix} `;
+    if (okParts.length) msg += `${okParts.join(' və ')} üzrə bildiriş göndərildi.`;
+    if (waitParts.length) msg += `${okParts.length ? ' ' : ''}${waitParts.join(' və ')} hələlik pulsuz rejimdədir.`;
+    return msg;
 };
 
 // @desc    Pre-register for store opening / early access
@@ -445,67 +481,110 @@ const buildWaitlistMessage = (channels = {}, isFirstTime = true) => {
 // @access  Public
 const preRegisterStore = async (req, res, next) => {
     try {
-        const email = normalizeEmail(req.body.email || '');
+        // ── Kanallar: ['email','whatsapp','sms'] — ən azı biri seçilməlidir ──
+        const rawChannels = Array.isArray(req.body.channels) ? req.body.channels : [];
+        const requested = [...new Set(rawChannels.map((c) => String(c).toLowerCase().trim()).filter((c) => ['email', 'whatsapp', 'sms'].includes(c)))];
+
+        if (!requested.length) {
+            return res.status(400).json({ message: 'Zəhmət olmasa ən azı bir bildiriş kanalı seçin (Email, WhatsApp və ya SMS).' });
+        }
+
+        // ── Email: yalnız email kanalı seçilibsə tələb olunur ──
+        const email = requested.includes('email') ? normalizeEmail(req.body.email || '') : '';
+        if (requested.includes('email') && !email) {
+            return res.status(400).json({ message: 'Düzgün email ünvanı daxil edin.' });
+        }
+
+        // ── Telefon: WhatsApp və ya SMS üçün mütləqdir (+994XXXXXXXXX) ──
+        let phone = '';
+        if (requested.includes('whatsapp') || requested.includes('sms')) {
+            phone = normalizePhone(req.body.phone || '');
+            if (!phone) {
+                return res.status(400).json({ message: 'Düzgün telefon nömrəsi daxil edin (+994XXXXXXXXX).' });
+            }
+        }
+
         const ip = req.ip || req.connection?.remoteAddress || '';
         const now = Date.now();
         const recentWindowMs = 2 * 60 * 1000;
 
-        let record = await StorePreRegistration.findOne({ email });
+        // Eyni kontakt üçün dublikat yoxlaması (email VƏ ya telefon)
+        const dupFilter = email ? { email } : { phone };
+        let record = await StorePreRegistration.findOne(dupFilter);
         let isFirstTime = false;
 
         if (!record) {
             record = await StorePreRegistration.create({
-                email,
+                email: email || undefined,
+                phone,
+                requestedChannels: requested,
                 userId: req.user?._id || null,
                 ip,
                 status: 'pending'
             });
             isFirstTime = true;
         } else if (record.notifiedAt && (now - new Date(record.notifiedAt).getTime()) < recentWindowMs) {
-            // Eyni email 2 dəqiqə içində təkrar göndərilibsə — spam qarşısı alınır
+            // Eyni kontakt 2 dəqiqə içində təkrar göndərilibsə — spam qarşısı alınır
             return res.status(200).json({
                 success: true,
                 recentlySent: true,
                 isFirstTime: false,
-                email,
-                emailSent: Boolean(record.emailSent),
+                email: email || record.email || '',
+                phone: phone || record.phone || '',
+                requestedChannels: requested,
                 channels: summarizeChannels(record.channels),
-                message: buildWaitlistMessage(record.channels, false)
+                notes: {},
+                message: 'Müraciətiniz artıq qeydə alınıb. Bildirişlər bir neçə dəqiqə əvvəl göndərildi.'
             });
+        } else {
+            // Mövcud qeydi yenilə (kanal seçimi dəyişə bilər)
+            record.requestedChannels = requested;
+            if (phone) record.phone = phone;
+            if (email) record.email = email;
         }
 
-        // 3 kanal EYNİ ANDA: istifadəçi emaili, admin emaili, SMS və WhatsApp.
-        // Pulsuz rejimdə SMS/WhatsApp açarları yoxdursa → "simulated" (xəta yoxdur).
+        // Seçilmiş kanallara + admin kanallarına bildiriş (paralel)
         let channels;
         try {
-            channels = await dispatchStoreWaitlistNotifications({ email, ip });
+            channels = await dispatchStoreWaitlistNotifications({ email, phone, ip, requestedChannels: requested });
         } catch (dispatchError) {
             // Heç bir halda müraciəti itirmirik: DB-yə yazılır və 200 qaytarılır
             logger.error(`[store-waitlist] Bildiriş göndərişi alınmadı: ${dispatchError.message}`);
             channels = {
                 userEmail: { status: 'failed', detail: dispatchError.message, providerId: '', sentAt: null },
+                userWhatsApp: { status: 'simulated', detail: 'WhatsApp konfiqurasiyası yoxdur — pulsuz rejimdə simulyasiya edildi', providerId: '', sentAt: null },
+                userSms: { status: 'simulated', detail: 'SMS konfiqurasiyası yoxdur — pulsuz rejimdə simulyasiya edildi', providerId: '', sentAt: null },
                 adminEmail: { status: 'failed', detail: dispatchError.message, providerId: '', sentAt: null },
-                sms: { status: 'simulated', detail: 'SMS konfiqurasiyası yoxdur — pulsuz rejimdə simulyasiya edildi', providerId: '', sentAt: null },
-                whatsapp: { status: 'simulated', detail: 'WhatsApp konfiqurasiyası yoxdur — pulsuz rejimdə simulyasiya edildi', providerId: '', sentAt: null }
+                adminSms: { status: 'simulated', detail: 'pulsuz rejim', providerId: '', sentAt: null },
+                adminWhatsApp: { status: 'simulated', detail: 'pulsuz rejim', providerId: '', sentAt: null }
             };
         }
 
-        record.channels = channels;
+        record.channels = {
+            userEmail: channels.userEmail,
+            whatsapp: channels.userWhatsApp,
+            sms: channels.userSms,
+            adminEmail: channels.adminEmail,
+            adminSms: channels.adminSms,
+            adminWhatsApp: channels.adminWhatsApp
+        };
         record.status = 'notified';
         record.notifiedAt = new Date();
-        // İstifadəçiyə REAL təsdiq emaili getdimi? — modal bu bayrağı göstərir
-        record.emailSent = channels.userEmail && channels.userEmail.status === 'sent';
         if (!record.ip) record.ip = ip;
         await record.save();
+
+        const notes = buildChannelNotes(requested, channels);
 
         res.status(200).json({
             success: true,
             isFirstTime,
-            email,
-            emailSent: record.emailSent,
+            email: email || '',
+            phone: phone || '',
+            requestedChannels: requested,
             channels: summarizeChannels(channels),
             channelDetails: channels,
-            message: buildWaitlistMessage(channels, isFirstTime)
+            notes,
+            message: buildWaitlistMessage(channels, isFirstTime, requested, notes)
         });
     } catch (err) {
         next(err);

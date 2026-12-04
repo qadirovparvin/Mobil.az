@@ -15,7 +15,8 @@ const channelResultSchema = new mongoose.Schema({
 const storePreRegistrationSchema = new mongoose.Schema({
     email: {
         type: String,
-        required: [true, 'Email daxil edilməlidir'],
+        // QEYD: artıq mütləq deyil — istifadəçi WhatsApp/SMS kanalını seçə bilər (yalnız telefon)
+        required: false,
         trim: true,
         lowercase: true,
         index: true
@@ -34,11 +35,6 @@ const storePreRegistrationSchema = new mongoose.Schema({
         enum: ['pending', 'notified', 'registered'],
         default: 'pending'
     },
-    // İstifadəçiyə təsdiq emaili REAL göndərildimi? (user-facing modal bu bayrağı göstərir)
-    emailSent: {
-        type: Boolean,
-        default: false
-    },
     notifiedAt: {
         type: Date,
         default: null
@@ -50,6 +46,10 @@ const storePreRegistrationSchema = new mongoose.Schema({
         sms:        { type: channelResultSchema, default: () => ({}) },
         whatsapp:   { type: channelResultSchema, default: () => ({}) }
     },
+    // İstifadəçinin SEÇDİYİ kanallar: ['email','whatsapp','sms']
+    requestedChannels: { type: [String], default: [] },
+    // WhatsApp/SMS üçün istifadəçi telefonu (E.164: +994XXXXXXXXX)
+    phone: { type: String, default: '', trim: true },
     createdAt: {
         type: Date,
         default: Date.now

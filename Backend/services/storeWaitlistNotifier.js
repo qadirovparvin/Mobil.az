@@ -105,7 +105,7 @@ const userEmailHtml = (email) => `
 `;
 
 // ── Email: adminə yeni müraciət ───────────────────────────────────────────
-const adminEmailHtml = ({ email, ip }) => `
+const adminEmailHtml = ({ email, phone, ip }) => `
 <!DOCTYPE html>
 <html lang="az">
 <head><meta charset="UTF-8"><title>Yeni mağaza müraciəti</title></head>
@@ -119,7 +119,11 @@ const adminEmailHtml = ({ email, ip }) => `
             <table style="width:100%;border-collapse:collapse;font-size:14px;">
                 <tr>
                     <td style="padding:8px 0;color:#6b7280;width:110px;">Email:</td>
-                    <td style="padding:8px 0;font-weight:700;">${email}</td>
+                    <td style="padding:8px 0;font-weight:700;">${email || '—'}</td>
+                </tr>
+                <tr>
+                    <td style="padding:8px 0;color:#6b7280;">Telefon:</td>
+                    <td style="padding:8px 0;font-weight:700;">${phone || '—'}</td>
                 </tr>
                 <tr>
                     <td style="padding:8px 0;color:#6b7280;">IP ünvan:</td>
@@ -176,7 +180,7 @@ const sendAdminNotificationEmail = async ({ email, ip }) => {
     return asResult('sent', `Admin emaili (${ADMIN_EMAIL}) göndərildi`, response && response.messageId ? String(response.messageId) : '');
 };
 
-// ── SMS: sms.az / bulk API / Twilio (pulsuz rejimdə deaktiv) ──────────────
+// ── SMS nüvəsi: hər hansı nömrəyə (admin və ya istifadəçi) ────────────────
 const isSmsConfigured = () => {
     const provider = String(
         process.env.SMS_PROVIDER || (process.env.TWILIO_ACCOUNT_SID ? 'twilio' : 'generic')
@@ -187,14 +191,10 @@ const isSmsConfigured = () => {
     return Boolean(process.env.SMS_API_URL && process.env.SMS_API_KEY);
 };
 
-const sendAdminSms = async (message) => {
-    // 1) Admin nömrəsi beynəlxalq formatda (+994...) deyilsə → skipped
-    const phone = normalizePhone(ADMIN_PHONE);
+const sendSmsTo = async (phone, message) => {
     if (!phone) {
-        return asResult('skipped', 'Admin nömrəsi beynəlxalq formatda deyil (+994...) — SMS göndərilmədi');
+        return asResult('skipped', 'Telefon nömrəsi beynəlxalq formatda deyil (+994...) — SMS göndərilmədi');
     }
-
-    // 2) Provayder açarı yoxdursa → simulated (pulsuz rejim). Xəta atmırıq.
     if (!isSmsConfigured()) {
         return asResult('simulated', 'SMS konfiqurasiyası yoxdur — pulsuz rejimdə simulyasiya edildi');
     }
@@ -245,7 +245,9 @@ const sendAdminSms = async (message) => {
     return asResult('sent', 'SMS provayderə göndərildi', response.data && (response.data.id || response.data.message_id) ? String(response.data.id || response.data.message_id) : '');
 };
 
-// ── WhatsApp: Twilio və ya Meta Cloud API (pulsuz rejimdə deaktiv) ────────
+const sendAdminSms = async (message) => sendSmsTo(normalizePhone(ADMIN_PHONE), message);
+
+// ── WhatsApp nüvəsi: hər hansı nömrəyə (admin və ya istifadəçi) ───────────
 const isWhatsAppConfigured = () => {
     const provider = String(
         process.env.WHATSAPP_PROVIDER ||
@@ -260,14 +262,10 @@ const isWhatsAppConfigured = () => {
     return false;
 };
 
-const sendAdminWhatsApp = async (message) => {
-    // 1) Admin nömrəsi beynəlxalq formatda (+994...) deyilsə → skipped
-    const phone = normalizePhone(ADMIN_PHONE);
+const sendWhatsAppTo = async (phone, message) => {
     if (!phone) {
-        return asResult('skipped', 'Admin nömrəsi beynəlxalq formatda deyil (+994...) — WhatsApp göndərilmədi');
+        return asResult('skipped', 'Telefon nömrəsi beynəlxalq formatda deyil (+994...) — WhatsApp göndərilmədi');
     }
-
-    // 2) Provayder açarı yoxdursa → simulated (pulsuz rejim). Xəta atmırıq.
     if (!isWhatsAppConfigured()) {
         return asResult('simulated', 'WhatsApp konfiqurasiyası yoxdur — pulsuz rejimdə simulyasiya edildi');
     }
@@ -317,6 +315,8 @@ const sendAdminWhatsApp = async (message) => {
     return asResult('sent', 'WhatsApp mesajı Meta Cloud API ilə göndərildi', id ? String(id) : '');
 };
 
+const sendAdminWhatsApp = async (message) => sendWhatsAppTo(normalizePhone(ADMIN_PHONE), message);
+
 const safeChannel = async (name, fn) => {
     try {
         return await fn();
@@ -331,25 +331,36 @@ const safeChannel = async (name, fn) => {
 
 /**
  * Bütün bildiriş kanallarını paralel işə salır.
- * @returns {Promise<{userEmail: object, adminEmail: object, sms: object, whatsapp: object}>}
+ * İstifadəçi yalnız SEÇDİYİ kanallara bildiriş alır; admin həmişə xəbərdar edilir.
+ * @param {{ email?: string, phone?: string, ip?: string, requestedChannels?: string[] }} params
+ * @returns {Promise<{userEmail, userWhatsApp, userSms, adminEmail, adminSms, adminWhatsApp}>}
  */
-const dispatchStoreWaitlistNotifications = async ({ email, ip }) => {
-    // SMTP açarları yoxdursa — AYDIN log (Render Env-də əskikliyi dərhal görünür)
-    if (!isSmtpConfigured()) {
-        console.warn('[store-waitlist] ⚠️ SMTP_HOST/SMTP_USER/SMTP_PASS tam deyil (Render Env-i yoxla) — email SIMULYASIYA olunacaq, istifadəçi "göndərilə bilmədi" bildirişi görəcək');
-    }
+const dispatchStoreWaitlistNotifications = async ({ email, phone, ip, requestedChannels = [] }) => {
+    const requested = new Set(requestedChannels.map((c) => String(c).toLowerCase()));
 
-    const smsText = `Mobilim.az: Yeni magaza qeydiyyati: ${email}`;
-    const waText = `🏪 Yeni mağaza müraciəti\nEmail: ${email}\nIP: ${ip || '—'}\nTarix: ${nowLabel()}`;
+    const userSmsText = 'Mobilim.az: Magaza acilisi qeydiyyatiniz alindi! Link aktiv olan kimi gonderilecek.';
+    const userWaText = '👋 Mobilim.az\n\nMağaza açılışı qeydiyyatınız alındı! 🎉\nMağazalar aktiv olan kimi açılış linki və ilkin güzəştlər çatdırılacaq.\n\nTeşekkürler! 🚀';
+    const smsText = `Mobilim.az: Yeni magaza qeydiyyati: ${email || phone || 'naməlum'}`;
+    const waText = `🏪 Yeni mağaza müraciəti\nEmail: ${email || '—'}\nTelefon: ${phone || '—'}\nKanallar: ${[...requested].join(', ') || '—'}\nIP: ${ip || '—'}\nTarix: ${nowLabel()}`;
 
-    const [userEmail, adminEmail, sms, whatsapp] = await Promise.all([
-        safeChannel('userEmail', () => sendUserConfirmationEmail(email)),
-        safeChannel('adminEmail', () => sendAdminNotificationEmail({ email, ip })),
-        safeChannel('sms', () => sendAdminSms(smsText)),
-        safeChannel('whatsapp', () => sendAdminWhatsApp(waText))
+    const notRequested = (label) => asResult('skipped', `${label} kanalı seçilməyib`);
+
+    const [userEmail, userWhatsApp, userSms, adminEmail, adminSms, adminWhatsApp] = await Promise.all([
+        requested.has('email') && email
+            ? safeChannel('userEmail', () => sendUserConfirmationEmail(email))
+            : Promise.resolve(notRequested('Email')),
+        requested.has('whatsapp') && phone
+            ? safeChannel('userWhatsApp', () => sendWhatsAppTo(phone, userWaText))
+            : Promise.resolve(notRequested('WhatsApp')),
+        requested.has('sms') && phone
+            ? safeChannel('userSms', () => sendSmsTo(phone, userSmsText))
+            : Promise.resolve(notRequested('SMS')),
+        safeChannel('adminEmail', () => sendAdminNotificationEmail({ email, phone, ip })),
+        safeChannel('adminSms', () => sendAdminSms(smsText)),
+        safeChannel('adminWhatsApp', () => sendAdminWhatsApp(waText))
     ]);
 
-    return { userEmail, adminEmail, sms, whatsapp };
+    return { userEmail, userWhatsApp, userSms, adminEmail, adminSms, adminWhatsApp };
 };
 
 module.exports = {

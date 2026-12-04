@@ -26,14 +26,6 @@ const sendEmail = async (options) => {
         return { simulated: true };
     }
 
-    // Gmail SMTP: From ünvanı authenticated hesabla eyni olmalıdır (alias qurulmadıqca
-    // Gmail sorğunu 553 ilə rədd edir). SMTP_FROM fərqlidirsə avtomatik SMTP_USER-a qaytarırıq.
-    let effectiveFrom = from;
-    if (/gmail\.com|googlemail\.com/i.test(host) && user && !from.toLowerCase().endsWith(user.toLowerCase())) {
-        console.warn(`[sendEmail] Gmail üçün SMTP_FROM="${from}" istifadə oluna bilməz — "${user}" ilə əvəz edildi (alias qurulsun istəyirsinizsə Google hesabında alias əlavə edin)`);
-        effectiveFrom = user;
-    }
-
     const transporter = nodemailer.createTransport({
         host,
         port,
@@ -50,13 +42,14 @@ const sendEmail = async (options) => {
     });
 
     const mailOptions = {
-        from: `Mobilim.az <${effectiveFrom}>`,
+        from: `Mobilim.az <${from}>`,
         to: options.email,
         subject: options.subject,
         html: options.html || options.message,
     };
 
-    const info = await transporter.sendMail(mailOptions);    console.log(`📧 Email sent: ${info.messageId}`);
+    const info = await transporter.sendMail(mailOptions);
+    console.log(`📧 Email sent: ${info.messageId}`);
     return info;
 };
 
