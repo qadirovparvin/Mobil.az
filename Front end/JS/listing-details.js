@@ -310,6 +310,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 featNfc: 'NFC',
                 featWaterproof: 'Suya davamlılıq',
                 featWaterproofChip: 'Suya davamlı',
+                featShockproof: 'Zərbəyə davamlılıq',
+                featShockproofChip: 'Zərbəyə davamlı',
                 featFingerprint: 'Barmaq izi',
                 featMagsafe: 'MagSafe dəstəyi',
                 featAnc: 'Aktiv Küyboğma (ANC)',
@@ -407,6 +409,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 featNfc: 'NFC',
                 featWaterproof: 'Water Resistance',
                 featWaterproofChip: 'Waterproof',
+                featShockproof: 'Shock Resistance',
+                featShockproofChip: 'Shockproof',
                 featFingerprint: 'Fingerprint',
                 featMagsafe: 'MagSafe Support',
                 featAnc: 'Active Noise Cancellation (ANC)',
@@ -504,6 +508,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 featNfc: 'NFC',
                 featWaterproof: 'Водозащита',
                 featWaterproofChip: 'Водонепроницаемый',
+                featShockproof: 'Ударостойкость',
+                featShockproofChip: 'Ударопрочный',
                 featFingerprint: 'Отпечаток пальца',
                 featMagsafe: 'Поддержка MagSafe',
                 featAnc: 'Активное шумоподавление (ANC)',
@@ -1263,6 +1269,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 if (f.nfc)             addFeatureBadge('fas fa-wifi', t.featNfc);
                 if (f.fingerprint)     addFeatureBadge('fas fa-fingerprint', t.featFingerprint);
                 if (f.waterproof)      addFeatureBadge('fas fa-tint', t.featWaterproofChip);
+                if (f.shockproof)      addFeatureBadge('fas fa-shield-alt', t.featShockproofChip);
                 if (f.expandable)      addFeatureBadge('fas fa-sd-card', t.featExpandableChip);
                 if (f.magsafe)         addFeatureBadge('fas fa-magnet', t.featMagsafe);
                 if (f.anc)             addFeatureBadge('fas fa-volume-mute', t.featAnc);
@@ -1323,6 +1330,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const f = ad.specs?.features || {};
                 if (f.nfc)             addSpecRow(t.featNfc, t.varCheck);
                 if (f.waterproof)      addSpecRow(t.featWaterproof, t.varCheck);
+                if (f.shockproof)      addSpecRow(t.featShockproof, t.varCheck);
                 if (f.fingerprint)     addSpecRow(t.featFingerprint, t.varCheck);
                 if (f.magsafe)         addSpecRow(t.featMagsafe, t.varCheck);
                 if (f.anc)             addSpecRow(t.featAnc, t.varCheck);

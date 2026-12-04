@@ -90,6 +90,7 @@ const adSchema = new mongoose.Schema({
         features: {
             nfc:            { type: Boolean, default: false },
             waterproof:     { type: Boolean, default: false },
+            shockproof:     { type: Boolean, default: false },
             fingerprint:    { type: Boolean, default: false },
             expandable:     { type: Boolean, default: false },
             delivery:       { type: Boolean, default: false },

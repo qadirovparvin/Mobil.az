@@ -72,14 +72,14 @@ const getAds = async (req, res, next) => {
         validateAllowedFields(req.query, [
             'q', 'search', 'category', 'brand', 'model', 'city', 'condition',
             'minPrice', 'maxPrice', 'storage', 'memory', 'ram', 'color',
-            'screen', 'battery', 'nfc', 'waterproof', 'fingerprint',
+            'screen', 'battery', 'nfc', 'waterproof', 'shockproof', 'fingerprint',
             'expandable', 'delivery', 'seller', 'sellerType', 'promotionType',
             'author', 'sort', 'sortBy', 'page', 'limit'
         ], 'query');
         const {
             q, search, category, brand, model, city, condition,
             minPrice, maxPrice, storage, memory, ram, color,
-            screen, battery, nfc, waterproof, fingerprint,
+            screen, battery, nfc, waterproof, shockproof, fingerprint,
             expandable, delivery, seller, sellerType, promotionType,
             author, sort: querySort, sortBy,
             page = 1, limit = 20
@@ -229,6 +229,9 @@ const getAds = async (req, res, next) => {
         }
         if (waterproof === 'yes' || waterproof === 'true' || readBoolean(waterproof, { fieldName: 'waterproof' }) === true) {
             filter['specs.features.waterproof'] = true;
+        }
+        if (shockproof === 'yes' || shockproof === 'true' || readBoolean(shockproof, { fieldName: 'shockproof' }) === true) {
+            filter['specs.features.shockproof'] = true;
         }
         if (fingerprint === 'yes' || fingerprint === 'true' || readBoolean(fingerprint, { fieldName: 'fingerprint' }) === true) {
             filter['specs.features.fingerprint'] = true;

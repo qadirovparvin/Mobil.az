@@ -186,7 +186,8 @@ document.addEventListener('DOMContentLoaded', () => {
     function esc(v) {
         return String(v ?? '')
             .replace(/&/g,'&amp;').replace(/</g,'&lt;')
-            .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+            .replace(/>/g,'&gt;').replace(/"/g,'&quot;')
+            .replace(/'/g,'&#39;');
     }
 
     function fmtDate(v) {
@@ -656,7 +657,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             return `
             <tr data-uid="${esc(u._id)}" data-name="${name}">
-                <td><div class="user-cell" style="cursor:pointer;" onclick="window.openUserDetailModal('${esc(u._id)}')" title="Detallara baxmaq üçün klikləyin">
+                <td><div class="user-cell" style="cursor:pointer;" data-action="view-user" data-id="${esc(u._id)}" title="Detallara baxmaq üçün klikləyin">
                     <div class="user-avatar" style="background:${isSuperAdm?'rgba(245,158,11,0.2)':isAdm?'rgba(99,102,241,0.15)':''}; color:${isSuperAdm?'#f59e0b':isAdm?'#6366F1':''}">${esc((u.name||'?')[0].toUpperCase())}</div>
                     <span><strong>${name}</strong></span>
                 </div></td>
@@ -671,11 +672,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 <td>${fmtDate(u.createdAt)}</td>
                 <td>
                     <div class="action-btns" style="display:flex;align-items:center;gap:6px;">
-                        <button class="btn-icon" title="Detallı bax" onclick="window.openUserDetailModal('${esc(u._id)}')" style="color:var(--primary);">
+                        <button class="btn-icon" title="Detallı bax" data-action="view-user" data-id="${esc(u._id)}" style="color:var(--primary);">
                             <i class="fas fa-eye"></i>
                         </button>
                         <button class="btn-icon role-btn" title="${isSuperAdm ? 'Əsas Super Admin (Toxunulmazdır)' : isDeleted ? 'Silinmiş hesab' : isAdm ? 'Rolu dəyiş (Admin statusundan çıxar)' : 'Rolu dəyiş (Admin təyin et)'}"
-                            onclick="window.openRoleChangeModal('${esc(u._id)}', '${name}', '${esc(u.email||'')}', '${isAdm ? 'admin' : 'user'}')"
+                            data-action="role" data-id="${esc(u._id)}" data-email="${esc(u.email||'')}" data-role="${isAdm ? 'admin' : 'user'}"
                             ${isSuperAdm || isDeleted ? 'disabled' : ''}>
                             <i class="fas ${isSuperAdm ? 'fa-crown' : isAdm ? 'fa-user-shield' : 'fa-user-gear'}"></i>
                         </button>
@@ -685,11 +686,11 @@ document.addEventListener('DOMContentLoaded', () => {
                             <i class="fas ${isFroz?'fa-play':'fa-snowflake'}"></i>
                         </button>
                         ${!isBanned ? `
-                            <button onclick="banUser('${esc(u._id)}')" class="btn btn-danger btn-sm" ${isSuperAdm || isAdm || isDeleted ? 'disabled title="Ban edilmir"' : 'title="İstifadəçini banla"'}>
+                            <button data-action="ban" data-id="${esc(u._id)}" class="btn btn-danger btn-sm" ${isSuperAdm || isAdm || isDeleted ? 'disabled title="Ban edilmir"' : 'title="İstifadəçini banla"'}>
                                 <i class="fas fa-ban"></i> Ban
                             </button>
                         ` : `
-                            <button onclick="unbanUser('${esc(u._id)}')" class="btn btn-success btn-sm" ${isSuperAdm || isAdm || isDeleted ? 'disabled' : 'title="Banı qaldır"'}>
+                            <button data-action="unban" data-id="${esc(u._id)}" class="btn btn-success btn-sm" ${isSuperAdm || isAdm || isDeleted ? 'disabled' : 'title="Banı qaldır"'}>
                                 <i class="fas fa-check"></i> Unban
                             </button>
                         `}
@@ -839,6 +840,18 @@ document.addEventListener('DOMContentLoaded', () => {
             const id     = btn.dataset.id;
             const row    = btn.closest('tr');
             const name   = row?.dataset.name || 'İstifadəçi';
+
+            // ── İstifadəçi detalları / rol / ban (inline onclick əvəzinə təhlükəsiz data-action) ──
+            if (action === 'view-user') {
+                window.openUserDetailModal(id);
+                return;
+            }
+            if (action === 'role') {
+                window.openRoleChangeModal(id, name, btn.dataset.email || '', btn.dataset.role || 'user');
+                return;
+            }
+            if (action === 'ban')  { await window.banUser(id);   return; }
+            if (action === 'unban') { await window.unbanUser(id); return; }
 
             if (action === 'delete-user') {
                 const ok = await confirm('İstifadəçini sil', `"${name}" silinsin? Bu əməliyyat geri alına bilməz.`);
@@ -1090,22 +1103,27 @@ document.addEventListener('DOMContentLoaded', () => {
                 <td>
                     <div class="action-btns" style="display:flex;align-items:center;gap:6px;">
                         ${hasPromoReq ? `
-                            <button class="btn-icon" style="background:rgba(245,158,11,0.2);color:#f59e0b;border:1px solid rgba(245,158,11,0.4);" title="${reqPromoType} Sorğusunu Təsdiqlə" onclick="window.approvePromoRequest('${esc(a._id)}', '${reqPromoType}', '${title}')">
+                            <button class="btn-icon" style="background:rgba(245,158,11,0.2);color:#f59e0b;border:1px solid rgba(245,158,11,0.4);" title="${esc(String(reqPromoType))} Sorğusunu Təsdiqlə" data-action="approve-promo" data-id="${esc(a._id)}" data-type="${esc(String(reqPromoType))}">
                                 <i class="fas fa-crown"></i>
                             </button>
-                            <button class="btn-icon" style="background:rgba(239,68,68,0.15);color:#ef4444;border:1px solid rgba(239,68,68,0.3);" title="Promo Sorğusunu Rədd et" onclick="window.rejectPromoRequest('${esc(a._id)}', '${title}')">
+                            <button class="btn-icon" style="background:rgba(239,68,68,0.15);color:#ef4444;border:1px solid rgba(239,68,68,0.3);" title="Promo Sorğusunu Rədd et" data-action="reject-promo" data-id="${esc(a._id)}">
                                 <i class="fas fa-ban"></i>
                             </button>
                         ` : ''}
-                        <button class="btn-icon promo" title="Promosiya təyin et (VIP / PRO)" onclick="window.openPromoteAdModal('${esc(a._id)}', '${title}', '${promo}')">
+                        <button class="btn-icon promo" title="Promosiya təyin et (VIP / PRO)" data-action="promote" data-id="${esc(a._id)}" data-promo="${promo}">
                             <i class="fas fa-crown"></i>
                         </button>
-                        <button class="btn-icon approve" title="${stLower === 'pending' ? 'Normal Elanı Təsdiqlə (Aktiv et)' : 'Təsdiqlə'}" data-action="approve-ad" data-id="${esc(a._id)}">
+                        ${/* BUG 3 düzəlişi: Təsdiqlə/Rədd yalnız məntiqli statuslarda göstərilir */''}
+                        ${(stLower === 'pending' || stLower === 'rejected') ? `
+                        <button class="btn-icon approve" title="${stLower === 'pending' ? 'Normal Elanı Təsdiqlə (Aktiv et)' : 'Yenidən Aktivləşdir'}" data-action="approve-ad" data-id="${esc(a._id)}">
                             <i class="fas fa-check"></i>
                         </button>
-                        <button class="btn-icon reject" title="${stLower === 'pending' ? 'Normal Elanı Rədd et' : 'Rədd et'}" data-action="reject-ad" data-id="${esc(a._id)}">
+                        ` : ''}
+                        ${stLower === 'pending' ? `
+                        <button class="btn-icon reject" title="Normal Elanı Rədd et" data-action="reject-ad" data-id="${esc(a._id)}">
                             <i class="fas fa-xmark"></i>
                         </button>
+                        ` : ''}
                         <button class="btn-icon delete" title="Sil" data-action="delete-ad" data-id="${esc(a._id)}">
                             <i class="fas fa-trash-can"></i>
                         </button>
@@ -1216,6 +1234,42 @@ document.addEventListener('DOMContentLoaded', () => {
             const id     = btn.dataset.id;
             const row    = btn.closest('tr');
             const title  = row?.dataset.title || 'Elan';
+
+            // ── Promo sorğuları (inline onclick əvəzinə təhlükəsiz data-action) ──
+            if (action === 'approve-promo') {
+                const type = btn.dataset.type || 'VIP';
+                const ok = await confirm('Promo Sorğusunu Təsdiqlə', `"${title || 'Bu elan'}" üçün ${type} statusu təsdiqlənsin?`);
+                if (!ok) return;
+                try {
+                    await adminApi(`ads/${id}/approve-promo`, {
+                        method: 'PUT',
+                        body: JSON.stringify({ promotionType: type })
+                    });
+                    toast(`Elan uğurla ${type} statusuna yüksəldildi!`, 'success');
+                    await window.loadAllData();
+                } catch(err) {
+                    toast(err.message || 'Xəta baş verdi', 'error');
+                }
+                return;
+            }
+
+            if (action === 'reject-promo') {
+                const ok = await confirm('Promo Sorğusunu Rədd et', `"${title || 'Bu elan'}" üçün promo sorğusu rədd edilsin?`);
+                if (!ok) return;
+                try {
+                    await adminApi(`ads/${id}/reject-promo`, { method: 'PUT' });
+                    toast('Promo sorğusu rədd edildi.', 'info');
+                    await window.loadAllData();
+                } catch(err) {
+                    toast(err.message || 'Xəta baş verdi', 'error');
+                }
+                return;
+            }
+
+            if (action === 'promote') {
+                window.openPromoteAdModal(id, title, btn.dataset.promo || 'none');
+                return;
+            }
 
             if (action === 'approve-ad') {
                 try {

@@ -1362,8 +1362,9 @@ function populateFormWithAd(ad) {
         const el = document.getElementById(featKey);
         if (el) el.checked = !!f[featKey];
       });
+      // Zərbəyə davamlı ayrı sahədir — waterproof ilə QARIŞDIRILMIR
       if (document.getElementById('caseShockproof')) {
-        document.getElementById('caseShockproof').checked = !!(f.waterproof || f.shockproof);
+        document.getElementById('caseShockproof').checked = !!f.shockproof;
       }
       if (document.getElementById('pbWireless')) {
         document.getElementById('pbWireless').checked = !!f.wirelessCharge;
@@ -1876,7 +1877,10 @@ if (adFormEl) {
         features: {
           nfc:            Boolean(document.getElementById('nfc')?.checked),
           fingerprint:    Boolean(document.getElementById('fingerprint')?.checked),
-          waterproof:     Boolean(document.getElementById('waterproof')?.checked || document.getElementById('caseShockproof')?.checked),
+          // Suya davamlı və Zərbəyə davamlı FƏRQLİ xüsusiyyətlərdir — ayrı-ayrı saxlanır
+          // (əvvəllər hər ikisi OR lanıb waterproof-a yazılırdı → məlumat itkisi)
+          waterproof:     Boolean(document.getElementById('waterproof')?.checked),
+          shockproof:     Boolean(document.getElementById('caseShockproof')?.checked),
           expandable:     Boolean(document.getElementById('expandable')?.checked),
           delivery:       Boolean(document.getElementById('delivery')?.checked),
           magsafe:        Boolean(document.getElementById('magsafe')?.checked),

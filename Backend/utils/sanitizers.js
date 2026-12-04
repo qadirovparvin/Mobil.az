@@ -63,7 +63,7 @@ const ALLOWED_SPEC_FIELDS = [
     'material', 'connectionType', 'headphoneType', 'power', 'portType', 'cableType', 'cableLength', 'glassType'
 ];
 const ALLOWED_FEATURE_FIELDS = [
-    'nfc', 'waterproof', 'fingerprint', 'expandable', 'delivery',
+    'nfc', 'waterproof', 'shockproof', 'fingerprint', 'expandable', 'delivery',
     'magsafe', 'microphone', 'anc', 'fastCharge', 'wirelessCharge', 'oleophobic', 'stylus', 'simCard'
 ];
 
