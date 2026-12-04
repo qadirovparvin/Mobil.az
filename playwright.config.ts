@@ -8,7 +8,9 @@ const BASE_URL = process.env.BASE_URL || `http://127.0.0.1:${DEFAULT_PORT}`;
 const BACKEND_URL = process.env.BACKEND_URL || 'http://localhost:5000';
 
 export default defineConfig({
-  testDir: './tests/e2e',
+  // Keep the existing suite discoverable and include the standalone five-user flow.
+  testDir: './',
+  testMatch: ['tests/e2e/**/*.spec.ts', 'tests/e2e/**/*.spec.js', 'e2e/**/*.spec.js'],
   timeout: 30 * 1000,
   expect: {
     timeout: 5000,

@@ -311,8 +311,8 @@ const grantReferralReward = async (newUserId) => {
 // @access  Public
 const register = async (req, res, next) => {
     try {
-        validateAllowedFields(req.body, ['name', 'lastName', 'email', 'password', 'phone', 'referralCode', 'deviceLabel'], 'body');
-        const { name, lastName, email, password, phone, referralCode } = req.body;
+        validateAllowedFields(req.body, ['name', 'lastName', 'email', 'password', 'phone', 'referralCode', 'deviceLabel', 'emailOtpToken', 'phoneOtpToken'], 'body');
+        const { name, lastName, email, password, phone, referralCode, emailOtpToken, phoneOtpToken } = req.body;
         const normalizedEmail = email ? normalizeEmailStrict(email) : '';
         const normalizedPhone = phone ? normalizePhone(readString(phone, { fieldName: 'phone', maxLength: 40 })) : '';
 
@@ -363,6 +363,25 @@ const register = async (req, res, next) => {
             }
         }
 
+        // ── OTP ilə əvvəlcədən təsdiq (qeydiyyat UI axını):
+        // verify-otp registerToken buraxmışdırsa hesab birbaşa isVerified=true yaradılır.
+        let verifiedByOtp = false;
+        const otpTokenHash = (token) => crypto.createHash('sha256').update(String(token)).digest('hex');
+        if (emailOtpToken && normalizedEmail) {
+            const otpRec = await Otp.findOne({ identifier: normalizedEmail, type: 'email' });
+            if (!otpRec || otpRec.codeHash !== otpTokenHash(emailOtpToken) || !otpRec.expiresAt || otpRec.expiresAt < new Date()) {
+                return res.status(400).json({ message: 'Email OTP təsdiqi etibarsızdır — kodu yenidən daxil edin' });
+            }
+            verifiedByOtp = true;
+        }
+        if (phoneOtpToken && normalizedPhone) {
+            const otpRec = await Otp.findOne({ identifier: normalizedPhone, type: 'sms' });
+            if (!otpRec || otpRec.codeHash !== otpTokenHash(phoneOtpToken) || !otpRec.expiresAt || otpRec.expiresAt < new Date()) {
+                return res.status(400).json({ message: 'Telefon OTP təsdiqi etibarsızdır — kodu yenidən daxil edin' });
+            }
+            verifiedByOtp = true;
+        }
+
         const verifyToken = crypto.randomBytes(32).toString('hex');
 
         const user = await User.create({
@@ -372,15 +391,30 @@ const register = async (req, res, next) => {
             password: hashedPassword,
             phone: normalizedPhone || undefined,
             referredBy: referrer ? referrer._id : null,
-            unverifiedExpiresAt: new Date(Date.now() + EMAIL_VERIFY_TOKEN_TTL_MS),
-            emailVerificationToken: hashToken(verifyToken),
-            emailVerificationTokenExpiry: new Date(Date.now() + EMAIL_VERIFY_TOKEN_TTL_MS)
+            // OTP ilə təsdiqlənib → birbaşa verified (unverified TTL-i bağlı deyil)
+            ...((verifiedByOtp)
+                ? { isVerified: true, unverifiedExpiresAt: null }
+                : {
+                    unverifiedExpiresAt: new Date(Date.now() + EMAIL_VERIFY_TOKEN_TTL_MS),
+                    emailVerificationToken: hashToken(verifyToken),
+                    emailVerificationTokenExpiry: new Date(Date.now() + EMAIL_VERIFY_TOKEN_TTL_MS)
+                })
         });
 
-        // DEBUG: qeydiyyat uğurla DB-yə yazıldı — admin panel "görmür" şikayətləri üçün iz
-        console.log(`[register] ✅ İstifadəçi DB-yə yazıldı: id=${user._id} | emailHash=${hashToken(normalizedEmail || normalizedPhone).slice(0, 12)} | DB=${mongoose.connection.host}/${mongoose.connection.name} | status=${user.status} | verified=${user.isVerified}`);
+        // OTP qeydlərini təmizlə (bir dəfə istifadə)
+        if (verifiedByOtp) {
+            await Otp.deleteMany({
+                $or: [
+                    ...(normalizedEmail ? [{ identifier: normalizedEmail, type: 'email' }] : []),
+                    ...(normalizedPhone ? [{ identifier: normalizedPhone, type: 'sms' }] : [])
+                ]
+            });
+        }
 
-        if (normalizedEmail) {
+        // DEBUG: qeydiyyat uğurla DB-yə yazıldı — admin panel "görmür" şikayətləri üçün iz
+        console.log(`[register] ✅ İstifadəçi DB-yə yazıldı: id=${user._id} | emailHash=${hashToken(normalizedEmail || normalizedPhone).slice(0, 12)} | DB=${mongoose.connection.host}/${mongoose.connection.name} | status=${user.status} | verified=${user.isVerified} | otpVerified=${verifiedByOtp}`);
+
+        if (normalizedEmail && !verifiedByOtp) {
             await sendVerificationEmail(normalizedEmail, verifyToken);
         }
 
@@ -774,6 +808,11 @@ function mockSendOtp(identifier, code, type) {
     }
 }
 
+// ── OTP pulsuz rejim: provayder açarı yoxdursa kod konsola + UI-da göstərilir.
+// Ödənişli provayder qoşulanda (OTP_PROVIDER env) bu rejim avtomatik sönmür —
+// yoxlama hər halda API ilə gedir, fake bypass yoxdur.
+const OTP_FREE_MODE = !process.env.OTP_PROVIDER;
+
 // @desc    Send OTP code (SMS or Email)
 // @route   POST /api/auth/send-otp
 // @access  Public
@@ -787,11 +826,15 @@ const sendOtp = async (req, res, next) => {
         if (!['sms', 'email'].includes(type)) {
             return res.status(400).json({ message: 'Tip "sms" və ya "email" olmalıdır' });
         }
-        if (type === 'email' && !isEmailConfigured() && process.env.NODE_ENV === 'production') {
-            return res.status(503).json({ message: 'Email xidməti hazırda aktiv deyil' });
-        }
-        if (type === 'sms' && !isSmsConfigured() && process.env.NODE_ENV === 'production') {
-            return res.status(503).json({ message: 'SMS xidməti hazırda aktiv deyil' });
+        // Pulsuz rejimdə provayder olmadan da OTP işləyir (kod konsola + UI-a verilir).
+        // OTP_PROVIDER qurulubsa amma provayder konfiqurasiyası yoxdursa → 503.
+        if (!OTP_FREE_MODE) {
+            if (type === 'email' && !isEmailConfigured()) {
+                return res.status(503).json({ message: 'Email xidməti hazırda aktiv deyil' });
+            }
+            if (type === 'sms' && !isSmsConfigured()) {
+                return res.status(503).json({ message: 'SMS xidməti hazırda aktiv deyil' });
+            }
         }
 
         const cleanIdentifier = type === 'email'
@@ -832,7 +875,7 @@ const sendOtp = async (req, res, next) => {
         await Otp.create({
             identifier: cleanIdentifier,
             codeHash,
-            plainCode: process.env.NODE_ENV !== 'production' ? code : undefined,
+            plainCode: (process.env.NODE_ENV !== 'production' || OTP_FREE_MODE) ? code : undefined,
             type,
             expiresAt: new Date(Date.now() + 5 * 60 * 1000)
         });
@@ -856,7 +899,9 @@ const sendOtp = async (req, res, next) => {
         const isDev = process.env.NODE_ENV !== 'production';
         res.json({
             message: type === 'sms' ? 'SMS kodu göndərildi' : 'Email kodu göndərildi',
-            ...(isDev ? { devCode: code } : {})
+            // Pulsuz rejim: kod UI-da göstərilir (yoxlama yenə API ilə — fake bypass YOXDUR)
+            ...(isDev || OTP_FREE_MODE ? { devCode: code } : {}),
+            freeMode: OTP_FREE_MODE
         });
     } catch (error) {
         next(error);
@@ -907,12 +952,27 @@ const verifyOtp = async (req, res, next) => {
         }
 
         await clearOtpAttempts(cleanIdentifier);
-        await Otp.deleteMany({ identifier: cleanIdentifier, type });
 
-        // Auto-verify account if identifier matches a user
         const userToVerify = await User.findOne({
             $or: [{ email: cleanIdentifier }, { phone: cleanIdentifier }]
         }).select('+password +refreshTokens +twoFactorSecret +twoFactorRecoveryCodes +twoFactorLastUsedStep +twoFactorFailures +twoFactorLockedUntil');
+
+        // ── Qeydiyyat əvvəli təsdiq (istifadəçi hələ yaradılmayıb):
+        // bir dəfəlik registerToken buraxırıq — register sorğusu bununla gəlirsə
+        // hesab isVerified=true kimi yaradılır. Token Otp qeydində saxlanılır
+        // (klient uydura bilməz, 10 dəqiqə ərzində bir dəfə istifadə olunur).
+        if (purpose === 'register' && !userToVerify) {
+            const registerToken = crypto.randomBytes(24).toString('hex');
+            const registerTokenHash = crypto.createHash('sha256').update(registerToken).digest('hex');
+            await Otp.deleteMany({ identifier: cleanIdentifier, type });
+            await Otp.create({
+                identifier: cleanIdentifier,
+                codeHash: registerTokenHash,
+                type,
+                expiresAt: new Date(Date.now() + 10 * 60 * 1000)
+            });
+            return res.json({ message: 'Kod təsdiqləndi', verified: true, registerToken });
+        }
 
         if (userToVerify && !userToVerify.isVerified) {
             userToVerify.isVerified = true;
@@ -952,6 +1012,12 @@ const verifyOtp = async (req, res, next) => {
             await issueRefreshToken(userToVerify, req, res, isRemember);
             const accessToken = generateAccessToken(userToVerify, isRemember);
             return res.json(buildAuthResponse(userToVerify, accessToken, isRemember));
+        }
+
+        // Qeydiyyat axını bitdikdən sonra OTP qeydini təmizlə (mövcud istifadəçi yoxdur →
+        // registerToken branch-da silinib; burada isə adi axın üçün silinir)
+        if (!userToVerify) {
+            await Otp.deleteMany({ identifier: cleanIdentifier, type });
         }
 
         res.json({ message: 'Kod təsdiqləndi', verified: true });

@@ -1153,6 +1153,7 @@ async function sendSignupSMS() {
 
     try {
         if (SMS_DEV_MODE) {
+            // LOCAL DEV: SMS xidməti yoxdur — OTP addımı keçilir (yalnız localhost!)
             showToast('Dev rejim: SMS bypass edildi, birbaşa şifrə təyininə keçid edilir', 'info');
             const s1 = document.getElementById('phoneSignupStep1');
             if (s1) s1.style.display = 'none';
@@ -1174,12 +1175,39 @@ async function sendSignupSMS() {
             return;
         }
 
-        await new Promise(r => setTimeout(r, 1200));
+        // PRODUCTION: REAL OTP göndərişi (pulsuz rejimdə devCode UI-da göstərilir)
+        const apiBase = (window.API_URL || window.API_BASE || (window.location && window.location.origin ? `${window.location.origin}/api` : 'http://localhost:5000/api')).replace(/\/+$/, '');
+        const res = await fetch(`${apiBase}/auth/send-otp`, {
+            method: 'POST',
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ identifier: phone, type: 'sms', purpose: 'register' })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+            showToast(data.message || 'SMS kodu göndərilə bilmədi. Yenidən cəhd edin.', 'error');
+            return;
+        }
+
+        sessionStorage.setItem('signupOtpRegisterToken', data.registerToken || '');
+        sessionStorage.setItem('signupOtpVerified', 'false');
+
         document.getElementById('signupPhoneDisplay').textContent = phone;
         document.getElementById('phoneSignupStep1').style.display = 'none';
         document.getElementById('phoneSignupStep2').classList.add('visible');
         wireOtpInputs('signupSmsOtpInputs');
         startCountdown('signupSmsTimer', 'signupSmsResendBtn');
+
+        if (data.devCode) {
+            console.log('[OTP] Test kodu (pulsuz rejim):', data.devCode, '→', phone);
+            showToast(`Test kodu: ${data.devCode} (pulsuz rejim)`, 'info');
+            const hintEl = document.getElementById('signupSmsDevCode');
+            if (hintEl) {
+                hintEl.innerHTML = `🧪 Test kodu: <strong>${data.devCode}</strong> <small>(pulsuz rejim)</small>`;
+                hintEl.style.display = 'block';
+            }
+        }
+
         showToast('SMS kodu göndərildi!', 'success');
         updateStepDots(2);
     } catch (e) {
@@ -1191,8 +1219,8 @@ async function sendSignupSMS() {
 
 function resendSignupSMS() {
     clearOtp('signupSmsOtpInputs');
-    startCountdown('signupSmsTimer', 'signupSmsResendBtn');
-    showToast('SMS kodu yenidən göndərildi', 'info');
+    sessionStorage.setItem('signupOtpVerified', 'false');
+    sendSignupSMS();
 }
 
 function backToPhoneStep1() {
@@ -1206,18 +1234,39 @@ async function verifySignupSMS() {
     const otp = getOtpValue('signupSmsOtpInputs');
     if (otp.length < 6) { showToast('6 rəqəmli kodu daxil edin', 'error'); return; }
 
+    const phoneDisplay = document.getElementById('signupPhoneDisplay')?.textContent || '';
+    if (!phoneDisplay) { showToast('Nömrə tapılmadı — addım 1-ə qayıdın', 'error'); return; }
+
     const btn = document.getElementById('verifyPhoneSignupBtn');
     setLoading(btn, true);
 
     try {
-        await new Promise(r => setTimeout(r, 1000));
-        // In production, verify with API: POST /api/auth/verify-phone { phone, otp }
+        // REAL OTP yoxlaması: POST /api/auth/verify-otp
+        const apiBase = (window.API_URL || window.API_BASE || (window.location && window.location.origin ? `${window.location.origin}/api` : 'http://localhost:5000/api')).replace(/\/+$/, '');
+        const res = await fetch(`${apiBase}/auth/verify-otp`, {
+            method: 'POST',
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ identifier: phoneDisplay, code: otp, type: 'sms', purpose: 'register' })
+        });
+        const data = await res.json().catch(() => ({}));
+
+        if (!res.ok || data.verified !== true) {
+            showToast(data.message || 'Kod yanlışdır', 'error');
+            return;
+        }
+
+        if (data.registerToken) {
+            sessionStorage.setItem('signupOtpRegisterToken', data.registerToken);
+        }
+        sessionStorage.setItem('signupOtpVerified', 'true');
+
         document.getElementById('phoneSignupStep2').classList.remove('visible');
         document.getElementById('phoneSignupStep3').classList.add('visible');
         showToast('Nömrəniz uğurla təsdiqləndi!', 'success');
         updateStepDots(3);
     } catch (e) {
-        showToast('Yanlış kod. Yenidən cəhd edin.', 'error');
+        showToast('Kod yanlışdır. Yenidən cəhd edin.', 'error');
     } finally {
         setLoading(btn, false);
     }
@@ -1236,12 +1285,42 @@ async function sendSignupEmail() {
     setLoading(btn, true);
 
     try {
-        await new Promise(r => setTimeout(r, 1200));
+        // REAL OTP: POST /api/auth/send-otp (pulsuz rejimdə devCode qayıdır)
+        const apiBase = (window.API_URL || window.API_BASE || (window.location && window.location.origin ? `${window.location.origin}/api` : 'http://localhost:5000/api')).replace(/\/+$/, '');
+        const res = await fetch(`${apiBase}/auth/send-otp`, {
+            method: 'POST',
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ identifier: email, type: 'email', purpose: 'register' })
+        });
+        const data = await res.json().catch(() => ({}));
+
+        if (!res.ok) {
+            showToast(data.message || 'Kod göndərilə bilmədi. Yenidən cəhd edin.', 'error');
+            return;
+        }
+
+        // OTP təsdiq tokenini saxla (register son addımda göndərilir)
+        sessionStorage.setItem('signupOtpRegisterToken', data.registerToken || '');
+        sessionStorage.setItem('signupOtpVerified', 'false');
+
         document.getElementById('signupEmailDisplay').textContent = email;
         document.getElementById('emailSignupStep1').style.display = 'none';
         document.getElementById('emailSignupStep2').classList.add('visible');
         wireOtpInputs('signupEmailOtpInputs');
         startCountdown('signupEmailTimer', 'signupEmailResendBtn');
+
+        // Pulsuz rejim: kod UI-da göstərilir (yoxlama yenə API ilə gedir)
+        if (data.devCode) {
+            console.log('[OTP] Test kodu (pulsuz rejim):', data.devCode, '→', email);
+            showToast(`Test kodu: ${data.devCode} (pulsuz rejim)`, 'info');
+            const hintEl = document.getElementById('signupEmailDevCode');
+            if (hintEl) {
+                hintEl.innerHTML = `🧪 Test kodu: <strong>${data.devCode}</strong> <small>(pulsuz rejim)</small>`;
+                hintEl.style.display = 'block';
+            }
+        }
+
         showToast('Email kodu göndərildi!', 'success');
         updateStepDots(2);
     } catch (e) {
@@ -1253,8 +1332,8 @@ async function sendSignupEmail() {
 
 function resendSignupEmail() {
     clearOtp('signupEmailOtpInputs');
-    startCountdown('signupEmailTimer', 'signupEmailResendBtn');
-    showToast('Email kodu yenidən göndərildi', 'info');
+    sessionStorage.setItem('signupOtpVerified', 'false');
+    sendSignupEmail();
 }
 
 function backToEmailSignupStep1() {
@@ -1268,17 +1347,41 @@ async function verifySignupEmail() {
     const otp = getOtpValue('signupEmailOtpInputs');
     if (otp.length < 6) { showToast('6 rəqəmli kodu daxil edin', 'error'); return; }
 
+    const email = document.getElementById('signupEmailVerify')?.value.trim();
+    if (!email) { showToast('Email tapılmadı — addım 1-ə qayıdın', 'error'); return; }
+
     const btn = document.getElementById('verifyEmailSignupBtn');
     setLoading(btn, true);
 
     try {
-        await new Promise(r => setTimeout(r, 1000));
+        // REAL OTP yoxlaması: POST /api/auth/verify-otp
+        const apiBase = (window.API_URL || window.API_BASE || (window.location && window.location.origin ? `${window.location.origin}/api` : 'http://localhost:5000/api')).replace(/\/+$/, '');
+        const res = await fetch(`${apiBase}/auth/verify-otp`, {
+            method: 'POST',
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ identifier: email, code: otp, type: 'email', purpose: 'register' })
+        });
+        const data = await res.json().catch(() => ({}));
+
+        // YALNIZ server verified:true cavabından sonra növbəti addıma keçirik
+        if (!res.ok || data.verified !== true) {
+            showToast(data.message || 'Kod yanlışdır', 'error');
+            return;
+        }
+
+        // Register son addımda bu tokeni göndəririk → hesab isVerified=true yaradılır
+        if (data.registerToken) {
+            sessionStorage.setItem('signupOtpRegisterToken', data.registerToken);
+        }
+        sessionStorage.setItem('signupOtpVerified', 'true');
+
         document.getElementById('emailSignupStep2').classList.remove('visible');
         document.getElementById('emailSignupStep3').classList.add('visible');
         showToast('Email uğurla təsdiqləndi!', 'success');
         updateStepDots(3);
     } catch (e) {
-        showToast('Yanlış kod. Yenidən cəhd edin.', 'error');
+        showToast('Kod yanlışdır. Yenidən cəhd edin.', 'error');
     } finally {
         setLoading(btn, false);
     }
@@ -1551,6 +1654,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     phone: phoneCheck.fullPhone,
                     email: document.getElementById('signupEmailOptional')?.value.trim() || undefined,
                     password: pwd,
+                    // OTP ilə təsdiqlənmiş telefon — hesab isVerified=true yaradılır
+                    phoneOtpToken: sessionStorage.getItem('signupOtpRegisterToken') || undefined,
                     ...(refCode ? { referralCode: refCode } : {})
                 };
                 const res = await fetch(`${window.API_URL}/auth/register`, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -1600,6 +1705,8 @@ document.addEventListener('DOMContentLoaded', () => {
                         return chk.valid ? chk.fullPhone : undefined;
                     })(),
                     password: pwd,
+                    // OTP ilə təsdiqlənmiş email — hesab isVerified=true yaradılır
+                    emailOtpToken: sessionStorage.getItem('signupOtpRegisterToken') || undefined,
                     ...(refCode ? { referralCode: refCode } : {})
                 };
                 const res = await fetch(`${window.API_URL}/auth/register`, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });

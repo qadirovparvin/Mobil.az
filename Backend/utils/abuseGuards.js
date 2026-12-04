@@ -114,6 +114,16 @@ const verificationIdentifierLimiter = createIdentifierLimiter({
     message: 'Təsdiqləmə kodu üçün bir az gözləyin.'
 });
 
+// verify-otp üçün: cooldown yoxdur (yanlış koddan dərhal sonra düzəltmək olmalıdır),
+// amma 15 dəq/3 sorğu limiti qalır (kod sınaqlarını məhdudlaşdırır)
+const verifyIdentifierLimiter = createIdentifierLimiter({
+    getIdentifier: (req) => req.body?.identifier || req.body?.email || req.body?.phone,
+    windowMs: Number(process.env.VERIFICATION_RATE_WINDOW_MS || 15 * 60 * 1000),
+    max: Number(process.env.VERIFICATION_IDENTIFIER_RATE_LIMIT || 3),
+    cooldownMs: 0,
+    message: 'Təsdiqləmə sorğuları məhdudlaşdırılıb. Bir az sonra yenidən cəhd edin.'
+});
+
 const accountChangeLimiter = createIpLimiter({
     windowMs: Number(process.env.ACCOUNT_CHANGE_RATE_WINDOW_MS || 15 * 60 * 1000),
     max: Number(process.env.ACCOUNT_CHANGE_RATE_LIMIT || 10),
@@ -127,6 +137,7 @@ module.exports = {
     hashIdentifier,
     registrationIdentifierLimiter,
     registrationIpLimiter,
+    verifyIdentifierLimiter,
     verificationIdentifierLimiter,
     verificationIpLimiter
 };

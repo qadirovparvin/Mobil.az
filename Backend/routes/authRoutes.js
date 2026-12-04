@@ -6,7 +6,8 @@ const { csrfProtection, csrfTokenHandler, validateOrigin } = require('../middlew
 const {
     accountChangeLimiter,
     registrationIdentifierLimiter,
-    verificationIdentifierLimiter
+    verificationIdentifierLimiter,
+    verifyIdentifierLimiter
 } = require('../utils/abuseGuards');
 const {
     register, login, refreshToken, logout, logoutAll, getMe,
@@ -32,8 +33,11 @@ router.get('/verify-email', verifyEmailLink);
 router.post('/resend-verification', verificationIdentifierLimiter, resendVerificationEmail);
 
 // OTP
-router.post('/send-otp',   verificationIdentifierLimiter, sendOtp);
-router.post('/verify-otp', verificationIdentifierLimiter, verifyOtp);
+// send-otp: identifier limiter + 60s resend cooldown (spam qoruması)
+router.post('/send-otp',    verificationIdentifierLimiter, sendOtp);
+// verify-otp: cooldown YOXDUR — istifadəçi yanlış kodu dərhal düzəldib yenidən
+// göndərə bilsin. Brute-force qoruması attempts-lock ilədir (5 yanlış → 15 dəq).
+router.post('/verify-otp',  verifyIdentifierLimiter, verifyOtp);
 if (process.env.NODE_ENV !== 'production') {
     router.get('/mock-otp/:identifier', getMockOtp); // Development only
 }
