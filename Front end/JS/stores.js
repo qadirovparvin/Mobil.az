@@ -166,91 +166,67 @@ function initEarlyStoreModal() {
 
   let isSubmitting = false;
 
-  // Kanal nəticələrini success kartında göstər — DÜRÜST statuslar
-  // (provayder açarı yoxdursa "göndərildi" yazmırıq)
-  function renderChannelStatuses(channels) {
-    const emailStatus = channels.userEmail || 'pending';
-    const smsStatus = channels.sms || 'pending';
-    const waStatus = channels.whatsapp || 'pending';
+  // Nəticə kartını göstər — istifadəçiyə YALNIZ nəticə görünür:
+  //   email REAL göndərilibsə → yaşıl "Təsdiq emaili göndərildi"
+  //   göndərilə bilmibsə → sarı dürüst bildiriş + əlaqə məlumatı
+  // (SMS/WhatsApp statusları DAHİLİ admin bildirişləridir — istifadəçiyə göstərilmir)
+  function renderResult(channels, userEmail) {
+    const emailSent = channels.userEmail === 'sent';
 
-    const setStatus = (id, text, cls) => {
-      const el = document.getElementById(id);
-      if (!el) return;
-      el.textContent = text;
-      el.className = `channel-status ${cls}`;
-    };
-
-    // EMAIL — həqiqi göndərilibsə ✅ Göndərildi, əks halda Simulyasiya
-    if (emailStatus === 'sent') {
-      setStatus('successChannelEmail', '✓ Göndərildi', 'is-sent');
-    } else if (emailStatus === 'failed') {
-      setStatus('successChannelEmail', 'Alınmadı', 'is-failed');
-    } else {
-      setStatus('successChannelEmail', 'Simulyasiya', 'is-simulated');
-    }
-
-    // Email izahı — simulyasiya halında "göndərildi" yazmırıq (dürüst mətn)
+    const icon   = document.getElementById('successIcon');
+    const title  = document.getElementById('successTitle');
+    const subtitle = document.getElementById('successSubtitle');
+    const note   = document.getElementById('successChannelNote');
     const emailNote = document.getElementById('successEmailNote');
-    if (emailNote) {
-      const currentEmail = document.getElementById('successTargetEmail');
-      const emailValue = currentEmail ? currentEmail.textContent : '';
-      const strong = document.createElement('strong');
-      strong.id = 'successTargetEmail';
-      strong.textContent = emailValue;
-      const before = document.createTextNode(
-        emailStatus === 'sent'
-          ? 'Təsdiq bildirişi '
-          : (emailStatus === 'failed'
-              ? 'Email göndərilə bilmədi. Müraciətiniz '
-              : 'Email konfiqurasiyası yoxdur — simulyasiya edildi. Müraciətiniz ')
-      );
-      const after = document.createTextNode(
-        emailStatus === 'sent'
-          ? ' ünvanına göndərildi. Rəsmi mağazalar açılan kimi qeydiyyat linki bu emailə göndəriləcək.'
-          : ' ünvanı ilə qeydə alındı.'
-      );
-      emailNote.replaceChildren(before, strong, after);
-    }
 
-    // SMS / WhatsApp — pulsuz rejimdə "konfiqurasiya gözləyir"
-    const optionalLabel = (status) => {
-      if (status === 'sent') return { text: '✓ Göndərildi', cls: 'is-sent' };
-      if (status === 'failed') return { text: 'Alınmadı', cls: 'is-failed' };
-      if (status === 'skipped') return { text: 'Nömrə formatı yanlış', cls: 'is-skipped' };
-      return { text: '⏳ Konfiqurasiya gözləyir (pulsuz rejim)', cls: 'is-simulated' };
-    };
+    // İkon + başlıq
+    if (icon) icon.className = `success-icon ${emailSent ? '' : 'is-warn'}`;
+    if (title) title.textContent = 'Müraciət göndərildi!';
+    if (icon) icon.innerHTML = emailSent
+      ? '<i class="fas fa-check-circle"></i>'
+      : '<i class="fas fa-envelope-circle-check"></i>';
 
-    const sms = optionalLabel(smsStatus);
-    setStatus('successChannelSms', sms.text, sms.cls);
-
-    const wa = optionalLabel(waStatus);
-    setStatus('successChannelWhatsapp', wa.text, wa.cls);
-
-    // Alt başlıq — yalnız həqiqətən hamısı göndərilibsə "3 kanal" yazırıq
-    const subtitle = document.querySelector('#preRegisterSuccessBox .success-subtitle');
+    // Alt başlıq
     if (subtitle) {
-      const allSent = emailStatus === 'sent' && smsStatus === 'sent' && waStatus === 'sent';
-      const emailSent = emailStatus === 'sent';
-      if (allSent) {
+      if (emailSent) {
         subtitle.className = 'success-subtitle';
-        subtitle.innerHTML = '<i class="fas fa-check"></i> 3 kanal üzrə bildiriş getdi';
-      } else if (emailSent) {
-        subtitle.className = 'success-subtitle is-pending';
-        subtitle.innerHTML = '<i class="fas fa-check"></i> Email göndərildi · SMS və WhatsApp pulsuz rejimdə';
+        subtitle.innerHTML = '<i class="fas fa-check"></i> Təsdiq emaili göndərildi';
       } else {
         subtitle.className = 'success-subtitle is-pending';
-        subtitle.innerHTML = '<i class="fas fa-clock"></i> Email simulyasiya edildi · provayder gözlənilir';
+        subtitle.innerHTML = '<i class="fas fa-clock"></i> Təsdiq emaili göndərilə bilmədi';
       }
     }
 
-    const note = document.getElementById('successChannelNote');
+    // Email izahı
+    if (emailNote) {
+      emailNote.replaceChildren();
+      const strong = document.createElement('strong');
+      strong.id = 'successTargetEmail';
+      strong.textContent = userEmail;
+      if (emailSent) {
+        emailNote.append(
+          document.createTextNode('Təsdiq bildirişi '),
+          strong,
+          document.createTextNode(' ünvanına göndərildi. Rəsmi mağazalar açılan kimi qeydiyyat linki bu emailə göndəriləcək.')
+        );
+      } else {
+        emailNote.append(
+          document.createTextNode('Müraciətiniz '),
+          strong,
+          document.createTextNode(' ünvanı ilə qeydə alındı, amma təsdiq emaili göndərilə bilmədi. Tezliklə komandamız sizinlə əlaqə saxlayacaq.')
+        );
+      }
+    }
+
+    // Daxili qeyd — yalnız email göndərilə bilməyəndə göstərilir
     if (note) {
-      const pendingChannels = [];
-      if (smsStatus !== 'sent') pendingChannels.push('SMS');
-      if (waStatus !== 'sent') pendingChannels.push('WhatsApp');
-      note.textContent = pendingChannels.length
-        ? `Qeyd: ${pendingChannels.join(' və ')} pulsuz rejimdədir — provayder açarı əlavə olunan kimi avtomatik aktivləşəcək.`
-        : '';
+      if (emailSent) {
+        note.style.display = 'none';
+        note.textContent = '';
+      } else {
+        note.textContent = 'Sualınız üçün: info@mobilim.az · +994 70 363 88 08';
+        note.style.display = 'block';
+      }
     }
   }
 
@@ -350,14 +326,18 @@ function initEarlyStoreModal() {
           throw new Error(data.message || 'Müraciət göndərilərkən xəta baş verdi');
         }
 
-        // Uğur vəziyyəti + kanal nəticələri
+        // Nəticə: email REAL göndərilibsə yaşıl, əks halda dürüst bildiriş
         form.style.display = 'none';
         if (successTargetEmail) successTargetEmail.textContent = email;
-        renderChannelStatuses(data.channels || {});
+        renderResult(data.channels || {}, email);
         if (successBox) successBox.style.display = 'block';
 
         if (window.toast) {
-          window.toast.show(data.message || 'Müraciətiniz qeydə alındı.', 'success');
+          const emailSent = data.emailSent === true || (data.channels && data.channels.userEmail === 'sent');
+          window.toast.show(emailSent
+            ? `Təsdiq emaili ${email} ünvanına göndərildi!`
+            : 'Müraciətiniz qeydə alındı. Təsdiq emaili göndərilə bilmədi — tezliklə əlaqə saxlayacağıq.',
+            emailSent ? 'success' : 'info');
         }
       } catch (err) {
         console.error('Pre-registration error:', err);

@@ -426,20 +426,18 @@ const summarizeChannels = (channels = {}) => {
     return summary;
 };
 
-// ── Dürüst mesaj: göndərilməyən kanalları "göndərildi" kimi göstərmirik ──
+// ── Dürüst mesaj — İSTİFADƏÇİ DİLİNDƏ (texniki jargon yoxdur) ────────────
+// Kanal detalları channelDetails-də qalır (admin üçün), message isə istifadəçiyə göstərilir.
 const buildWaitlistMessage = (channels = {}, isFirstTime = true) => {
     const emailSent = channels.userEmail && channels.userEmail.status === 'sent';
-    const pending = [];
-    if (!channels.sms || channels.sms.status !== 'sent') pending.push('SMS');
-    if (!channels.whatsapp || channels.whatsapp.status !== 'sent') pending.push('WhatsApp');
+    const prefix = isFirstTime
+        ? 'Müraciətiniz qeydə alındı!'
+        : 'Müraciətiniz yenidən qeydə alındı!';
 
-    const emailText = emailSent ? 'Təsdiq emaili göndərildi' : 'Email simulyasiya edildi (SMTP konfiqurasiyası yoxdur)';
-    const prefix = isFirstTime ? 'Müraciətiniz qeydə alındı.' : 'Müraciətiniz artıq qeydə alınıb.';
-
-    if (!pending.length) {
-        return `${prefix} Email, SMS və WhatsApp üzrə bildiriş göndərildi.`;
+    if (emailSent) {
+        return `${prefix} Təsdiq emaili e-mail ünvanınıza göndərildi.`;
     }
-    return `${prefix} ${emailText}; ${pending.join(' və ')} konfiqurasiya gözləyir (pulsuz rejim).`;
+    return `${prefix} Təsdiq emailini göndərə bilmədik, amma sizinlə tezliklə əlaqə saxlayacağıq.`;
 };
 
 // @desc    Pre-register for store opening / early access
@@ -470,6 +468,7 @@ const preRegisterStore = async (req, res, next) => {
                 recentlySent: true,
                 isFirstTime: false,
                 email,
+                emailSent: Boolean(record.emailSent),
                 channels: summarizeChannels(record.channels),
                 message: buildWaitlistMessage(record.channels, false)
             });
@@ -494,6 +493,8 @@ const preRegisterStore = async (req, res, next) => {
         record.channels = channels;
         record.status = 'notified';
         record.notifiedAt = new Date();
+        // İstifadəçiyə REAL təsdiq emaili getdimi? — modal bu bayrağı göstərir
+        record.emailSent = channels.userEmail && channels.userEmail.status === 'sent';
         if (!record.ip) record.ip = ip;
         await record.save();
 
@@ -501,6 +502,7 @@ const preRegisterStore = async (req, res, next) => {
             success: true,
             isFirstTime,
             email,
+            emailSent: record.emailSent,
             channels: summarizeChannels(channels),
             channelDetails: channels,
             message: buildWaitlistMessage(channels, isFirstTime)

@@ -34,6 +34,11 @@ const storePreRegistrationSchema = new mongoose.Schema({
         enum: ['pending', 'notified', 'registered'],
         default: 'pending'
     },
+    // İstifadəçiyə təsdiq emaili REAL göndərildimi? (user-facing modal bu bayrağı göstərir)
+    emailSent: {
+        type: Boolean,
+        default: false
+    },
     notifiedAt: {
         type: Date,
         default: null

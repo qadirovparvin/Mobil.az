@@ -7,7 +7,7 @@
     <title>Mağazalar (Tezliklə) - Mobilim.az</title>
     <link rel="stylesheet" href="CSS/general.css?v=20261129_v2">
     <link rel="stylesheet" href="CSS/style.css?v=20261202_v3">
-    <link rel="stylesheet" href="CSS/stores.css?v=20261204_v1">
+    <link rel="stylesheet" href="CSS/stores.css?v=20261204_v2">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
     <script>
         (function() {
@@ -125,16 +125,11 @@
             </form>
 
             <div id="preRegisterSuccessBox" class="pre-register-success-box" style="display:none;">
-                <div class="success-icon"><i class="fas fa-check-circle"></i></div>
-                <h3>Müraciət göndərildi!</h3>
-                <p class="success-subtitle"><i class="fas fa-clock"></i> Bildiriş nəticələri aşağıda</p>
+                <div class="success-icon" id="successIcon"><i class="fas fa-check-circle"></i></div>
+                <h3 id="successTitle">Müraciət göndərildi!</h3>
+                <p class="success-subtitle" id="successSubtitle"><i class="fas fa-check"></i> Təsdiq emaili göndərildi</p>
                 <p id="successEmailNote">Təsdiq bildirişi <strong id="successTargetEmail"></strong> ünvanına göndərildi. Rəsmi mağazalar açılan kimi qeydiyyat linki bu emailə göndəriləcək.</p>
-                <ul class="pre-register-channels">
-                    <li><i class="fas fa-envelope"></i> Email <span class="channel-status" id="successChannelEmail">gözlənilir</span></li>
-                    <li><i class="fas fa-sms"></i> SMS <span class="channel-status" id="successChannelSms">gözlənilir</span></li>
-                    <li><i class="fab fa-whatsapp"></i> WhatsApp <span class="channel-status" id="successChannelWhatsapp">gözlənilir</span></li>
-                </ul>
-                <p class="pre-register-channel-note" id="successChannelNote"></p>
+                <p class="pre-register-channel-note" id="successChannelNote" style="display:none;"></p>
                 <button type="button" class="btn-success-close" id="btnDismissSuccess">Oldu, təşəkkürlər</button>
             </div>
 
@@ -150,7 +145,7 @@
     <script src="JS/config.js?v=20261129_v2"></script>
     <script src="JS/auth.js?v=20261129_v2"></script>
     <script src="JS/components.js?v=20261129_v2"></script>
-    <script src="JS/stores.js?v=20261204_v1"></script>
+    <script src="JS/stores.js?v=20261204_v2"></script>
     <script src="JS/script.js?v=20261129_v2"></script>
     <script>
         document.addEventListener("DOMContentLoaded", () => {

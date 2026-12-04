@@ -334,6 +334,11 @@ const safeChannel = async (name, fn) => {
  * @returns {Promise<{userEmail: object, adminEmail: object, sms: object, whatsapp: object}>}
  */
 const dispatchStoreWaitlistNotifications = async ({ email, ip }) => {
+    // SMTP açarları yoxdursa — AYDIN log (Render Env-də əskikliyi dərhal görünür)
+    if (!isSmtpConfigured()) {
+        console.warn('[store-waitlist] ⚠️ SMTP_HOST/SMTP_USER/SMTP_PASS tam deyil (Render Env-i yoxla) — email SIMULYASIYA olunacaq, istifadəçi "göndərilə bilmədi" bildirişi görəcək');
+    }
+
     const smsText = `Mobilim.az: Yeni magaza qeydiyyati: ${email}`;
     const waText = `🏪 Yeni mağaza müraciəti\nEmail: ${email}\nIP: ${ip || '—'}\nTarix: ${nowLabel()}`;
 
