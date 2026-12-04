@@ -26,3 +26,6 @@ updateAuth.js
 updateAuthOtp.js
 Backend/fix_airyphone.js
 .playwright-mcp/
+
+# İstifadəçi yükləri repoya düşməz
+Backend/uploads/
